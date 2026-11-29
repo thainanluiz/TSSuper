@@ -34,6 +34,7 @@ This release contains breaking changes. They are marked **Breaking** below.
 - `math.randomInt`: the documented default range `{ min: 0, max: 10 }` now works. `randomInt()` and `randomInt({})` used to throw; `min` and `max` are now optional in `RandomIntProps`.
 - `delay.fixedDelay`: the pending `breakAt` timer is cleared when the delay ends, so it no longer keeps a Node.js process running.
 - `delay.fixedRepeater`: if the callback throws, the repetitions stop and the promise rejects with that error. Previously the interval kept running and the promise never settled.
+- `delay.fixedRepeater`: when `cancel()` is called from inside the callback, the promise resolves with the number of calls made, including the current one. It used to resolve with one less (`0` when cancelled during the first call).
 
 ## [0.0.12] - 2024-07-10
 
