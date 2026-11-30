@@ -20,7 +20,7 @@ const callFixedRepeater = withAnyProps(fixedRepeater);
 const PROPS_ERROR = "props must be an object";
 const CALLBACK_ERROR = "callback must be a function";
 const MS_ERROR = "ms must be a positive number (at most 2147483647)";
-const TIMES_ERROR = "times must be a positive integer";
+const TIMES_ERROR = "times must be a positive integer (at most 9007199254740991)";
 
 describe("fixedRepeater", () => {
   useFakeTimers();
@@ -798,8 +798,10 @@ describe("fixedRepeater", () => {
       );
     });
 
-    // NaN used to be accepted and made the repeater run forever
-    test.each([NaN, Infinity, -Infinity, 2.5, 0, -0, -3])(
+    // NaN used to be accepted and made the repeater run forever. So did an
+    // integer above Number.MAX_SAFE_INTEGER: the call count stops growing at
+    // 2^53 (2^53 + 1 === 2^53), so it would never reach times
+    test.each([NaN, Infinity, -Infinity, 2.5, 0, -0, -3, 2 ** 53, 2 ** 53 + 2, 1e300])(
       "should throw a RangeError if times is %p",
       (times) => {
         expectError(
@@ -809,6 +811,15 @@ describe("fixedRepeater", () => {
         );
       }
     );
+
+    test.each([1, Number.MAX_SAFE_INTEGER])("should accept times %p", async (times) => {
+      const callback = jest.fn();
+      const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times });
+      advanceTime(1000);
+      cancel();
+      expect(callback).toHaveBeenCalledTimes(1);
+      await expect(promise).resolves.toBe(1);
+    });
   });
 
   describe("validation order", () => {

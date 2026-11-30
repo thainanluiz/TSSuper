@@ -3,6 +3,8 @@ import type { FixedRepeaterProps } from "../types/fixedRepeaterProps";
 import { isPromiseLike } from "../utils/isPromiseLike";
 import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
 
+const TIMES_MESSAGE = `times must be a positive integer (at most ${Number.MAX_SAFE_INTEGER})`;
+
 /**
  * Call a function a fixed number of times at a fixed interval, without
  * overlapping calls.
@@ -34,7 +36,7 @@ import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
  * @throws {TypeError} props must be an object
  * @throws {TypeError} callback must be a function
  * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
- * @throws {TypeError | RangeError} times must be a positive integer
+ * @throws {TypeError | RangeError} times must be a positive integer (at most 9007199254740991)
  */
 export function fixedRepeater(props: FixedRepeaterProps): {
   promise: Promise<number>;
@@ -62,13 +64,15 @@ export function fixedRepeater(props: FixedRepeaterProps): {
       : new TypeError(MS_MESSAGE);
   }
 
-  // Validate that times is a positive integer: a value of the wrong type is a
-  // TypeError, a number that is not a positive integer a RangeError
-  if (!Number.isInteger(times) || times <= 0) {
-    const message = "times must be a positive integer";
+  // Validate that times is a positive safe integer: a value of the wrong type
+  // is a TypeError, any other number a RangeError. The call counter stops
+  // growing at 2^53 (2^53 + 1 rounds back to 2^53), so a larger times would
+  // never be reached and the repeater would never resolve on its own. The
+  // limit is MAX_SAFE_INTEGER, the same bound randomInt uses.
+  if (!Number.isSafeInteger(times) || times <= 0) {
     throw typeof times === "number"
-      ? new RangeError(message)
-      : new TypeError(message);
+      ? new RangeError(TIMES_MESSAGE)
+      : new TypeError(TIMES_MESSAGE);
   }
 
   let count = 0;

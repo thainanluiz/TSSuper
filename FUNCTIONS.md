@@ -12,7 +12,7 @@ Every function takes a single object argument and validates it when called. Inva
 
   - `callback`: Function to be repeated. It can be async: if it returns a promise (or another thenable), the repeater waits for it to settle before the next call, so calls never overlap. If that promise never settles, the repeater waits forever; call `cancel` to stop it.
   - `ms`: Time in milliseconds from the start of one call to the start of the next; the first call happens `ms` after `fixedRepeater` is called (positive, at most `2147483647`). If the previous call's promise has not settled by then, the next call starts as soon as it settles.
-  - `times`: Number of times to call the function (positive integer).
+  - `times`: Number of times to call the function (positive integer, at most `9007199254740991`).
 
   ### Returns
 
@@ -26,7 +26,7 @@ Every function takes a single object argument and validates it when called. Inva
   - `props must be an object` (`TypeError`): the argument is not an object, or is an array or a function.
   - `callback must be a function` (`TypeError`).
   - `ms must be a positive number (at most 2147483647)` (`TypeError` if `ms` is not a number, `RangeError` otherwise).
-  - `times must be a positive integer` (`TypeError` if `times` is not a number, `RangeError` otherwise).
+  - `times must be a positive integer (at most 9007199254740991)` (`TypeError` if `times` is not a number, `RangeError` otherwise).
 
   <br>
 

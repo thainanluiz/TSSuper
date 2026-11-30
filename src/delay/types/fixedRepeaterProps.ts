@@ -15,6 +15,6 @@ export type FixedRepeaterProps = {
    * its promise, delays the next one until it finishes.
    */
   ms: number;
-  /** Number of times the callback is called (positive integer). */
+  /** Number of times the callback is called (positive integer, at most 9007199254740991). */
   times: number;
 };
