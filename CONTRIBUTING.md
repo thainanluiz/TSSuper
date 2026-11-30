@@ -53,9 +53,9 @@ docs/                       guides and policies
 ## API conventions
 
 - **One props object.** Each function takes a single object argument, typed as `<Fn>Props` (for example `RandomIntProps`) and exported from the module's `types/` folder.
-- **Validate first.** Check every prop at the start of the function, before any side effect such as starting a timer.
-- **Clear errors.** Throw an `Error` whose message names the prop and the rule, for example `ms must be a positive number (at most 2147483647)`. The class and the text of error messages are part of the public API: changing them is a breaking change.
-- **Document in JSDoc.** Describe each prop in the props type (meaning, limits, default value) and list every error message with `@throws` on the function.
+- **Validate first.** At the start of the function, before any side effect such as starting a timer, check that the argument is an object (not `null`, an array or a function), then each prop in the order the props type declares them, and relations between props last. Validation is synchronous: a function that returns a promise throws on the call instead of rejecting the promise.
+- **Clear errors.** Throw a `TypeError` when a value has the wrong type (including `null` and a missing required prop) and a `RangeError` when the type is right but the value is not allowed (out of range, not an integer, not finite, or in an invalid relation with another prop). The message names the prop and the whole rule, for example `ms must be a positive number (at most 2147483647)`, and is the same for both classes, so the class tells which part failed. The class and the text of error messages are part of the public API: changing them is a breaking change.
+- **Document in JSDoc.** Describe each prop in the props type (meaning, limits, default value) and list every error message with `@throws` on the function, with the class it is thrown with.
 - **Cancellable work returns `{ promise, cancel }`.** Functions that schedule work, like `delay.fixedDelay` and `delay.fixedRepeater`, return a promise and a `cancel` function. Calling `cancel()` clears every pending timer and resolves the promise right away.
 - **No runtime dependencies.** The package has none, and new ones need maintainer approval. Development tools go in `devDependencies`.
 
@@ -77,7 +77,7 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 1. Implement it in `src/<module>/functions/<fn>.ts`, with input validation and JSDoc (`@throws` for every error message).
 2. Add its props type in `src/<module>/types/<fn>Props.ts`, with JSDoc on each prop.
 3. Export both from the barrels: `functions/index.ts` and `types/index.ts`. For a new module, also export it as a namespace in `src/index.ts`.
-4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error message.
+4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
 5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper`. Run it and make sure its `Example output` comment matches what it prints.
 6. Document the function in `FUNCTIONS.md`.
 7. Add an entry under `[Unreleased]` in `CHANGELOG.md`. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Entries for changes from outside contributors end by crediting the author and the pull request: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`

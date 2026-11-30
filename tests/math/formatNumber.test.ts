@@ -1,7 +1,14 @@
 import { expectError } from "../helpers/errors";
+import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import { math } from "../helpers/subject";
 
 const { formatNumber } = math;
+const callFormatNumber = withAnyProps(formatNumber);
+
+const PROPS_ERROR = "props must be an object";
+const NUMBER_ERROR = "number must be a number";
+const FINITE_ERROR = "number must be a finite number";
+const INTEGER_ERROR = "decimalPlaces must be an integer";
 
 describe("formatNumber", () => {
   test("should format the number to the specified number of decimal places", () => {
@@ -53,57 +60,144 @@ describe("formatNumber", () => {
     expect(formatNumber({ number: 1.5, decimalPlaces: 100 })).toBe(1.5);
   });
 
-  test("should throw an error if number is not a number", () => {
-    expectError(
-      () => formatNumber({ number: "3.14" as any, decimalPlaces: 2 }),
-      Error,
-      "number must be a number"
+  describe("props", () => {
+    test.each<readonly [string, unknown]>([["undefined", undefined], ...NOT_PROPS])(
+      "should throw a TypeError if props is %s",
+      (_label, props) => {
+        expectError(() => callFormatNumber(props), TypeError, PROPS_ERROR);
+      }
     );
+
+    test("should throw a TypeError if called without props", () => {
+      expectError(() => callFormatNumber(), TypeError, PROPS_ERROR);
+    });
+
+    test("should accept an empty object as props and then check number", () => {
+      expectError(() => callFormatNumber({}), TypeError, NUMBER_ERROR);
+    });
+
+    test("should accept props without a prototype", () => {
+      const props = Object.assign(Object.create(null), {
+        number: 1.25,
+        decimalPlaces: 1,
+      });
+      expect(formatNumber(props)).toBe(1.3);
+    });
+
+    test("should read the fields from getters of a class instance", () => {
+      class Rounding {
+        get number() {
+          return 1.25;
+        }
+        get decimalPlaces() {
+          return 1;
+        }
+      }
+      expect(formatNumber(new Rounding())).toBe(1.3);
+    });
   });
 
-  test.each([Infinity, -Infinity, NaN])(
-    "should throw an error if number is %p",
-    (number) => {
+  describe("number", () => {
+    test.each([
+      ["a numeric string", "3.14"],
+      ["null", null],
+      ["a bigint", 1n],
+    ])("should throw a TypeError if number is %s", (_label, number) => {
       expectError(
-        () => formatNumber({ number, decimalPlaces: 2 }),
-        Error,
-        "number must be a finite number"
+        () => callFormatNumber({ number, decimalPlaces: 2 }),
+        TypeError,
+        NUMBER_ERROR
       );
-    }
-  );
+    });
 
-  test.each([2.5, NaN, Infinity, -Infinity])(
-    "should throw an error if decimalPlaces is %p",
-    (decimalPlaces) => {
+    test("should throw a TypeError if number is missing", () => {
       expectError(
-        () => formatNumber({ number: 3.14, decimalPlaces }),
-        Error,
-        "decimalPlaces must be an integer"
+        () => callFormatNumber({ decimalPlaces: 2 }),
+        TypeError,
+        NUMBER_ERROR
       );
-    }
-  );
+    });
 
-  test("should throw an error if decimalPlaces is a numeric string", () => {
-    expectError(
-      () => formatNumber({ number: 3.14, decimalPlaces: "2" as any }),
-      Error,
-      "decimalPlaces must be an integer"
+    test.each([Infinity, -Infinity, NaN])(
+      "should throw a RangeError if number is %p",
+      (number) => {
+        expectError(
+          () => formatNumber({ number, decimalPlaces: 2 }),
+          RangeError,
+          FINITE_ERROR
+        );
+      }
     );
   });
 
-  test("should throw an error if decimalPlaces is negative", () => {
-    expectError(
-      () => formatNumber({ number: 3.14, decimalPlaces: -1 }),
-      Error,
-      "decimalPlaces must be non-negative"
+  describe("decimalPlaces", () => {
+    test.each([
+      ["a numeric string", "2"],
+      ["null", null],
+    ])("should throw a TypeError if decimalPlaces is %s", (_label, decimalPlaces) => {
+      expectError(
+        () => callFormatNumber({ number: 3.14, decimalPlaces }),
+        TypeError,
+        INTEGER_ERROR
+      );
+    });
+
+    test("should throw a TypeError if decimalPlaces is missing", () => {
+      expectError(
+        () => callFormatNumber({ number: 3.14 }),
+        TypeError,
+        INTEGER_ERROR
+      );
+    });
+
+    test.each([2.5, NaN, Infinity, -Infinity])(
+      "should throw a RangeError if decimalPlaces is %p",
+      (decimalPlaces) => {
+        expectError(
+          () => formatNumber({ number: 3.14, decimalPlaces }),
+          RangeError,
+          INTEGER_ERROR
+        );
+      }
     );
+
+    test("should throw a RangeError if decimalPlaces is negative", () => {
+      expectError(
+        () => formatNumber({ number: 3.14, decimalPlaces: -1 }),
+        RangeError,
+        "decimalPlaces must be non-negative"
+      );
+    });
+
+    test("should throw a RangeError if decimalPlaces is greater than 100", () => {
+      expectError(
+        () => formatNumber({ number: 3.14, decimalPlaces: 101 }),
+        RangeError,
+        "decimalPlaces must be at most 100"
+      );
+    });
   });
 
-  test("should throw an error if decimalPlaces is greater than 100", () => {
-    expectError(
-      () => formatNumber({ number: 3.14, decimalPlaces: 101 }),
-      Error,
-      "decimalPlaces must be at most 100"
-    );
+  describe("validation order", () => {
+    test("should check number before decimalPlaces", () => {
+      expectError(
+        () => formatNumber({ number: NaN, decimalPlaces: -1 }),
+        RangeError,
+        FINITE_ERROR
+      );
+      expectError(
+        () => callFormatNumber({ number: "x", decimalPlaces: "y" }),
+        TypeError,
+        NUMBER_ERROR
+      );
+    });
+
+    test("should check props before the fields", () => {
+      expectError(
+        () => callFormatNumber(Object.assign([], { number: "x" })),
+        TypeError,
+        PROPS_ERROR
+      );
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { expectError } from "../helpers/errors";
+import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import { delay } from "../helpers/subject";
 import {
   advanceTime,
@@ -9,10 +10,13 @@ import {
 } from "../helpers/timers";
 
 const { fixedDelay } = delay;
+const callFixedDelay = withAnyProps(fixedDelay);
 
+const PROPS_ERROR = "props must be an object";
 const MS_ERROR = "ms must be a positive number (at most 2147483647)";
 const BREAK_AT_ERROR =
   "breakAt must be a positive number if defined (at most 2147483647)";
+const RETURN_ELAPSED_ERROR = "returnElapsed must be a boolean if defined";
 
 describe("fixedDelay", () => {
   useFakeTimers();
@@ -96,37 +100,133 @@ describe("fixedDelay", () => {
     expect(pendingTimers()).toBe(0);
   });
 
-  test.each([-100, 0, NaN, "100"])(
-    "should throw an error if ms is %p",
-    (ms) => {
-      expectError(() => fixedDelay({ ms: ms as number }), Error, MS_ERROR);
-    }
-  );
+  describe("props", () => {
+    test.each<readonly [string, unknown]>([["undefined", undefined], ...NOT_PROPS])(
+      "should throw a TypeError if props is %s",
+      (_label, props) => {
+        expectError(() => callFixedDelay(props), TypeError, PROPS_ERROR);
+      }
+    );
 
-  test("should throw an error if ms exceeds the maximum timer delay", () => {
-    // setTimeout silently fires after 1ms for delays above 2^31 - 1
-    expectError(() => fixedDelay({ ms: 2147483648 }), Error, MS_ERROR);
-    expectError(() => fixedDelay({ ms: Infinity }), Error, MS_ERROR);
-    expect(() => fixedDelay({ ms: 2147483647 })).not.toThrow();
+    test("should throw a TypeError if called without props", () => {
+      expectError(() => callFixedDelay(), TypeError, PROPS_ERROR);
+    });
+
+    test("should accept an empty object as props and then check ms", () => {
+      expectError(() => callFixedDelay({}), TypeError, MS_ERROR);
+    });
+
+    test("should accept props without a prototype", async () => {
+      const props = Object.assign(Object.create(null), { ms: 1000 });
+      const { promise } = fixedDelay(props);
+      advanceTime(1000);
+      await expect(promise).resolves.toBeUndefined();
+    });
+
+    test("should read the fields from getters of a class instance", async () => {
+      class DelayOptions {
+        get ms() {
+          return 1000;
+        }
+        get returnElapsed(): true {
+          return true;
+        }
+      }
+      const { promise } = fixedDelay(new DelayOptions());
+      advanceTime(1000);
+      await expect(promise).resolves.toBe(1000);
+    });
   });
 
-  test.each([-500, 0, NaN, 2147483648, Infinity, "500"])(
-    "should throw an error if breakAt is %p",
-    (breakAt) => {
-      expectError(
-        () => fixedDelay({ ms: 1000, breakAt: breakAt as number }),
-        Error,
-        BREAK_AT_ERROR
-      );
-    }
-  );
+  // Numbers outside (0, 2147483647]. Above 2^31 - 1, setTimeout would
+  // silently fire after 1 ms
+  const OUT_OF_RANGE_DELAYS = [NaN, Infinity, -Infinity, 0, -0, -1, 2147483648];
+  const NOT_NUMBERS: ReadonlyArray<readonly [string, unknown]> = [
+    ["a numeric string", "1000"],
+    ["null", null],
+    ["a boolean", true],
+    ["a bigint", 1000n],
+  ];
 
-  test("should throw an error if returnElapsed is not a boolean if defined", () => {
-    expectError(
-      () => fixedDelay({ ms: 1000, returnElapsed: "true" as any }),
-      Error,
-      "returnElapsed must be a boolean if defined"
+  describe("ms", () => {
+    test.each(NOT_NUMBERS)("should throw a TypeError if ms is %s", (_label, ms) => {
+      expectError(() => callFixedDelay({ ms }), TypeError, MS_ERROR);
+    });
+
+    test("should throw a TypeError if ms is missing", () => {
+      expectError(() => callFixedDelay({ breakAt: 500 }), TypeError, MS_ERROR);
+    });
+
+    test.each(OUT_OF_RANGE_DELAYS)("should throw a RangeError if ms is %p", (ms) => {
+      expectError(() => fixedDelay({ ms }), RangeError, MS_ERROR);
+    });
+
+    test.each([0.5, 1, 2147483647])("should accept ms %p", (ms) => {
+      expect(() => fixedDelay({ ms })).not.toThrow();
+    });
+  });
+
+  describe("breakAt", () => {
+    test.each(NOT_NUMBERS)(
+      "should throw a TypeError if breakAt is %s",
+      (_label, breakAt) => {
+        expectError(
+          () => callFixedDelay({ ms: 1000, breakAt }),
+          TypeError,
+          BREAK_AT_ERROR
+        );
+      }
     );
+
+    test.each(OUT_OF_RANGE_DELAYS)(
+      "should throw a RangeError if breakAt is %p",
+      (breakAt) => {
+        expectError(
+          () => fixedDelay({ ms: 1000, breakAt }),
+          RangeError,
+          BREAK_AT_ERROR
+        );
+      }
+    );
+
+    test.each([0.5, 1, 2147483647, undefined])("should accept breakAt %p", (breakAt) => {
+      expect(() => fixedDelay({ ms: 1000, breakAt })).not.toThrow();
+    });
+  });
+
+  describe("returnElapsed", () => {
+    test.each<readonly [string, unknown]>([
+      ["a string", "true"],
+      ["null", null],
+      ["0", 0],
+      ["1", 1],
+    ])("should throw a TypeError if returnElapsed is %s", (_label, returnElapsed) => {
+      expectError(
+        () => callFixedDelay({ ms: 1000, returnElapsed }),
+        TypeError,
+        RETURN_ELAPSED_ERROR
+      );
+    });
+
+    test("should accept returnElapsed undefined", () => {
+      expect(() => fixedDelay({ ms: 1000, returnElapsed: undefined })).not.toThrow();
+    });
+  });
+
+  describe("validation order", () => {
+    test.each<readonly [string, unknown, new (message?: string) => Error, string]>([
+      ["props before the fields", Object.assign([], { ms: "x" }), TypeError, PROPS_ERROR],
+      ["ms before breakAt and returnElapsed", { ms: "x", breakAt: -1, returnElapsed: "y" }, TypeError, MS_ERROR],
+      ["the range of ms before breakAt", { ms: -1, breakAt: "x" }, RangeError, MS_ERROR],
+      ["breakAt before returnElapsed", { ms: 1000, breakAt: "x", returnElapsed: "y" }, TypeError, BREAK_AT_ERROR],
+    ])("should report %s", (_label, props, type, message) => {
+      expectError(() => callFixedDelay(props), type, message);
+    });
+
+    test("should throw synchronously, without starting any timer", () => {
+      expectError(() => fixedDelay({ ms: -1 }), RangeError, MS_ERROR);
+      expect(pendingTimers()).toBe(0);
+    });
   });
 
   test("should resolve immediately if cancel is called", async () => {

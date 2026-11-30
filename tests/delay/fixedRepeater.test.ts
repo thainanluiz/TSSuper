@@ -1,5 +1,6 @@
 import { deferred, type Deferred } from "../helpers/deferred";
 import { expectError } from "../helpers/errors";
+import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import { delay } from "../helpers/subject";
 import {
   advanceTime,
@@ -14,7 +15,10 @@ import {
 } from "../helpers/timers";
 
 const { fixedRepeater } = delay;
+const callFixedRepeater = withAnyProps(fixedRepeater);
 
+const PROPS_ERROR = "props must be an object";
+const CALLBACK_ERROR = "callback must be a function";
 const MS_ERROR = "ms must be a positive number (at most 2147483647)";
 const TIMES_ERROR = "times must be a positive integer";
 
@@ -684,46 +688,146 @@ describe("fixedRepeater", () => {
     });
   });
 
-  test("should throw an error if callback is not a function", () => {
-    expectError(
-      () =>
-        fixedRepeater({ callback: "not a function" as any, ms: 1000, times: 3 }),
-      Error,
-      "callback must be a function"
+  describe("props", () => {
+    test.each<readonly [string, unknown]>([["undefined", undefined], ...NOT_PROPS])(
+      "should throw a TypeError if props is %s",
+      (_label, props) => {
+        expectError(() => callFixedRepeater(props), TypeError, PROPS_ERROR);
+      }
     );
+
+    test("should throw a TypeError if called without props", () => {
+      expectError(() => callFixedRepeater(), TypeError, PROPS_ERROR);
+    });
+
+    test("should accept an empty object as props and then check callback", () => {
+      expectError(() => callFixedRepeater({}), TypeError, CALLBACK_ERROR);
+    });
+
+    test("should accept props without a prototype", async () => {
+      const callback = jest.fn();
+      const props = Object.assign(Object.create(null), {
+        callback,
+        ms: 1000,
+        times: 2,
+      });
+      const { promise } = fixedRepeater(props);
+      advanceTime(2000);
+      expect(callback).toHaveBeenCalledTimes(2);
+      await expect(promise).resolves.toBe(2);
+    });
+
+    test("should read the fields from getters of a class instance", async () => {
+      const callback = jest.fn();
+      class Job {
+        get callback() {
+          return callback;
+        }
+        get ms() {
+          return 1000;
+        }
+        get times() {
+          return 2;
+        }
+      }
+      const { promise } = fixedRepeater(new Job());
+      advanceTime(2000);
+      expect(callback).toHaveBeenCalledTimes(2);
+      await expect(promise).resolves.toBe(2);
+    });
   });
 
-  test.each([-1000, 0, NaN, "1000"])("should throw an error if ms is %p", (ms) => {
-    expectError(
-      () => fixedRepeater({ callback: () => {}, ms: ms as number, times: 3 }),
-      Error,
-      MS_ERROR
-    );
-  });
-
-  test("should throw an error if ms exceeds the maximum timer delay", () => {
-    expectError(
-      () => fixedRepeater({ callback: () => {}, ms: 2147483648, times: 3 }),
-      Error,
-      MS_ERROR
-    );
-    expectError(
-      () => fixedRepeater({ callback: () => {}, ms: Infinity, times: 3 }),
-      Error,
-      MS_ERROR
-    );
-  });
-
-  // NaN used to be accepted and made the repeater run forever
-  test.each([-3, 0, 2.5, NaN, Infinity, "3"])(
-    "should throw an error if times is %p",
-    (times) => {
+  describe("callback", () => {
+    test.each<readonly [string, unknown]>([
+      ["undefined", undefined],
+      ["null", null],
+      ["a string", "fn"],
+      ["an object", {}],
+      ["a thenable", { then() {} }],
+    ])("should throw a TypeError if callback is %s", (_label, callback) => {
       expectError(
-        () =>
-          fixedRepeater({ callback: () => {}, ms: 1000, times: times as number }),
-        Error,
+        () => callFixedRepeater({ callback, ms: 1000, times: 3 }),
+        TypeError,
+        CALLBACK_ERROR
+      );
+    });
+  });
+
+  describe("ms", () => {
+    test.each<readonly [string, unknown]>([
+      ["a numeric string", "1000"],
+      ["null", null],
+      ["a boolean", true],
+      ["a bigint", 1000n],
+      ["undefined", undefined],
+    ])("should throw a TypeError if ms is %s", (_label, ms) => {
+      expectError(
+        () => callFixedRepeater({ callback: () => {}, ms, times: 3 }),
+        TypeError,
+        MS_ERROR
+      );
+    });
+
+    // Above 2^31 - 1, setTimeout would silently fire after 1 ms
+    test.each([NaN, Infinity, -Infinity, 0, -0, -1, 2147483648])(
+      "should throw a RangeError if ms is %p",
+      (ms) => {
+        expectError(
+          () => fixedRepeater({ callback: () => {}, ms, times: 3 }),
+          RangeError,
+          MS_ERROR
+        );
+      }
+    );
+
+    test.each([0.5, 1, 2147483647])("should accept ms %p", (ms) => {
+      expect(() => fixedRepeater({ callback: () => {}, ms, times: 3 })).not.toThrow();
+    });
+  });
+
+  describe("times", () => {
+    test.each<readonly [string, unknown]>([
+      ["a numeric string", "3"],
+      ["null", null],
+      ["undefined", undefined],
+    ])("should throw a TypeError if times is %s", (_label, times) => {
+      expectError(
+        () => callFixedRepeater({ callback: () => {}, ms: 1000, times }),
+        TypeError,
         TIMES_ERROR
       );
-    }
-  );
+    });
+
+    // NaN used to be accepted and made the repeater run forever
+    test.each([NaN, Infinity, -Infinity, 2.5, 0, -0, -3])(
+      "should throw a RangeError if times is %p",
+      (times) => {
+        expectError(
+          () => fixedRepeater({ callback: () => {}, ms: 1000, times }),
+          RangeError,
+          TIMES_ERROR
+        );
+      }
+    );
+  });
+
+  describe("validation order", () => {
+    test.each<readonly [string, unknown, new (message?: string) => Error, string]>([
+      ["props before the fields", Object.assign(() => {}, { ms: "x" }), TypeError, PROPS_ERROR],
+      ["callback before ms and times", { callback: "x", ms: "y", times: "z" }, TypeError, CALLBACK_ERROR],
+      ["ms before times", { callback: () => {}, ms: "y", times: "z" }, TypeError, MS_ERROR],
+      ["the range of ms before times", { callback: () => {}, ms: -1, times: "z" }, RangeError, MS_ERROR],
+    ])("should report %s", (_label, props, type, message) => {
+      expectError(() => callFixedRepeater(props), type, message);
+    });
+
+    test("should throw synchronously, without starting any timer", () => {
+      expectError(
+        () => fixedRepeater({ callback: () => {}, ms: 1000, times: 0 }),
+        RangeError,
+        TIMES_ERROR
+      );
+      expect(pendingTimers()).toBe(0);
+    });
+  });
 });

@@ -34,7 +34,7 @@ The public API is the contract that the rules above protect. It includes:
 - **Exported names and signatures**: the namespaces (`math`, `delay`), the functions in them, their parameters and the shape of what they return.
 - **Exported types**, such as `math.RandomIntProps` and `delay.FixedDelayProps`.
 - **Documented behavior**: what the functions are documented to do in the README, `FUNCTIONS.md` and the JSDoc, including the value they return for an accepted input.
-- **Errors**: the class of each error thrown (currently `Error`) and the exact text of its message.
+- **Errors**: the class of each error thrown (`TypeError` when a value has the wrong type, `RangeError` when the type is right but the value is not allowed), the exact text of its message, and when it is thrown: invalid input throws when the function is called, never through a returned promise.
 - **Accepted inputs**: the values each parameter accepts.
 
 The package root (`@thainanluiz/tssuper`) and `@thainanluiz/tssuper/package.json` are the only supported import paths. Files inside `dist/` cannot be imported directly.

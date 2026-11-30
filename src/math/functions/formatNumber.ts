@@ -1,3 +1,4 @@
+import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FormatNumberProps } from "../types/formatNumberProps";
 
 const MAX_DECIMAL_PLACES = 100;
@@ -13,44 +14,60 @@ function shiftDecimalPoint(value: number, places: number): number {
 }
 
 /**
- * Format a number to a specific number of decimal places, rounding half away from zero
- * @param {FormatNumberProps} { number, decimalPlaces }
+ * Round a number to a given number of decimal places. Halves are rounded away
+ * from zero based on the decimal value, so 1.005 becomes 1.01, and the result
+ * is never -0.
  *
- * @returns {number}
+ * Invalid input throws a `TypeError` for a value of the wrong type and a
+ * `RangeError` for a value of the right type that is not allowed.
  *
- * @throws {Error} number must be a number
- * @throws {Error} number must be a finite number
- * @throws {Error} decimalPlaces must be an integer
- * @throws {Error} decimalPlaces must be non-negative
- * @throws {Error} decimalPlaces must be at most 100
+ * @param {FormatNumberProps} props { number, decimalPlaces }
+ *
+ * @returns {number} The rounded number.
+ *
+ * @throws {TypeError} props must be an object
+ * @throws {TypeError} number must be a number
+ * @throws {RangeError} number must be a finite number
+ * @throws {TypeError | RangeError} decimalPlaces must be an integer
+ * @throws {RangeError} decimalPlaces must be non-negative
+ * @throws {RangeError} decimalPlaces must be at most 100
  */
-export function formatNumber({
-  number,
-  decimalPlaces,
-}: FormatNumberProps): number {
+export function formatNumber(props: FormatNumberProps): number {
+  // Validate props before reading it: destructuring null or undefined would
+  // throw the engine's own TypeError, whose text differs between engines
+  if (!isProps(props)) {
+    throw new TypeError(PROPS_MESSAGE);
+  }
+
+  const { number, decimalPlaces } = props;
+
   // Validate that number is a number
   if (typeof number !== "number") {
-    throw new Error("number must be a number");
+    throw new TypeError("number must be a number");
   }
 
   // Validate that number is a finite number
   if (!Number.isFinite(number)) {
-    throw new Error("number must be a finite number");
+    throw new RangeError("number must be a finite number");
   }
 
-  // Validate that decimalPlaces is an integer
+  // Validate that decimalPlaces is an integer: a value of the wrong type is a
+  // TypeError, a number that is not an integer (NaN, Infinity, 2.5) a RangeError
   if (!Number.isInteger(decimalPlaces)) {
-    throw new Error("decimalPlaces must be an integer");
+    const message = "decimalPlaces must be an integer";
+    throw typeof decimalPlaces === "number"
+      ? new RangeError(message)
+      : new TypeError(message);
   }
 
   // Validate that decimalPlaces is non-negative
   if (decimalPlaces < 0) {
-    throw new Error("decimalPlaces must be non-negative");
+    throw new RangeError("decimalPlaces must be non-negative");
   }
 
   // Validate that decimalPlaces is within the supported range
   if (decimalPlaces > MAX_DECIMAL_PLACES) {
-    throw new Error(`decimalPlaces must be at most ${MAX_DECIMAL_PLACES}`);
+    throw new RangeError(`decimalPlaces must be at most ${MAX_DECIMAL_PLACES}`);
   }
 
   // Integers have nothing to round (this includes every number >= 2^53)

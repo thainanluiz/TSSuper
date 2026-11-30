@@ -1,6 +1,7 @@
+import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FixedRepeaterProps } from "../types/fixedRepeaterProps";
 import { isPromiseLike } from "../utils/isPromiseLike";
-import { MAX_DELAY_MS, isValidDelay } from "../utils/isValidDelay";
+import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
 
 /**
  * Call a function a fixed number of times at a fixed interval, without
@@ -14,6 +15,10 @@ import { MAX_DELAY_MS, isValidDelay } from "../utils/isValidDelay";
  * never overlap. If a callback promise never settles, the repeater waits
  * forever; call `cancel` to stop it.
  *
+ * Invalid input throws on the call, never through the promise: a `TypeError`
+ * for a value of the wrong type and a `RangeError` for a value of the right
+ * type that is not allowed.
+ *
  * @param {FixedRepeaterProps} props { callback, ms, times }
  *
  * @returns {object} An object containing the promise and a cancel function.
@@ -26,27 +31,44 @@ import { MAX_DELAY_MS, isValidDelay } from "../utils/isValidDelay";
  * awaited and is ignored even if it rejects, and an error it throws after
  * calling `cancel` is ignored.
  *
- * @throws {Error} callback must be a function
- * @throws {Error} ms must be a positive number (at most 2147483647)
- * @throws {Error} times must be a positive integer
+ * @throws {TypeError} props must be an object
+ * @throws {TypeError} callback must be a function
+ * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
+ * @throws {TypeError | RangeError} times must be a positive integer
  */
-export function fixedRepeater({ callback, ms, times }: FixedRepeaterProps): {
+export function fixedRepeater(props: FixedRepeaterProps): {
   promise: Promise<number>;
   cancel: () => void;
 } {
+  // Validate props before reading it: destructuring null or undefined would
+  // throw the engine's own TypeError, whose text differs between engines.
+  // A function passed in place of the props is rejected here too.
+  if (!isProps(props)) {
+    throw new TypeError(PROPS_MESSAGE);
+  }
+
+  const { callback, ms, times } = props;
+
   // Validate that callback is a function
   if (typeof callback !== "function") {
-    throw new Error("callback must be a function");
+    throw new TypeError("callback must be a function");
   }
 
-  // Validate that ms is a positive number within the timer limit
+  // Validate that ms is a positive number within the timer limit: a value of
+  // the wrong type is a TypeError, a number out of range a RangeError
   if (!isValidDelay(ms)) {
-    throw new Error(`ms must be a positive number (at most ${MAX_DELAY_MS})`);
+    throw typeof ms === "number"
+      ? new RangeError(MS_MESSAGE)
+      : new TypeError(MS_MESSAGE);
   }
 
-  // Validate that times is a positive integer
+  // Validate that times is a positive integer: a value of the wrong type is a
+  // TypeError, a number that is not a positive integer a RangeError
   if (!Number.isInteger(times) || times <= 0) {
-    throw new Error("times must be a positive integer");
+    const message = "times must be a positive integer";
+    throw typeof times === "number"
+      ? new RangeError(message)
+      : new TypeError(message);
   }
 
   let count = 0;
