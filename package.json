@@ -28,7 +28,8 @@
     "test": "jest",
     "typecheck": "tsc -p src/tsconfig.json && tsc -p tsconfig.json",
     "check:package": "npm run build && publint && attw --pack .",
-    "prepublishOnly": "npm run typecheck && npm test && npm run check:package"
+    "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
   "keywords": [
     "jssuper",

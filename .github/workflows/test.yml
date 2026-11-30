@@ -49,6 +49,11 @@ jobs:
       - name: Check package
         run: npm run check:package
 
+      # Packs the package, installs the tarball in a temporary project and
+      # uses it with require, import and the TypeScript compiler
+      - name: Smoke-test the packed package
+        run: npm run test:smoke
+
       # Only runtime dependencies reach users, and the package should have none
       - name: Audit runtime dependencies
         run: npm audit --omit=dev
