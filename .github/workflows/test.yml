@@ -59,6 +59,19 @@ jobs:
       - name: Check the examples' output
         run: npm run test:examples
 
+      # Regenerates docs/api from the TSDoc comments, failing on any undocumented
+      # export or broken link, and checks that the committed copy is up to date.
+      # git status --porcelain also sees a new page, which git diff would miss
+      - name: Check the API reference
+        run: |
+          npm run docs
+          if [ -n "$(git status --porcelain -- docs/api)" ]; then
+            git status --short -- docs/api
+            git --no-pager diff -- docs/api
+            echo "::error::docs/api is out of date: run npm run docs and commit the result"
+            exit 1
+          fi
+
       # Only runtime dependencies reach users, and the package should have none
       - name: Audit runtime dependencies
         run: npm audit --omit=dev
