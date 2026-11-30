@@ -8,6 +8,8 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-30
+
 This release adds seven functions to `math` and deprecates `math.formatNumber` in favor of the new `math.round`. It contains no breaking changes, so a caret range such as `^0.2.0` includes it. The new functions, and the types of their props and options, are part of the `math` namespace of the package root and are also exported by name from `@thainanluiz/tssuper/math`. `round`, `clamp`, `sum`, `mean` and `median` take their value directly, as `delay.sleep` does, and `round` and `clamp` take an options object after it. The [reference of `math`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md) lists the error messages and edge cases of each function.
 
 ### Added
@@ -185,7 +187,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/thainanluiz/TSSuper/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/thainanluiz/TSSuper/compare/c4dd5bc8b63ec3ee19c77fb1012c36d0de2d3142...v0.1.0
 [0.0.12]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.12

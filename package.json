@@ -1,6 +1,6 @@
 {
   "name": "@thainanluiz/tssuper",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Zero-dependency TypeScript utilities: random numbers, rounding, clamping, sum/mean/median, cancellable delays and repeaters.",
   "type": "commonjs",
   "main": "./dist/index.js",
