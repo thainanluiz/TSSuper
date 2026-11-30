@@ -4,8 +4,12 @@ import { randomIndex } from "../utils/randomIndex";
 
 const DEFAULT_MIN = 0;
 const DEFAULT_MAX = 10;
-const MAX_SAFE = Number.MAX_SAFE_INTEGER;
-const SAFE_RANGE = `between ${-MAX_SAFE} and ${MAX_SAFE}`;
+// Number.MAX_SAFE_INTEGER, written out. Bundlers drop an unused top-level
+// constant only when it is a plain literal: one built from a property read or
+// a template stays in the bundle of an app that imports only another function
+// of this module.
+const MAX_SAFE = 9007199254740991;
+const SAFE_RANGE = "between -9007199254740991 and 9007199254740991";
 
 /**
  * Generate a random integer between `min` and `max`, both inclusive.

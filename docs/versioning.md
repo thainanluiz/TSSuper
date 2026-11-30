@@ -31,19 +31,19 @@ Strict Semantic Versioning:
 
 The public API is the contract that the rules above protect. It includes:
 
-- **Exported names and signatures**: the namespaces (`math`, `delay`), the functions in them, their parameters and the shape of what they return.
+- **Exported names and signatures**: the namespaces of the package root (`math`, `delay`), the subpaths (`@thainanluiz/tssuper/math`, `@thainanluiz/tssuper/delay`), the functions they export, their parameters and the shape of what they return.
 - **Exported types**, such as `math.RandomIntProps` and `delay.FixedDelayProps`.
 - **Documented behavior**: what the functions are documented to do in the README, `FUNCTIONS.md` and the JSDoc, including the value they return for an accepted input.
 - **Errors**: the class of each error thrown (`TypeError` when a value has the wrong type, `RangeError` when the type is right but the value is not allowed), the exact text of its message, and when it is thrown: invalid input throws when the function is called, never through a returned promise.
 - **Accepted inputs**: the values each parameter accepts.
 
-The package root (`@thainanluiz/tssuper`) and `@thainanluiz/tssuper/package.json` are the only supported import paths. Files inside `dist/` cannot be imported directly.
+The supported import paths are the package root (`@thainanluiz/tssuper`), the subpath of each module (`@thainanluiz/tssuper/math` and `@thainanluiz/tssuper/delay`, since 0.2.0) and `@thainanluiz/tssuper/package.json`. Files inside `dist/` cannot be imported directly, and their names and layout can change in any release.
 
 ## What counts as a breaking change
 
 Any change that can make existing code stop compiling, throw where it did not, or produce a different result. For example:
 
-- Removing or renaming an exported namespace, function or type.
+- Removing or renaming an import path, or an exported namespace, function or type.
 - Adding a required parameter, or changing the type of an existing one in an incompatible way.
 - Changing the return type or the shape of a returned object in an incompatible way.
 - Changing the value returned for an accepted input, even when the change fixes a bug, unless the documentation already promised the new value (see [Bug fixes](#bug-fixes)). Example: `math.formatNumber` returning `1.01` instead of `1` for `{ number: 1.005, decimalPlaces: 2 }`.
@@ -52,7 +52,7 @@ Any change that can make existing code stop compiling, throw where it did not, o
 
 These changes are not breaking:
 
-- Adding a new namespace, function, exported type or optional parameter.
+- Adding a new import path, namespace, function, exported type or optional parameter.
 - Accepting an input that used to throw.
 - Fixing a function so that it does what its documentation already says (see [Bug fixes](#bug-fixes)).
 - Changes to internal code that keep the public API intact.

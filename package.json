@@ -6,6 +6,16 @@
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "math": [
+        "./dist/math/index.d.ts"
+      ],
+      "delay": [
+        "./dist/delay/index.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "import": {
@@ -15,6 +25,26 @@
       "require": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      }
+    },
+    "./math": {
+      "import": {
+        "types": "./dist/math/index.d.mts",
+        "default": "./dist/math/index.mjs"
+      },
+      "require": {
+        "types": "./dist/math/index.d.ts",
+        "default": "./dist/math/index.js"
+      }
+    },
+    "./delay": {
+      "import": {
+        "types": "./dist/delay/index.d.mts",
+        "default": "./dist/delay/index.mjs"
+      },
+      "require": {
+        "types": "./dist/delay/index.d.ts",
+        "default": "./dist/delay/index.js"
       }
     },
     "./package.json": "./package.json"

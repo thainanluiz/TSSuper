@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for suggesting an improvement.
 
-        TSSuper stays small on purpose: it has no runtime dependencies, its code runs on any JavaScript runtime (Node.js, Bun, Deno and browsers), and each function takes a single object argument. The [API conventions](https://github.com/thainanluiz/TSSuper/blob/main/CONTRIBUTING.md#api-conventions) describe what every function follows.
+        TSSuper stays small on purpose: it has no runtime dependencies, its code runs on any JavaScript runtime (Node.js, Bun, Deno and browsers), and every function follows the same [API conventions](https://github.com/thainanluiz/TSSuper/blob/main/CONTRIBUTING.md#api-conventions), such as taking its input as named properties of an object.
   - type: textarea
     id: problem
     attributes:

@@ -2,19 +2,26 @@
  * Smoke test of the package as it gets published.
  *
  * It packs the package the way `npm publish` does, checks what the tarball
- * contains, installs it in a temporary project and uses it from the outside:
- * with `require`, with `import` and through the TypeScript compiler
- * (`moduleResolution` node16 for CommonJS and ESM, and bundler).
+ * contains, installs it in a temporary project and uses it from the outside,
+ * through the root and through each module's subpath
+ * (`@thainanluiz/tssuper/math`, `@thainanluiz/tssuper/delay`):
+ * - with `require` and with `import`;
+ * - through the TypeScript compiler, with `moduleResolution` node16 (CommonJS
+ *   and ESM), bundler and node10;
+ * - bundled with esbuild, to check that a bundle keeps only the functions it
+ *   imports.
  *
  * It tests `dist` as it is, so build first (`npm run build`). It needs no
  * network: the package has no dependencies, so the tarball is installed with
- * `--offline`. The temporary project is removed at the end.
+ * `--offline`. Every check runs even when an earlier one fails, and the
+ * temporary project is removed at the end.
  *
  * SMOKE_PACKAGE_DIR packs another directory instead of the repository root;
  * it exists to check that this test fails on a broken package.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +32,49 @@ const packageDir = process.env.SMOKE_PACKAGE_DIR
   : root;
 const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
+
+// Each module is published twice: as a namespace of the root and as a
+// subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
+const MODULES = {
+  math: ["formatNumber", "randomInt"],
+  delay: ["fixedDelay", "fixedRepeater"],
+};
+
+// Text that only the code of each function contains (its error messages,
+// including the message constants next to it), to tell which functions a
+// bundle kept
+const MARKERS = {
+  randomInt: ["min must be less than or equal to max", "between "],
+  formatNumber: ["decimalPlaces must be non-negative"],
+  fixedDelay: ["returnElapsed must be a boolean", "breakAt must be a positive number"],
+  fixedRepeater: ["callback must be a function", "times must be a positive integer"],
+};
+
+// Text from code that the functions of a module share: present when the
+// bundle keeps any of them, absent otherwise
+const MODULE_MARKERS = {
+  delay: ["ms must be a positive number"],
+};
+
+// What esbuild keeps from each import. Through a subpath, only the imported
+// function. Through the root, esbuild keeps the whole module that is used
+// (Rollup goes down to the function), but never the other module.
+const BUNDLES = [
+  ...Object.entries(MODULES).flatMap(([module, functions]) =>
+    functions.map((name) => ({
+      label: `/${module}, ${name} only`,
+      code: `export { ${name} } from "@thainanluiz/tssuper/${module}";`,
+      keeps: [name],
+      mayKeep: [],
+    }))
+  ),
+  ...Object.entries(MODULES).map(([module, [name, ...others]]) => ({
+    label: `root, ${module}.${name} only`,
+    code: `import { ${module} } from "@thainanluiz/tssuper";\nexport const used = ${module}.${name};`,
+    keeps: [name],
+    mayKeep: others,
+  })),
+];
 
 // Files allowed in the tarball besides dist/: npm always adds package.json,
 // README and LICENSE
@@ -73,7 +123,16 @@ const npmCli = findNpmCli();
 const npm = (args, cwd) => run(process.execPath, [npmCli, ...args], cwd);
 const node = (args, cwd) => run(process.execPath, args, cwd);
 
-// Every file that package.json points to: main, module, types and exports
+// esbuild comes with tsup, a devDependency. It is loaded from tsup's own
+// dependencies, so the test does not rely on how npm hoists packages.
+let esbuild;
+function loadEsbuild() {
+  esbuild ??= createRequire(join(root, "node_modules", "tsup", "package.json"))("esbuild");
+  return esbuild;
+}
+
+// Every file that package.json points to: main, module, types, exports and
+// typesVersions
 function entryFiles(pkg) {
   const files = new Set();
   const visit = (value) => {
@@ -83,18 +142,22 @@ function entryFiles(pkg) {
       Object.values(value).forEach(visit);
     }
   };
-  visit([pkg.main, pkg.module, pkg.types, pkg.exports]);
+  visit([pkg.main, pkg.module, pkg.types, pkg.exports, pkg.typesVersions]);
   return [...files];
 }
 
-// Checks shared by the require and the import consumers
+// Checks shared by the require and the import consumers. check() takes the
+// root, or an object with the module of each subpath.
 const CHECKS = String.raw`"use strict";
 const assert = require("node:assert/strict");
 
-module.exports = async function check(tssuper) {
-  assert.deepEqual(Object.keys(tssuper).sort(), ["delay", "math"]);
-  assert.deepEqual(Object.keys(tssuper.math).sort(), ["formatNumber", "randomInt"]);
-  assert.deepEqual(Object.keys(tssuper.delay).sort(), ["fixedDelay", "fixedRepeater"]);
+const MODULES = ${JSON.stringify(MODULES)};
+
+async function check(tssuper) {
+  assert.deepEqual(Object.keys(tssuper).sort(), Object.keys(MODULES).sort());
+  for (const [module, functions] of Object.entries(MODULES)) {
+    assert.deepEqual(Object.keys(tssuper[module]).sort(), [...functions].sort(), module);
+  }
 
   const { math, delay } = tssuper;
   assert.equal(math.randomInt({ min: 4, max: 4 }), 4);
@@ -116,12 +179,14 @@ module.exports = async function check(tssuper) {
   });
   assert.throws(() => math.randomInt({ min: 2.5 }), RangeError);
   assert.throws(() => delay.fixedDelay({ ms: -1 }), RangeError);
-};
+}
+
+module.exports = { MODULES, check };
 `;
 
-const REQUIRE_CONSUMER = String.raw`"use strict";
+const REQUIRE_ROOT = String.raw`"use strict";
 const assert = require("node:assert/strict");
-const check = require("./check.cjs");
+const { MODULES, check } = require("./check.cjs");
 
 const tssuper = require("@thainanluiz/tssuper");
 assert.match(require.resolve("@thainanluiz/tssuper"), /[\\/]dist[\\/]index\.js$/);
@@ -129,14 +194,46 @@ assert.equal(require("@thainanluiz/tssuper/package.json").version, process.argv[
 assert.throws(() => require("@thainanluiz/tssuper/dist/index.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
+// In CommonJS the namespaces stay plain objects, as in 0.1.0
+for (const module of Object.keys(MODULES)) {
+  assert.equal(Object.getPrototypeOf(tssuper[module]), Object.prototype, module + " is not a plain object");
+}
 check(tssuper).catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
 `;
 
-const IMPORT_CONSUMER = String.raw`import assert from "node:assert/strict";
-import check from "./check.cjs";
+const REQUIRE_SUBPATHS = String.raw`"use strict";
+const assert = require("node:assert/strict");
+const { MODULES, check } = require("./check.cjs");
+
+const tssuper = require("@thainanluiz/tssuper");
+const subpaths = {};
+for (const module of Object.keys(MODULES)) {
+  const specifier = "@thainanluiz/tssuper/" + module;
+  subpaths[module] = require(specifier);
+  const resolved = require.resolve(specifier);
+  assert.ok(
+    resolved.replaceAll("\\", "/").endsWith("/dist/" + module + "/index.js"),
+    specifier + " should resolve to dist/" + module + "/index.js, got " + resolved
+  );
+  assert.throws(() => require("@thainanluiz/tssuper/dist/" + module + "/index.js"), {
+    code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
+  });
+  // One copy of each function: the root and the subpath share it
+  for (const name of MODULES[module]) {
+    assert.equal(subpaths[module][name], tssuper[module][name], module + "." + name + " is not the same function in the root and in " + specifier);
+  }
+}
+check(subpaths).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+`;
+
+const IMPORT_ROOT = String.raw`import assert from "node:assert/strict";
+import shared from "./check.cjs";
 import * as tssuper from "@thainanluiz/tssuper";
 import { delay, math } from "@thainanluiz/tssuper";
 
@@ -146,12 +243,48 @@ assert.equal(delay, tssuper.delay);
 await assert.rejects(import("@thainanluiz/tssuper/dist/index.mjs"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
-await check(tssuper);
+await shared.check(tssuper);
 `;
 
-// The same consumer is compiled as .cts (node16 CommonJS), .mts (node16 ESM)
-// and .ts (bundler). A wrong type below is a compile error.
+// Static named imports, as users write them: a missing export fails to link
+const IMPORT_SUBPATHS = [
+  `import assert from "node:assert/strict";`,
+  `import shared from "./check.cjs";`,
+  `import * as tssuper from "@thainanluiz/tssuper";`,
+  ...Object.entries(MODULES).flatMap(([module, functions]) => [
+    `import * as ${module}Subpath from "@thainanluiz/tssuper/${module}";`,
+    `import { ${functions.join(", ")} } from "@thainanluiz/tssuper/${module}";`,
+  ]),
+  "",
+  `const subpaths = { ${Object.keys(MODULES).map((module) => `${module}: ${module}Subpath`).join(", ")} };`,
+  `const named = { ${Object.entries(MODULES).map(([module, functions]) => `${module}: { ${functions.join(", ")} }`).join(", ")} };`,
+  String.raw`const { MODULES, check } = shared;
+
+for (const module of Object.keys(MODULES)) {
+  const specifier = "@thainanluiz/tssuper/" + module;
+  const resolved = import.meta.resolve(specifier);
+  assert.ok(
+    resolved.endsWith("/dist/" + module + "/index.mjs"),
+    specifier + " should resolve to dist/" + module + "/index.mjs, got " + resolved
+  );
+  await assert.rejects(import("@thainanluiz/tssuper/dist/" + module + "/index.mjs"), {
+    code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
+  });
+  for (const name of MODULES[module]) {
+    assert.equal(named[module][name], subpaths[module][name], name);
+    // One copy of each function: the root and the subpath share it
+    assert.equal(subpaths[module][name], tssuper[module][name], module + "." + name + " is not the same function in the root and in " + specifier);
+  }
+}
+await check(subpaths);
+`,
+].join("\n");
+
+// The same consumer is compiled in every mode of TYPE_MODES. A wrong type
+// below is a compile error.
 const TYPES_CONSUMER = String.raw`import { delay, math } from "@thainanluiz/tssuper";
+import { formatNumber, randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
+import { fixedDelay, fixedRepeater, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
 
 export const roll: number = math.randomInt({ min: 1, max: 6 });
 export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces: 2 });
@@ -169,107 +302,243 @@ export const count: Promise<number> = delay.fixedRepeater({
 math.randomInt({ min: "1" });
 // @ts-expect-error ms is required
 delay.fixedDelay({});
+
+// The subpaths have the same functions and types as the root namespaces
+export const subpathRoll: number = randomInt({ min: 1, max: 6 });
+export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
+export const subpathRange: RandomIntProps = range;
+export const rootRange: math.RandomIntProps = subpathRange;
+export const subpathElapsed: Promise<number> = fixedDelay({ ms: 10, returnElapsed: true }).promise;
+export const subpathDone: Promise<void> = fixedDelay({ ms: 10 }).promise;
+export const subpathOptions: FixedDelayProps = options;
+export const subpathCount: Promise<number> = fixedRepeater({ callback: () => {}, ms: 10, times: 2 }).promise;
+export const sameFunctions: [typeof math.randomInt, typeof delay.fixedRepeater] = [randomInt, fixedRepeater];
+
+// @ts-expect-error max must be a number
+randomInt({ max: "6" });
+// @ts-expect-error times is required
+fixedRepeater({ callback: () => {}, ms: 10 });
 `;
 
+// The declaration files each mode must use: CommonJS modes the .d.ts files,
+// ESM modes the .d.mts files, for the root and for every subpath. node10
+// ignores "exports" and finds the subpaths through "typesVersions".
 const TYPE_MODES = [
-  { label: "node16 CommonJS", file: "consumer.cts", module: "node16", resolution: "node16", declaration: "index.d.ts" },
-  { label: "node16 ESM", file: "consumer.mts", module: "node16", resolution: "node16", declaration: "index.d.mts" },
-  { label: "bundler", file: "consumer.ts", module: "esnext", resolution: "bundler", declaration: "index.d.mts" },
+  { label: "node16 CommonJS", file: "consumer.cts", module: "node16", resolution: "node16", extension: "d.ts" },
+  { label: "node16 ESM", file: "consumer.mts", module: "node16", resolution: "node16", extension: "d.mts" },
+  { label: "bundler", file: "consumer.ts", module: "esnext", resolution: "bundler", extension: "d.mts" },
+  { label: "node10", file: "consumer-node10.ts", module: "commonjs", resolution: "node10", extension: "d.ts" },
 ];
 
+function indent(text, lines = 25) {
+  const all = String(text).split(/\r?\n/);
+  const shown = all.slice(0, lines);
+  if (all.length > lines) shown.push(`... (${all.length - lines} more lines)`);
+  return shown.map((line) => `       ${line}`).join("\n");
+}
+
+const failed = [];
+
+// Runs one check and prints its result; a failure does not stop the others
+function step(label, check) {
+  try {
+    const detail = check();
+    console.log(`  ok  ${label}${detail ? `: ${detail}` : ""}`);
+    return true;
+  } catch (error) {
+    failed.push(label);
+    console.log(`  FAIL ${label}`);
+    console.log(indent(error instanceof Error ? error.message : error));
+    return false;
+  }
+}
+
 const work = mkdtempSync(join(tmpdir(), "tssuper-smoke-"));
-let current = "setup";
 
 try {
-  current = "pack";
-  const packed = JSON.parse(npm(["pack", "--json", "--pack-destination", work], packageDir));
-  // npm 10 and 11 print an array, npm 12 an object keyed by package name
-  const info = Array.isArray(packed) ? packed[0] : Object.values(packed)[0];
-  const files = info.files.map((file) => file.path);
-  console.log(`smoke: packed ${info.id} (${files.length} files)`);
+  let info;
+  step("pack", () => {
+    const packed = JSON.parse(npm(["pack", "--json", "--pack-destination", work], packageDir));
+    // npm 10 and 11 print an array, npm 12 an object keyed by package name
+    info = Array.isArray(packed) ? packed[0] : Object.values(packed)[0];
+    return `${info.id} (${info.files.length} files)`;
+  });
 
-  current = "tarball contents";
-  const unexpected = files.filter((file) => !file.startsWith("dist/") && !METADATA.has(file));
-  if (unexpected.length > 0) throw new Error(`unexpected files: ${unexpected.join(", ")}`);
-  const missing = entryFiles(manifest).filter((file) => !files.includes(file));
-  if (missing.length > 0) throw new Error(`files referenced by package.json are missing: ${missing.join(", ")}`);
-  console.log("  ok  the tarball holds only dist and metadata, and every entry point");
+  // Without a tarball nothing else can run, and without the installed
+  // package only the checks of the tarball and of package.json can
+  let installed = false;
+  if (info) {
+    step("tarball contents", () => {
+      const files = info.files.map((file) => file.path);
+      const unexpected = files.filter((file) => !file.startsWith("dist/") && !METADATA.has(file));
+      if (unexpected.length > 0) throw new Error(`unexpected files: ${unexpected.join(", ")}`);
+      const missing = entryFiles(manifest).filter((file) => !files.includes(file));
+      if (missing.length > 0) throw new Error(`files referenced by package.json are missing: ${missing.join(", ")}`);
+      return "only dist and metadata, and every file package.json points to";
+    });
 
-  current = "runtime dependencies";
-  for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
-    const names = Object.keys(manifest[field] ?? {});
-    if (names.length > 0) throw new Error(`${field} must be empty, found: ${names.join(", ")}`);
+    step("exports map and sideEffects", () => {
+      // Each subpath is listed by name: no "./*" pattern that would expose
+      // any file of dist
+      const expected = [".", ...Object.keys(MODULES).map((module) => `./${module}`), "./package.json"].sort();
+      const actual = Object.keys(manifest.exports ?? {}).sort();
+      if (actual.join() !== expected.join()) {
+        throw new Error(`exports: expected ${expected.join(", ")}, found ${actual.join(", ")}`);
+      }
+      // Lets bundlers drop a module that is imported but not used
+      if (manifest.sideEffects !== false) {
+        throw new Error(`sideEffects must be false, found ${JSON.stringify(manifest.sideEffects)}`);
+      }
+      return `${expected.join(", ")}; sideEffects false`;
+    });
+
+    step("runtime dependencies", () => {
+      for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
+        const names = Object.keys(manifest[field] ?? {});
+        if (names.length > 0) throw new Error(`${field} must be empty, found: ${names.join(", ")}`);
+      }
+      return "none";
+    });
+
+    installed = step("install", () => {
+      writeFileSync(
+        join(work, "package.json"),
+        JSON.stringify({ name: "tssuper-smoke", version: "0.0.0", private: true }, null, 2)
+      );
+      npm(
+        [
+          "install",
+          `./${info.filename}`,
+          "--prefix",
+          work,
+          "--offline",
+          "--ignore-scripts",
+          "--no-package-lock",
+        ],
+        work
+      );
+      return "offline, in a temporary project";
+    });
   }
-  console.log("  ok  no runtime dependencies");
 
-  current = "install";
-  writeFileSync(
-    join(work, "package.json"),
-    JSON.stringify({ name: "tssuper-smoke", version: "0.0.0", private: true }, null, 2)
-  );
-  npm(
-    [
-      "install",
-      `./${info.filename}`,
-      "--prefix",
-      work,
-      "--offline",
-      "--ignore-scripts",
-      "--no-package-lock",
-    ],
-    work
-  );
-  console.log("  ok  installed offline in a temporary project");
-
-  current = "require";
-  writeFileSync(join(work, "check.cjs"), CHECKS);
-  writeFileSync(join(work, "require.cjs"), REQUIRE_CONSUMER);
-  node(["require.cjs", manifest.version], work);
-  console.log("  ok  require: CommonJS build, exports, calls and errors");
-
-  current = "import";
-  writeFileSync(join(work, "import.mjs"), IMPORT_CONSUMER);
-  node(["import.mjs"], work);
-  console.log("  ok  import: ESM build, exports, calls and errors");
-
-  for (const mode of TYPE_MODES) {
-    current = `types (${mode.label})`;
-    const config = `tsconfig.${mode.file}.json`;
-    writeFileSync(join(work, mode.file), TYPES_CONSUMER);
-    writeFileSync(
-      join(work, config),
-      JSON.stringify({
-        compilerOptions: {
-          target: "es2020",
-          lib: ["es2020"],
-          module: mode.module,
-          moduleResolution: mode.resolution,
-          strict: true,
-          noEmit: true,
-          // Check the package's own declaration files too
-          skipLibCheck: false,
-          types: [],
-        },
-        files: [mode.file],
-      })
-    );
-    const listed = node([tsc, "-p", config, "--listFiles"], work);
-    const declarations = listed
-      .split(/\r?\n/)
-      .filter((line) => /tssuper[\\/]dist[\\/]index\.d\.m?ts$/.test(line))
-      .map((line) => basename(line));
-    if (declarations.length !== 1 || declarations[0] !== mode.declaration) {
-      throw new Error(`expected dist/${mode.declaration}, the compiler used: ${declarations.join(", ") || "none"}`);
+  if (installed) {
+    writeFileSync(join(work, "check.cjs"), CHECKS);
+    const consumers = [
+      ["require: root", "require-root.cjs", REQUIRE_ROOT, "CommonJS build, exports, calls and errors"],
+      ["require: subpaths", "require-subpaths.cjs", REQUIRE_SUBPATHS, "named exports, calls and errors, same functions as the root"],
+      ["import: root", "import-root.mjs", IMPORT_ROOT, "ESM build, exports, calls and errors"],
+      ["import: subpaths", "import-subpaths.mjs", IMPORT_SUBPATHS, "named exports, calls and errors, same functions as the root"],
+    ];
+    for (const [label, file, code, detail] of consumers) {
+      step(label, () => {
+        writeFileSync(join(work, file), code);
+        node([file, manifest.version], work);
+        return detail;
+      });
     }
-    console.log(`  ok  types (${mode.label}): dist/${mode.declaration}`);
-  }
 
-  console.log("smoke: passed");
-} catch (error) {
-  console.error(`  FAIL ${current}`);
-  console.error(error instanceof Error ? error.message : error);
-  console.error("smoke: failed");
-  process.exitCode = 1;
+    for (const mode of TYPE_MODES) {
+      step(`types (${mode.label})`, () => {
+        const config = `tsconfig.${mode.file}.json`;
+        writeFileSync(join(work, mode.file), TYPES_CONSUMER);
+        writeFileSync(
+          join(work, config),
+          JSON.stringify({
+            compilerOptions: {
+              target: "es2020",
+              lib: ["es2020"],
+              module: mode.module,
+              moduleResolution: mode.resolution,
+              strict: true,
+              noEmit: true,
+              // Check the package's own declaration files too
+              skipLibCheck: false,
+              types: [],
+            },
+            files: [mode.file],
+          })
+        );
+        let listed;
+        try {
+          listed = node([tsc, "-p", config, "--listFiles"], work);
+        } catch (error) {
+          // Keep the compiler errors, not the list of every file it read
+          const message = error instanceof Error ? error.message : String(error);
+          throw new Error(
+            message
+              .split(/\r?\n/)
+              .filter((line) => !/^(?:[A-Za-z]:)?[\\/].*\.[cm]?ts$/.test(line))
+              .join("\n")
+          );
+        }
+        const declarations = listed
+          .split(/\r?\n/)
+          .map((line) => /[\\/]tssuper[\\/]dist[\\/](.+\.d\.m?ts)$/.exec(line)?.[1].replaceAll("\\", "/"))
+          .filter((file) => file !== undefined);
+        // A .d.ts file in an ESM mode, or the other way around, means the
+        // compiler mixed the CommonJS and the ESM declarations
+        const otherKind = declarations.filter((file) => !file.endsWith(`.${mode.extension}`));
+        const entries = declarations.filter((file) => /^(?:[^/]+\/)?index\.d\.m?ts$/.test(file)).sort();
+        const expected = ["index", ...Object.keys(MODULES).map((module) => `${module}/index`)]
+          .map((file) => `${file}.${mode.extension}`)
+          .sort();
+        if (otherKind.length > 0 || entries.join() !== expected.join()) {
+          throw new Error(
+            `expected ${expected.map((file) => `dist/${file}`).join(", ")}; ` +
+              `the compiler used: ${declarations.map((file) => `dist/${file}`).join(", ") || "none"}`
+          );
+        }
+        return expected.map((file) => `dist/${file}`).join(", ");
+      });
+    }
+
+    for (const bundle of BUNDLES) {
+      step(`tree-shaking (${bundle.label})`, () => {
+        const output = loadEsbuild().buildSync({
+          stdin: { contents: bundle.code, resolveDir: work, sourcefile: "entry.mjs", loader: "js" },
+          bundle: true,
+          write: false,
+          format: "esm",
+          platform: "browser",
+          minify: true,
+          logLevel: "silent",
+        }).outputFiles[0].text;
+        const problems = [];
+        for (const [name, markers] of Object.entries(MARKERS)) {
+          if (bundle.keeps.includes(name)) {
+            const lost = markers.filter((marker) => !output.includes(marker));
+            if (lost.length > 0) problems.push(`${name} is missing (no ${JSON.stringify(lost[0])})`);
+          } else if (!bundle.mayKeep.includes(name)) {
+            const kept = markers.filter((marker) => output.includes(marker));
+            if (kept.length > 0) problems.push(`code of ${name} was kept (${kept.map((marker) => JSON.stringify(marker)).join(", ")})`);
+          }
+        }
+        for (const [module, markers] of Object.entries(MODULE_MARKERS)) {
+          const used = MODULES[module].some((name) => bundle.keeps.includes(name));
+          const allowed = MODULES[module].some((name) => bundle.mayKeep.includes(name));
+          if (used) {
+            const lost = markers.filter((marker) => !output.includes(marker));
+            if (lost.length > 0) problems.push(`shared code of ${module} is missing (no ${JSON.stringify(lost[0])})`);
+          } else if (!allowed) {
+            const kept = markers.filter((marker) => output.includes(marker));
+            if (kept.length > 0) problems.push(`shared code of ${module} was kept (${kept.map((marker) => JSON.stringify(marker)).join(", ")})`);
+          }
+        }
+        if (problems.length > 0) throw new Error(problems.join("\n"));
+        const keptNames = Object.keys(MARKERS).filter((name) =>
+          MARKERS[name].some((marker) => output.includes(marker))
+        );
+        return `${output.length} bytes minified, keeps ${keptNames.join(", ")}`;
+      });
+    }
+  }
 } finally {
   rmSync(work, { recursive: true, force: true, maxRetries: 3 });
+}
+
+if (failed.length === 0) {
+  console.log("smoke: passed");
+} else {
+  console.log(`smoke: failed (${failed.join("; ")})`);
+  process.exitCode = 1;
 }

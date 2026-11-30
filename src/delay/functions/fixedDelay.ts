@@ -1,8 +1,11 @@
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FixedDelayProps } from "../types/fixedDelayProps";
-import { MAX_DELAY_MS, MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
+import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
 
-const BREAK_AT_MESSAGE = `breakAt must be a positive number if defined (at most ${MAX_DELAY_MS})`;
+// A plain literal (2147483647 is MAX_DELAY_MS): bundlers can drop it from an
+// app that imports only another function of the module, but not a template
+// built from an imported constant
+const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 2147483647)";
 
 /**
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or

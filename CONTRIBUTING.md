@@ -39,15 +39,18 @@ To run an example, see [`examples/README.md`](examples/README.md).
 
 ```text
 src/
-  index.ts                  exports each module as a namespace (math, delay)
+  index.ts                  the package root: exports each module as a namespace
+                            (math, delay)
   globals.d.ts              the only runtime globals src/ may use (timers)
   <module>/
-    index.ts                re-exports the module's functions and types
+    index.ts                re-exports the module's functions and types; it is
+                            also the entry of the subpath @thainanluiz/tssuper/<module>
     functions/
       <fn>.ts               one public function per file
       index.ts              barrel
     types/
-      <fn>Props.ts          the props type of each function
+      <fn>Props.ts          the props type of each function (<fn>Options.ts
+                            for a function that takes a value and options)
       index.ts              barrel
     utils/                  internal helpers, not exported
 tests/
@@ -61,10 +64,10 @@ docs/                       guides and policies
 
 ## API conventions
 
-- **One props object.** Each function takes a single object argument, typed as `<Fn>Props` (for example `RandomIntProps`) and exported from the module's `types/` folder.
-- **Validate first.** At the start of the function, before any side effect such as starting a timer, check that the argument is an object (not `null`, an array or a function), then each prop in the order the props type declares them, and relations between props last. Validation is synchronous: a function that returns a promise throws on the call instead of rejecting the promise.
+- **One props object, or one value and options.** A function takes a single object argument, typed as `<Fn>Props` (for example `RandomIntProps`) and exported from the module's `types/` folder. Named props keep calls readable and let new optional props be added without changing the order of arguments. The exception is a function whose only required input is a single value: it takes that value as its first argument, followed by an optional options object typed as `<Fn>Options`, so the common call is just `fn(value)` and options are added as `fn(value, { ...options })`. Functions added before this rule was introduced in 0.2.0, such as `delay.fixedDelay`, keep their props object: changing them would be a breaking change.
+- **Validate first.** At the start of the function, before any side effect such as starting a timer, check that the argument is an object (not `null`, an array or a function), then each prop in the order the props type declares them, and relations between props last. A function that takes a value and options checks the value first, then that the options argument, if defined, is an object (`options must be an object if defined`), then each option in order. Validation is synchronous: a function that returns a promise throws on the call instead of rejecting the promise.
 - **Clear errors.** Throw a `TypeError` when a value has the wrong type (including `null` and a missing required prop) and a `RangeError` when the type is right but the value is not allowed (out of range, not an integer, not finite, or in an invalid relation with another prop). The message names the prop and the whole rule, for example `ms must be a positive number (at most 2147483647)`, and is the same for both classes, so the class tells which part failed. The class and the text of error messages are part of the public API: changing them is a breaking change.
-- **Document in JSDoc.** Describe each prop in the props type (meaning, limits, default value) and list every error message with `@throws` on the function, with the class it is thrown with.
+- **Document in JSDoc.** Describe each prop in the props or options type (meaning, limits, default value) and list every error message with `@throws` on the function, with the class it is thrown with.
 - **Cancellable work returns `{ promise, cancel }`.** Functions that schedule work, like `delay.fixedDelay` and `delay.fixedRepeater`, return a promise and a `cancel` function. Calling `cancel()` clears every pending timer and resolves the promise right away.
 - **No runtime dependencies.** The package has none, and new ones need maintainer approval. Development tools go in `devDependencies`.
 
@@ -93,8 +96,11 @@ These steps apply to every change, from a one-line fix to a new function, and th
 ## Checklist for a new function
 
 1. Implement it in `src/<module>/functions/<fn>.ts`, with input validation and JSDoc (`@throws` for every error message).
-2. Add its props type in `src/<module>/types/<fn>Props.ts`, with JSDoc on each prop.
-3. Export both from the barrels: `functions/index.ts` and `types/index.ts`. For a new module, also export it as a namespace in `src/index.ts`.
+2. Add its props type in `src/<module>/types/<fn>Props.ts` (or its options type in `<fn>Options.ts`, see [API conventions](#api-conventions)), with JSDoc on each prop.
+3. Export both from the barrels: `functions/index.ts` and `types/index.ts`. The function is then available from the package root and from the module's subpath. For a new module, also:
+   - export it as a namespace in `src/index.ts`;
+   - publish its subpath: add the module to `MODULES` in `tsup.config.ts`, and add `./<module>` to `exports` and `<module>` to `typesVersions` in `package.json`, following the existing modules;
+   - check the subpath in the smoke test, `tests/smoke/smoke.mjs`.
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
 5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper` and ends with an `Example output` comment. Run `npm run test:examples` to check that the comment matches what the example prints; [Checking the output](examples/README.md#checking-the-output) explains how times and random values are compared.
 6. Document the function in `FUNCTIONS.md`.

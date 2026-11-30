@@ -1,17 +1,10 @@
 # API reference
 
-TSSuper exports two namespaces, `math` and `delay`. This page documents every function and exported type in them, as of version 0.1.0. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
-
-```ts
-// ES modules and TypeScript
-import { math, delay } from "@thainanluiz/tssuper";
-
-// CommonJS
-const { math, delay } = require("@thainanluiz/tssuper");
-```
+TSSuper has two modules, `math` and `delay`. This page documents every function and exported type in them, and says in which version each one was added or last changed. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
 
 ## Contents
 
+- [Importing](#importing)
 - [Conventions](#conventions)
 - [`math`](#math)
   - [`math.randomInt`](#mathrandomint)
@@ -22,17 +15,55 @@ const { math, delay } = require("@thainanluiz/tssuper");
   - [`delay.fixedRepeater`](#delayfixedrepeater)
   - [Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`](#delay-types)
 
+## Importing
+
+Each module can be imported in two ways, with ES modules, CommonJS and TypeScript.
+
+From its subpath, which exports the module's functions and types by name (added in 0.2.0):
+
+```ts
+// ES modules and TypeScript
+import { randomInt, formatNumber, type RandomIntProps } from "@thainanluiz/tssuper/math";
+import { fixedDelay, fixedRepeater, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
+
+// CommonJS
+const { randomInt, formatNumber } = require("@thainanluiz/tssuper/math");
+const { fixedDelay, fixedRepeater } = require("@thainanluiz/tssuper/delay");
+```
+
+From the package root, which exports each module as a namespace:
+
+```ts
+// ES modules and TypeScript
+import { math, delay } from "@thainanluiz/tssuper";
+
+// CommonJS
+const { math, delay } = require("@thainanluiz/tssuper");
+```
+
+Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
+
+**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild and Rollup, one function takes 0.7 to 1.1 KB minified (0.4 to 0.6 KB gzipped). From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use (1.8 to 1.9 KB minified for one module). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
+
+Notes:
+
+- TypeScript finds the types of the subpaths with every `moduleResolution` setting, including the legacy `node` (`node10`).
+- The subpaths need a tool that reads the `exports` field of `package.json`, as Node.js, Deno, Bun and current bundlers do. With a tool that ignores it, such as webpack 4, import from the root.
+- With ES modules, `math` and `delay` are module namespace objects, like the result of `import * as math from "..."`: they have no prototype and can't be extended. Use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`. With CommonJS, they are plain objects.
+
 ## Conventions
 
 These rules apply to every function:
 
-- **One props object.** Each function takes a single object argument. Any object is accepted, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
+- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
 - **Validation on the call.** The input is checked when the function is called, before any timer starts, in the order listed in each function's error table. The first failure is thrown. `fixedDelay` and `fixedRepeater` throw on the call; their promise never rejects because of invalid input.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements, such as `ms must be a positive number (at most 2147483647)`, is used with both classes. Both classes extend `Error`.
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)).
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
 
 ## `math`
+
+Import it from the root as `math`, or import its functions and types by name from `@thainanluiz/tssuper/math` (see [Importing](#importing)).
 
 ### `math.randomInt`
 
@@ -167,16 +198,18 @@ type FormatNumberProps = {
 };
 ```
 
-Both are exported as types of the `math` namespace, for example to build the props elsewhere:
+Both are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`, for example to build the props elsewhere:
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
 
-const dice: math.RandomIntProps = { min: 1, max: 6 };
-console.log(math.randomInt(dice)); // an integer from 1 to 6
+const dice: RandomIntProps = { min: 1, max: 6 };
+console.log(randomInt(dice)); // an integer from 1 to 6
 ```
 
 ## `delay`
+
+Import it from the root as `delay`, or import its functions and types by name from `@thainanluiz/tssuper/delay` (see [Importing](#importing)).
 
 ### `delay.fixedDelay`
 
@@ -357,7 +390,7 @@ type FixedRepeaterProps = {
 };
 ```
 
-Both are exported as types of the `delay` namespace. A value typed as `FixedDelayProps` makes `fixedDelay` return `Promise<number | void>`, because its `returnElapsed` is only known at run time:
+Both are exported as types of the `delay` namespace, and by name from `@thainanluiz/tssuper/delay`. A value typed as `FixedDelayProps` makes `fixedDelay` return `Promise<number | void>`, because its `returnElapsed` is only known at run time:
 
 ```ts
 import { delay } from "@thainanluiz/tssuper";

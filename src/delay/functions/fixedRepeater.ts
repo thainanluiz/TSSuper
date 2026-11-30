@@ -3,7 +3,10 @@ import type { FixedRepeaterProps } from "../types/fixedRepeaterProps";
 import { isPromiseLike } from "../utils/isPromiseLike";
 import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
 
-const TIMES_MESSAGE = `times must be a positive integer (at most ${Number.MAX_SAFE_INTEGER})`;
+// A plain literal (9007199254740991 is Number.MAX_SAFE_INTEGER): bundlers can
+// drop it from an app that imports only another function of the module, but
+// not a template built from Number.MAX_SAFE_INTEGER
+const TIMES_MESSAGE = "times must be a positive integer (at most 9007199254740991)";
 
 /**
  * Call a function a fixed number of times at a fixed interval, without

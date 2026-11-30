@@ -8,6 +8,21 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+### Added
+
+- Subpath imports: `@thainanluiz/tssuper/math` and `@thainanluiz/tssuper/delay` export each module's functions and types by name, for example `import { randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math"` or `const { fixedDelay } = require("@thainanluiz/tssuper/delay")`. They work with ES modules, CommonJS and TypeScript, including TypeScript's legacy `node` (`node10`) module resolution. They give the same functions and types as the namespaces of the package root (`math.randomInt === randomInt`), so importing from both doesn't duplicate any code. Tools that ignore the `exports` field, such as webpack 4, can't resolve the subpaths and can keep using the root.
+- Bundlers can drop the functions you don't use (tree shaking). With 0.1.0, any import kept all four functions in the bundle: about 3.5 KB minified, 1.4 KB gzipped. Measured with esbuild and Rollup, in minified ES module bundles:
+  - From a subpath, the bundle keeps only the functions you import: 0.7 to 1.1 KB minified (0.4 to 0.6 KB gzipped) for one function, with both bundlers.
+  - From the root, Rollup also keeps only the functions you use. esbuild keeps every function of the modules you use, 1.8 to 1.9 KB minified (about 0.85 KB gzipped) for one module, and drops the other module.
+
+### Changed
+
+- **Breaking:** when the package is loaded as an ES module without a bundler (`import` in Node.js, Deno or Bun), the `math` and `delay` namespaces of the package root are module namespace objects, the kind of object that `import * as math from "..."` creates. They used to be plain objects. Calling and reading their functions, destructuring them, spreading them, `Object.keys` and the `in` operator work as before. What changes:
+  - They have no prototype, so `math.hasOwnProperty("randomInt")` throws, and so do `String(math)` and `` `${math}` ``. `Object.prototype.toString.call(math)` returns `[object Module]` instead of `[object Object]`.
+  - They can't be extended: adding a property to them throws a `TypeError` (ES modules always run in strict mode).
+
+  With CommonJS (`require`), `math` and `delay` are still plain objects, with the same enumerable properties as before. With a bundler, the bundler creates the namespace objects and its own rules apply. Code that only calls the functions, such as `math.randomInt()`, needs no change. To upgrade, use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`, and copy the namespace to get a plain object you can extend: `const myMath = { ...math }`.
+
 ## [0.1.0] - 2026-11-30
 
 This release contains breaking changes. They are marked **Breaking** below, and the [migration guide](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) shows each one with code before and after.

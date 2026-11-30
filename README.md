@@ -12,7 +12,8 @@ Small, typed utilities for TypeScript and JavaScript: random integers, rounding,
 
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
-- **Strict about input.** Every function validates its argument and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
+- **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: 0.7 to 1.1 KB minified for one function.
+- **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
 - **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, with no Node.js or browser APIs. See [Runtime support](#runtime-support) for what is verified.
 - **Cancellable timers.** The delay functions return a promise and a `cancel` function, and the repeater waits for async callbacks.
 
@@ -80,11 +81,28 @@ const { math, delay } = require("@thainanluiz/tssuper");
 
 More runnable examples are in the [`examples`](https://github.com/thainanluiz/TSSuper/tree/main/examples) folder.
 
+## Importing
+
+Each module has its own subpath, which exports its functions and types by name. The package root exports every module as a namespace:
+
+```ts
+// From a subpath
+import { randomInt, formatNumber } from "@thainanluiz/tssuper/math";
+import { fixedDelay, fixedRepeater } from "@thainanluiz/tssuper/delay";
+
+// From the root
+import { math, delay } from "@thainanluiz/tssuper";
+```
+
+Both ways work with ES modules, CommonJS and TypeScript, and give the same functions. In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle then keeps only the functions you import. Elsewhere, such as in Node.js, choose the style you prefer. The subpaths were added in 0.2.0; the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#importing) has the measured sizes and the details.
+
 ## API
 
-Each function takes a single object argument. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents every parameter, limit, error message and edge case.
+Functions take their input as named properties of an object, such as `randomInt({ min: 1, max: 6 })`. From 0.2.0 on, a new function whose only required input is a single value takes that value directly, followed by an optional object of options. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents every parameter, limit, error message and edge case.
 
 ### `math`
+
+From `@thainanluiz/tssuper/math`, or as `math` from the root.
 
 | Function | What it does |
 | --- | --- |
@@ -93,12 +111,14 @@ Each function takes a single object argument. The [API reference](https://github
 
 ### `delay`
 
+From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
+
 | Function | What it does |
 | --- | --- |
 | [`fixedDelay({ ms, breakAt?, returnElapsed? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixeddelay) | Waits `ms` milliseconds, or less with `breakAt` or `cancel()`. Returns `{ promise, cancel }`; the promise can resolve with the elapsed time. |
 | [`fixedRepeater({ callback, ms, times })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixedrepeater) | Calls `callback` `times` times, one call every `ms` milliseconds, waiting for async callbacks so calls never overlap. Returns `{ promise, cancel }`; the promise resolves with the number of calls made. |
 
-The props types are exported too: `math.RandomIntProps`, `math.FormatNumberProps`, `delay.FixedDelayProps` and `delay.FixedRepeaterProps`.
+The props types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`, `FixedDelayProps` and `FixedRepeaterProps` from `delay`. From the root, they are `math.RandomIntProps` and so on.
 
 ## Runtime support
 
