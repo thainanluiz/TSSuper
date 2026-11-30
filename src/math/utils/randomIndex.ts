@@ -1,6 +1,10 @@
-const TWO_POW_21 = 2 ** 21;
-const TWO_POW_32 = 2 ** 32;
-const TWO_POW_53 = 2 ** 53;
+// 2 ** 21, 2 ** 32 and 2 ** 53, written out. Bundlers drop an unused
+// top-level constant only when it is a plain literal: one built with an
+// operator, such as 2 ** 32, stays in the bundle of an app that imports only
+// another function of this module.
+const TWO_POW_21 = 2097152;
+const TWO_POW_32 = 4294967296;
+const TWO_POW_53 = 9007199254740992;
 
 /**
  * Most 53-bit draws to try before giving up, so a broken or constant
