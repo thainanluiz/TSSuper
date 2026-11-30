@@ -1,17 +1,8 @@
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FormatNumberProps } from "../types/formatNumberProps";
+import { roundDecimal } from "../utils/roundDecimal";
 
 const MAX_DECIMAL_PLACES = 100;
-
-/**
- * Move the decimal point of a number by editing its exponent in decimal
- * notation, avoiding the binary floating-point error of multiplying by a
- * power of ten (e.g. 1.005 * 100 === 100.49999999999999).
- */
-function shiftDecimalPoint(value: number, places: number): number {
-  const [mantissa, exponent = "0"] = String(value).split("e");
-  return Number(`${mantissa}e${Number(exponent) + places}`);
-}
 
 /**
  * Round a number to a given number of decimal places. Halves are rounded away
@@ -102,17 +93,5 @@ export function formatNumber(props: FormatNumberProps): number {
     throw new RangeError(`decimalPlaces must be at most ${MAX_DECIMAL_PLACES}`);
   }
 
-  // Integers have nothing to round (this includes every number >= 2^53)
-  if (Number.isInteger(number)) {
-    return number === 0 ? 0 : number;
-  }
-
-  // Round the absolute value so halves are rounded away from zero
-  const rounded = Math.round(
-    shiftDecimalPoint(Math.abs(number), decimalPlaces)
-  );
-  const result = Math.sign(number) * shiftDecimalPoint(rounded, -decimalPlaces);
-
-  // Normalize -0 (e.g. -0.001 rounded to 2 places) to 0
-  return result === 0 ? 0 : result;
+  return roundDecimal(number, decimalPlaces);
 }

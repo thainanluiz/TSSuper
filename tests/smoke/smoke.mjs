@@ -58,6 +58,7 @@ const DELAY = MODULES.delay;
 const SHARED_MARKERS = {
   [declaration("randomIndex")]: ["randomInt"],
   "between -9007199254740991": ["randomInt"],
+  [declaration("roundDecimal")]: ["formatNumber"],
   [declaration("shiftDecimalPoint")]: ["formatNumber"],
   [declaration("isValidDelay")]: DELAY,
   "ms must be a positive number": DELAY,
