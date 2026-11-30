@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+### Added
+
+- `math.clamp(value, options?)` limits a number to a range: it returns `min` if `value` is below it, `max` if `value` is above it, and `value` otherwise, so `clamp(150, { min: 0, max: 100 })` returns `100`. Both bounds are inclusive and optional: an omitted `min` doesn't limit the value from below, and an omitted `max` doesn't limit it from above, so `clamp(value, { min: 0 })` only keeps it from going below 0. Any number is accepted, including `Infinity`, except `NaN`: where `Math.min` and `Math.max` would return `NaN`, `clamp` throws a `RangeError`, and so does a `min` greater than `max`. It is the first function of `math` that takes its value directly, with the options after it, as `delay.sleep` does. The type of the options is `math.ClampOptions`, and both are also exported by name from `@thainanluiz/tssuper/math`. The [reference](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md#clamp) lists its error messages and edge cases.
+
 ## [0.2.0] - 2026-11-30
 
 This release contains two breaking changes, marked **Breaking** below. They affect code that uses the `math` or `delay` namespace of the package root as a plain object in an ES module, such as `math.hasOwnProperty("randomInt")`, and installing the package on a Node.js version older than 22. Code that only calls the functions, on Node.js 22 or later, needs no change. A caret range on 0.1 doesn't include 0.2.0 (`^0.1.0` matches only 0.1.x versions), so update the range yourself:

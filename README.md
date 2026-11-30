@@ -113,6 +113,7 @@ From `@thainanluiz/tssuper/math`, or as `math` from the root.
 | --- | --- |
 | [`randomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomint) | Returns a random integer from `min` to `max`, both inclusive (0 to 10 by default). It uses `Math.random()`, so it is not for passwords, tokens or keys. |
 | [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | Rounds a number to a number of decimal places, halves away from zero, so `1.005` becomes `1.01`. |
+| [`clamp(value, { min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathclamp) | Limits `value` to the range from `min` to `max`, both inclusive. Omit a bound to limit one side only. |
 
 ### `delay`
 
@@ -126,7 +127,7 @@ From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
 
 `cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md#stopping-early-cancel-and-signal).
 
-The types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
+The types are exported too: `RandomIntProps`, `FormatNumberProps` and `ClampOptions` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
 
 ## Runtime support
 

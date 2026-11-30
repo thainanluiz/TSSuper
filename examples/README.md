@@ -6,6 +6,7 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | --- | --- |
 | [`math/randomInt.ts`](math/randomInt.ts) | `math.randomInt` |
 | [`math/formatNumber.ts`](math/formatNumber.ts) | `math.formatNumber` |
+| [`math/clamp.ts`](math/clamp.ts) | `math.clamp`, including a bound that is omitted |
 | [`delay/fixedDelay.ts`](delay/fixedDelay.ts) | `delay.fixedDelay` |
 | [`delay/fixedRepeater.ts`](delay/fixedRepeater.ts) | `delay.fixedRepeater` |
 | [`delay/fixedRepeaterAsync.ts`](delay/fixedRepeaterAsync.ts) | `delay.fixedRepeater` with an async callback: polling that stops once the work is done |

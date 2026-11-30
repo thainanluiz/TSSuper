@@ -1,9 +1,9 @@
 /**
- * The signal API must type-check in every environment a user may compile in,
- * not only in this repository's (which has both the DOM and the Node.js
- * typings). Each test compiles a small consumer of `src` with the TypeScript
- * compiler, in strict mode with exactOptionalPropertyTypes, and fails on any
- * error in that consumer.
+ * The signal API and the optional fields of the options must type-check in
+ * every environment a user may compile in, not only in this repository's
+ * (which has both the DOM and the Node.js typings). Each test compiles a
+ * small consumer of `src` with the TypeScript compiler, in strict mode with
+ * exactOptionalPropertyTypes, and fails on any error in that consumer.
  */
 import { join } from "node:path";
 import ts from "typescript";
@@ -15,7 +15,7 @@ const consumerPath = toPosix(join(__dirname, "environment-consumer.ts"));
 
 // Valid in every environment
 const COMMON = `
-import { delay } from "../../src";
+import { delay, math } from "../../src";
 
 declare const maybeSignal: delay.AbortSignalLike | undefined;
 const minimal: delay.AbortSignalLike = { aborted: false, addEventListener() {}, removeEventListener() {} };
@@ -28,6 +28,10 @@ export const forwarded = [
   delay.fixedRepeater({ callback() {}, ms: 100, times: 1, signal: maybeSignal }).promise,
 ];
 export const withMinimal = delay.sleep(100, { signal: minimal });
+
+// An optional bound may be undefined too, so it can be forwarded as it is
+declare const maybeBound: number | undefined;
+export const clamped: number = math.clamp(5, { min: maybeBound, max: maybeBound });
 
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;

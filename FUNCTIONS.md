@@ -7,9 +7,9 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
 - [Importing](#importing)
 - [Conventions](#conventions)
 - [`math`](#math)
-  - [`math.randomInt`](#mathrandomint)
-  - [`math.formatNumber`](#mathformatnumber)
-  - [Types: `math.RandomIntProps`, `math.FormatNumberProps`](#math-types)
+  - [Random numbers](#random-numbers): [`math.randomInt`](#mathrandomint)
+  - [Rounding and limits](#rounding-and-limits): [`math.formatNumber`](#mathformatnumber), [`math.clamp`](#mathclamp)
+  - [Types: `math.RandomIntProps`, `math.FormatNumberProps`, `math.ClampOptions`](#math-types)
 - [`delay`](#delay)
   - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
   - [`delay.fixedDelay`](#delayfixeddelay)
@@ -57,8 +57,8 @@ Notes:
 
 These rules apply to every function:
 
-- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
-- **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` throw on the call; their promise never rejects because of invalid input.
+- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
+- **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` throw on the call; their promise never rejects because of invalid input.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements is used with both classes: `delay.fixedDelay({ ms: "1000" })` throws a `TypeError` and `delay.fixedDelay({ ms: -1 })` throws a `RangeError`, with the same message. Both classes extend `Error`.
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)). The reference lists them for each function, grouped by class, with the condition that throws each one.
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
@@ -67,23 +67,33 @@ These rules apply to every function:
 
 Import it from the root as `math`, or import its functions and types by name from `@thainanluiz/tssuper/math` (see [Importing](#importing)). Reference: [`docs/api/math.md`](docs/api/math.md).
 
-### `math.randomInt`
+### Random numbers
+
+#### `math.randomInt`
 
 Returns a random integer between `min` and `max`, both inclusive. It uses `Math.random()`, so it is not suitable for passwords, tokens, keys or other security-sensitive values.
 
 Reference: [`randomInt`](docs/api/math.md#randomint). Full example: [`examples/math/randomInt.ts`](examples/math/randomInt.ts).
 
-### `math.formatNumber`
+### Rounding and limits
+
+#### `math.formatNumber`
 
 Rounds a number to a given number of decimal places. Halves are rounded away from zero, based on the decimal value of the number rather than its binary value.
 
 Reference: [`formatNumber`](docs/api/math.md#formatnumber). Full example: [`examples/math/formatNumber.ts`](examples/math/formatNumber.ts).
 
+#### `math.clamp`
+
+Limits a number to a range: returns `min` if the number is below it, `max` if it is above it, and the number itself otherwise. Both bounds are optional, so it can limit one side only, as in `math.clamp(value, { min: 0 })`.
+
+Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clamp.ts`](examples/math/clamp.ts).
+
 <a id="math-types"></a>
 
-### Types: `math.RandomIntProps`, `math.FormatNumberProps`
+### Types: `math.RandomIntProps`, `math.FormatNumberProps`, `math.ClampOptions`
 
-The props of the two functions: [`RandomIntProps`](docs/api/math.md#randomintprops) and [`FormatNumberProps`](docs/api/math.md#formatnumberprops). Both are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
+[`RandomIntProps`](docs/api/math.md#randomintprops) and [`FormatNumberProps`](docs/api/math.md#formatnumberprops) are the props of `randomInt` and `formatNumber`, and [`ClampOptions`](docs/api/math.md#clampoptions) is the type of the options of `clamp`. All three are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
 
 ## `delay`
 

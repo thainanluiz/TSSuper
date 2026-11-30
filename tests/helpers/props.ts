@@ -23,3 +23,11 @@ export const NOT_PROPS: ReadonlyArray<readonly [label: string, value: unknown]> 
 export function withAnyProps<R>(fn: (props: never) => R): (props?: unknown) => R {
   return fn as (props?: unknown) => R;
 }
+
+/**
+ * The same function, typed to accept any arguments (or none), for the
+ * functions that take a value and options.
+ */
+export function withAnyArgs<R>(fn: (...args: never[]) => R): (...args: unknown[]) => R {
+  return fn as (...args: unknown[]) => R;
+}

@@ -8,6 +8,7 @@ describe("package entry point", () => {
 
   test("should expose every public function", () => {
     expect(Object.keys(tssuper.math).sort()).toEqual([
+      "clamp",
       "formatNumber",
       "randomInt",
     ]);
@@ -16,6 +17,7 @@ describe("package entry point", () => {
       "fixedRepeater",
       "sleep",
     ]);
+    expect(typeof tssuper.math.clamp).toBe("function");
     expect(typeof tssuper.math.randomInt).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");

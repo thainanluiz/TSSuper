@@ -36,31 +36,47 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // Each module is published twice: as a namespace of the root and as a
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
-  math: ["formatNumber", "randomInt"],
+  math: ["clamp", "formatNumber", "randomInt"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
-// Text that only the code of each function contains (its error messages,
-// including the message constants next to it), to tell which functions a
-// bundle kept
-const MARKERS = {
-  randomInt: ["min must be less than or equal to max", "between "],
-  formatNumber: ["decimalPlaces must be non-negative"],
-  fixedDelay: ["returnElapsed must be a boolean", "breakAt must be a positive number"],
-  fixedRepeater: ["callback must be a function", "times must be a positive integer"],
-  sleep: ["options must be an object if defined"],
+// The tree-shaking check finds each function in a bundle by its
+// declaration, in a build that minifies everything but the names. Error
+// messages cannot tell the functions apart: some share one (clamp and
+// randomInt both say "min must be less than or equal to max").
+const declaration = (name) => `function ${name}(`;
+
+const DELAY = MODULES.delay;
+
+// Other code that a bundle must keep with the functions that use it, and
+// only with them, each with the public functions that use it:
+// - the internal helpers, by their declaration (isProps is left out: every
+//   function uses it);
+// - the top-level constants, by their text. A bundler drops an unused one
+//   only when it is a plain literal (see src/math/functions/randomInt.ts),
+//   so a constant built some other way would stay in every bundle.
+const SHARED_MARKERS = {
+  [declaration("randomIndex")]: ["randomInt"],
+  "between -9007199254740991": ["randomInt"],
+  [declaration("shiftDecimalPoint")]: ["formatNumber"],
+  [declaration("isValidDelay")]: DELAY,
+  "ms must be a positive number": DELAY,
+  [declaration("isAbortSignal")]: DELAY,
+  [declaration("abortReason")]: DELAY,
+  "signal must be an AbortSignal if defined": DELAY,
+  [declaration("startDelay")]: ["fixedDelay", "sleep"],
+  "breakAt must be a positive number": ["fixedDelay"],
+  [declaration("isPromiseLike")]: ["fixedRepeater"],
+  "times must be a positive integer": ["fixedRepeater"],
 };
 
-// Text from code that the functions of a module share: present when the
-// bundle keeps any of them, absent otherwise. The abort signal checks come
-// from src/utils; only delay uses them so far, so they go with it.
-const MODULE_MARKERS = {
-  delay: [
-    "ms must be a positive number",
-    "signal must be an AbortSignal if defined",
-    "This operation was aborted",
-  ],
-};
+// Every marker, with the public functions whose code contains it
+const MARKERS = [
+  ...Object.values(MODULES)
+    .flat()
+    .map((name) => [declaration(name), [name]]),
+  ...Object.entries(SHARED_MARKERS),
+];
 
 // What esbuild keeps from each import. Through a subpath, only the imported
 // function. Through the root, esbuild keeps the whole module that is used
@@ -166,6 +182,9 @@ async function check(tssuper) {
   }
 
   const { math, delay } = tssuper;
+  assert.equal(math.clamp(15, { min: 0, max: 10 }), 10);
+  assert.equal(math.clamp(-5, { min: 0 }), 0);
+  assert.equal(math.clamp(5), 5);
   assert.equal(math.randomInt({ min: 4, max: 4 }), 4);
   const roll = math.randomInt();
   assert.ok(Number.isInteger(roll) && roll >= 0 && roll <= 10, "randomInt() in 0..10");
@@ -204,6 +223,10 @@ async function check(tssuper) {
     message: "props must be an object",
   });
   assert.throws(() => math.randomInt({ min: 2.5 }), RangeError);
+  assert.throws(() => math.clamp(1, { min: 2, max: 1 }), {
+    name: "RangeError",
+    message: "min must be less than or equal to max",
+  });
   assert.throws(() => delay.fixedDelay({ ms: -1 }), RangeError);
   assert.throws(() => delay.sleep(0), RangeError);
   assert.throws(() => delay.sleep(1, { signal: controller }), {
@@ -314,7 +337,13 @@ await check(subpaths);
 // The same consumer is compiled in every mode of TYPE_MODES. A wrong type
 // below is a compile error.
 const TYPES_CONSUMER = String.raw`import { delay, math } from "@thainanluiz/tssuper";
-import { formatNumber, randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
+import {
+  clamp,
+  formatNumber,
+  randomInt,
+  type ClampOptions,
+  type RandomIntProps,
+} from "@thainanluiz/tssuper/math";
 import {
   fixedDelay,
   fixedRepeater,
@@ -324,6 +353,8 @@ import {
   type SleepOptions,
 } from "@thainanluiz/tssuper/delay";
 
+export const clamped: number = math.clamp(15, { min: 0, max: 10 });
+export const bounds: math.ClampOptions = { min: 0 };
 export const roll: number = math.randomInt({ min: 1, max: 6 });
 export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const range: math.RandomIntProps = { min: 1 };
@@ -338,10 +369,18 @@ export const count: Promise<number> = delay.fixedRepeater({
 
 // @ts-expect-error min must be a number
 math.randomInt({ min: "1" });
+// @ts-expect-error the bounds of clamp go in the options
+math.clamp(15, 0, 10);
 // @ts-expect-error ms is required
 delay.fixedDelay({});
 
 // The subpaths have the same functions and types as the root namespaces
+export const subpathClamped: number = clamp(15, bounds);
+export const subpathBounds: ClampOptions = bounds;
+export const sameClamp: typeof math.clamp = clamp;
+// An optional bound may be undefined (exactOptionalPropertyTypes is on)
+declare const maybeBound: number | undefined;
+export const forwardedBounds: ClampOptions = { min: maybeBound, max: maybeBound };
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;
@@ -557,43 +596,37 @@ try {
       });
     }
 
+    // Each bundle is built twice, with the same tree-shaking: fully minified,
+    // for its size, and with the names kept, to find the code it kept
+    const bundleOf = (code, options) =>
+      loadEsbuild().buildSync({
+        stdin: { contents: code, resolveDir: work, sourcefile: "entry.mjs", loader: "js" },
+        bundle: true,
+        write: false,
+        format: "esm",
+        platform: "browser",
+        logLevel: "silent",
+        ...options,
+      }).outputFiles[0].text;
+
     for (const bundle of BUNDLES) {
       step(`tree-shaking (${bundle.label})`, () => {
-        const output = loadEsbuild().buildSync({
-          stdin: { contents: bundle.code, resolveDir: work, sourcefile: "entry.mjs", loader: "js" },
-          bundle: true,
-          write: false,
-          format: "esm",
-          platform: "browser",
-          minify: true,
-          logLevel: "silent",
-        }).outputFiles[0].text;
+        const size = bundleOf(bundle.code, { minify: true }).length;
+        const output = bundleOf(bundle.code, { minifySyntax: true, minifyWhitespace: true });
         const problems = [];
-        for (const [name, markers] of Object.entries(MARKERS)) {
-          if (bundle.keeps.includes(name)) {
-            const lost = markers.filter((marker) => !output.includes(marker));
-            if (lost.length > 0) problems.push(`${name} is missing (no ${JSON.stringify(lost[0])})`);
-          } else if (!bundle.mayKeep.includes(name)) {
-            const kept = markers.filter((marker) => output.includes(marker));
-            if (kept.length > 0) problems.push(`code of ${name} was kept (${kept.map((marker) => JSON.stringify(marker)).join(", ")})`);
-          }
-        }
-        for (const [module, markers] of Object.entries(MODULE_MARKERS)) {
-          const used = MODULES[module].some((name) => bundle.keeps.includes(name));
-          const allowed = MODULES[module].some((name) => bundle.mayKeep.includes(name));
-          if (used) {
-            const lost = markers.filter((marker) => !output.includes(marker));
-            if (lost.length > 0) problems.push(`shared code of ${module} is missing (no ${JSON.stringify(lost[0])})`);
-          } else if (!allowed) {
-            const kept = markers.filter((marker) => output.includes(marker));
-            if (kept.length > 0) problems.push(`shared code of ${module} was kept (${kept.map((marker) => JSON.stringify(marker)).join(", ")})`);
+        for (const [marker, users] of MARKERS) {
+          const present = output.includes(marker);
+          if (users.some((name) => bundle.keeps.includes(name))) {
+            if (!present) problems.push(`${JSON.stringify(marker)} is missing (used by ${users.join(", ")})`);
+          } else if (present && !users.some((name) => bundle.mayKeep.includes(name))) {
+            problems.push(`${JSON.stringify(marker)} was kept, though it belongs to ${users.join(", ")}`);
           }
         }
         if (problems.length > 0) throw new Error(problems.join("\n"));
-        const keptNames = Object.keys(MARKERS).filter((name) =>
-          MARKERS[name].some((marker) => output.includes(marker))
-        );
-        return `${output.length} bytes minified, keeps ${keptNames.join(", ")}`;
+        const keptNames = Object.values(MODULES)
+          .flat()
+          .filter((name) => output.includes(declaration(name)));
+        return `${size} bytes minified, keeps ${keptNames.join(", ")}`;
       });
     }
   }
