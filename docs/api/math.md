@@ -1,8 +1,8 @@
 # math
 
-Random integers, rounding and limits: [randomInt](#randomint), [round](#round) and
-[clamp](#clamp). [formatNumber](#formatnumber) is deprecated: use [round](#round), which
-rounds the same way.
+Random numbers, rounding and limits: [randomInt](#randomint), [randomFloat](#randomfloat),
+[round](#round) and [clamp](#clamp). [formatNumber](#formatnumber) is deprecated: use
+[round](#round), which rounds the same way.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -184,6 +184,101 @@ math.round(-2.5); // -3
 #### Since
 
 0.0.7
+
+***
+
+### randomFloat()
+
+> **randomFloat**(`props?`): `number`
+
+Generate a random number from `min` (inclusive) up to `max` (exclusive).
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `props?` | [`RandomFloatProps`](#randomfloatprops) | The bounds, `{ min, max }`. Optional: `randomFloat()` is the same as `randomFloat({})`. |
+
+#### Returns
+
+`number`
+
+A random number from `min` up to, but not including, `max`, or
+`min` when `min` equals `max`.
+
+#### Remarks
+
+An omitted bound (absent or `undefined`) takes its default: 0 for `min`, 1
+for `max`, so `randomFloat()` gives a number in the same range as
+`Math.random()`. Both bounds must be finite numbers. When an error compares
+`min` and `max` and one of them was omitted, its message ends with
+` (max defaults to 1)` or ` (min defaults to 0)`.
+
+**Not for security.** The result comes from `Math.random()`, so it is not
+suitable for passwords, tokens, keys or other security-sensitive values. See
+[Choosing a random function](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-a-random-function).
+
+**Distribution.** The result is `min + u * (max - min)`, rounded to the
+nearest number, with `u` from one `Math.random()` call.
+- Rounding can give exactly `max` when `u` is close to 1. `randomFloat`
+  then calls `Math.random()` again, up to 64 calls in all, so the result is
+  always below `max`. If `Math.random` is replaced by a function that keeps
+  giving `max`, it returns `min` after the 64th call.
+- When the range is so narrow that only a few numbers fit in it, they are
+  not equally likely: `min` comes up about half as often as each of the
+  others. For example, `{ min: 1e15, max: 1e15 + 1 }` has 8 possible
+  results.
+- A range wider than the largest number, such as from `-Number.MAX_VALUE`
+  to `Number.MAX_VALUE`, works: the result is computed from half of each
+  bound, which is exact for numbers that large.
+
+`min` equal to `max` returns `min`. It still calls `Math.random()` once, so
+a mocked sequence stays aligned. `-0` is accepted as a bound, and the result
+is never `-0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+- `min must be a finite number`: `min` is not a number, for example `"1"` or `null`.
+- `max must be a finite number`: `max` is not a number.
+
+#### Throws
+
+`RangeError`
+- `min must be a finite number`: `min` is `NaN`, `Infinity` or `-Infinity`.
+- `max must be a finite number`: `max` is `NaN`, `Infinity` or `-Infinity`.
+- `min must be less than or equal to max`: `min` is greater than `max`, both given.
+- `min must be less than or equal to max (max defaults to 1)`: `max` is omitted and `min` is greater than 1.
+- `min must be less than or equal to max (min defaults to 0)`: `min` is omitted and `max` is negative.
+
+#### Example
+
+```ts
+import { math } from "@thainanluiz/tssuper";
+
+math.randomFloat(); // a number from 0 up to, but not including, 1
+math.randomFloat({ min: 18, max: 26 }); // from 18 up to, but not including, 26
+math.randomFloat({ min: -1 }); // from -1 up to 1, because max defaults to 1
+
+try {
+  math.randomFloat({ min: 5 });
+} catch (error) {
+  console.log(error instanceof RangeError); // true
+  console.log((error as Error).message); // min must be less than or equal to max (max defaults to 1)
+}
+```
+
+#### See
+
+[examples/math/randomFloat.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomFloat.ts)
+
+#### Since
+
+0.2.1
 
 ***
 
@@ -405,6 +500,36 @@ Use [round](#round) with [RoundOptions](#roundoptions) instead:
 
 ***
 
+### RandomFloatProps
+
+> **RandomFloatProps** = `object`
+
+The props of [randomFloat](#randomfloat).
+
+#### Example
+
+Build the props elsewhere:
+
+```ts
+import { randomFloat, type RandomFloatProps } from "@thainanluiz/tssuper/math";
+
+const temperature: RandomFloatProps = { min: 18, max: 26 };
+console.log(randomFloat(temperature)); // a number from 18 up to, but not including, 26
+```
+
+#### Since
+
+0.2.1
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-min-1"></a> `min?` | `number` | Minimum value (inclusive), a finite number. Defaults to 0 when omitted or `undefined`. **Since** 0.2.1 |
+| <a id="property-max-1"></a> `max?` | `number` | Maximum value (exclusive), a finite number not less than `min`. Defaults to 1 when omitted or `undefined`. **Since** 0.2.1 |
+
+***
+
 ### RandomIntProps
 
 > **RandomIntProps** = `object`
@@ -430,8 +555,8 @@ console.log(randomInt(dice)); // an integer from 1 to 6
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-min-1"></a> `min?` | `number` | Minimum value (inclusive), a safe integer from -9007199254740991 to 9007199254740991. Defaults to 0 when omitted or `undefined`. |
-| <a id="property-max-1"></a> `max?` | `number` | Maximum value (inclusive), a safe integer not less than `min`, with `max - min` at most 9007199254740991. Defaults to 10 when omitted or `undefined`. |
+| <a id="property-min-2"></a> `min?` | `number` | Minimum value (inclusive), a safe integer from -9007199254740991 to 9007199254740991. Defaults to 0 when omitted or `undefined`. |
+| <a id="property-max-2"></a> `max?` | `number` | Maximum value (inclusive), a safe integer not less than `min`, with `max - min` at most 9007199254740991. Defaults to 10 when omitted or `undefined`. |
 
 ***
 

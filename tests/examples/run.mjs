@@ -19,7 +19,8 @@
  *   vary, so the `~` is ignored (in the documented and in the printed line)
  *   and the number must match exactly.
  * - Random values are checked by range. Each example runs twice, with
- *   Math.random always 0 and always the largest number below 1. A number that
+ *   Math.random always 0 and always 1 - 2^-32, just below 1 (see
+ *   environment.mjs for why not the largest number below 1). A number that
  *   differs between the two runs depends on Math.random: the documented value
  *   must lie between the two (an integer if both are integers). Everything
  *   else in the line must match exactly, and the number of lines and the
@@ -38,7 +39,7 @@ const root = resolve(here, "../..");
 const examplesDir = join(root, "examples");
 const environment = pathToFileURL(join(here, "environment.mjs")).href;
 const TIMEOUT_MS = 30_000;
-const RANDOM_LABEL = { low: "0", high: "the largest number below 1" };
+const RANDOM_LABEL = { low: "0", high: "1 - 2^-32" };
 
 // A number in the output: an optional minus sign, digits, an optional
 // fraction and an optional exponent. The capture group keeps the numbers
@@ -115,7 +116,7 @@ function withoutTilde(line) {
 
 // Why a documented line does not match the printed ones, or null if it does.
 // low and high are the line printed with Math.random always 0 and always
-// the largest number below 1.
+// 1 - 2^-32.
 function lineProblem(documented, low, high) {
   if (low === high) {
     return withoutTilde(documented) === withoutTilde(low) ? null : `printed ${JSON.stringify(low)}`;

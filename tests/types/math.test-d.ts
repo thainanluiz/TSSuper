@@ -102,3 +102,44 @@ export function roundMistakes() {
   // @ts-expect-error the option is decimalPlaces
   math.round(value, { places: 2 });
 }
+
+declare const floatProps: math.RandomFloatProps;
+
+// Both bounds are optional (0 and 1 by default), and may also be undefined
+export type RandomFloatPropsShape = Expect<
+  Equal<math.RandomFloatProps, { min?: number | undefined; max?: number | undefined }>
+>;
+
+// The props are optional, like those of randomInt
+export type RandomFloatSignature = Expect<
+  Equal<typeof math.randomFloat, (props?: math.RandomFloatProps) => number>
+>;
+
+// Never called: it only makes the compiler check each call
+export function randomFloatCalls() {
+  return [
+    math.randomFloat(),
+    math.randomFloat(undefined),
+    math.randomFloat({}),
+    math.randomFloat({ min: 1 }),
+    math.randomFloat({ max: 10 }),
+    math.randomFloat({ min: -1, max: 1 }),
+    math.randomFloat({ min: maybeBound, max: maybeBound }),
+    math.randomFloat(floatProps),
+  ] as const;
+}
+
+export type RandomFloatGivesNumber = Expect<
+  Equal<ReturnType<typeof randomFloatCalls>[number], number>
+>;
+
+export function randomFloatMistakes() {
+  // @ts-expect-error the bounds go in the props, not as arguments
+  math.randomFloat(0, 1);
+  // @ts-expect-error a bound must be a number
+  math.randomFloat({ min: "0" });
+  // @ts-expect-error props must be an object
+  math.randomFloat(null);
+  // @ts-expect-error the bounds are min and max
+  math.randomFloat({ from: 0, to: 1 });
+}

@@ -34,6 +34,7 @@ declare const maybeBound: number | undefined;
 export const clamped: number = math.clamp(5, { min: maybeBound, max: maybeBound });
 declare const maybePlaces: number | undefined;
 export const rounded: number = math.round(1.005, { decimalPlaces: maybePlaces });
+export const float: number = math.randomFloat({ min: maybeBound, max: maybeBound });
 
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;

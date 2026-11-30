@@ -36,7 +36,7 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // Each module is published twice: as a namespace of the root and as a
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
-  math: ["clamp", "formatNumber", "randomInt", "round"],
+  math: ["clamp", "formatNumber", "randomFloat", "randomInt", "round"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
@@ -186,6 +186,9 @@ async function check(tssuper) {
   assert.equal(math.clamp(15, { min: 0, max: 10 }), 10);
   assert.equal(math.clamp(-5, { min: 0 }), 0);
   assert.equal(math.clamp(5), 5);
+  const unit = math.randomFloat();
+  assert.ok(typeof unit === "number" && unit >= 0 && unit < 1, "randomFloat() in [0, 1)");
+  assert.equal(math.randomFloat({ min: 5, max: 5 }), 5);
   assert.equal(math.randomInt({ min: 4, max: 4 }), 4);
   const roll = math.randomInt();
   assert.ok(Number.isInteger(roll) && roll >= 0 && roll <= 10, "randomInt() in 0..10");
@@ -229,6 +232,10 @@ async function check(tssuper) {
   assert.throws(() => math.clamp(1, { min: 2, max: 1 }), {
     name: "RangeError",
     message: "min must be less than or equal to max",
+  });
+  assert.throws(() => math.randomFloat({ min: 2 }), {
+    name: "RangeError",
+    message: "min must be less than or equal to max (max defaults to 1)",
   });
   assert.throws(() => math.round(1.5, { decimalPlaces: 101 }), {
     name: "RangeError",
@@ -347,9 +354,11 @@ const TYPES_CONSUMER = String.raw`import { delay, math } from "@thainanluiz/tssu
 import {
   clamp,
   formatNumber,
+  randomFloat,
   randomInt,
   round,
   type ClampOptions,
+  type RandomFloatProps,
   type RandomIntProps,
   type RoundOptions,
 } from "@thainanluiz/tssuper/math";
@@ -364,6 +373,8 @@ import {
 
 export const clamped: number = math.clamp(15, { min: 0, max: 10 });
 export const bounds: math.ClampOptions = { min: 0 };
+export const unit: number = math.randomFloat();
+export const floatRange: math.RandomFloatProps = { min: 1, max: 2 };
 export const roll: number = math.randomInt({ min: 1, max: 6 });
 export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const roundedValue: number = math.round(1.005, { decimalPlaces: 2 });
@@ -384,6 +395,8 @@ math.randomInt({ min: "1" });
 math.clamp(15, 0, 10);
 // @ts-expect-error decimalPlaces goes in the options of round
 math.round(1.005, 2);
+// @ts-expect-error the bounds of randomFloat go in the props
+math.randomFloat(1, 2);
 // @ts-expect-error ms is required
 delay.fixedDelay({});
 
@@ -399,6 +412,10 @@ export const subpathPlaces: RoundOptions = places;
 export const sameRound: typeof math.round = round;
 declare const maybePlaces: number | undefined;
 export const forwardedPlaces: RoundOptions = { decimalPlaces: maybePlaces };
+export const subpathFloat: number = randomFloat(floatRange);
+export const subpathFloatRange: RandomFloatProps = floatRange;
+export const sameRandomFloat: typeof math.randomFloat = randomFloat;
+export const forwardedFloatRange: RandomFloatProps = { min: maybeBound, max: maybeBound };
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;

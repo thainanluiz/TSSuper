@@ -10,6 +10,7 @@ describe("package entry point", () => {
     expect(Object.keys(tssuper.math).sort()).toEqual([
       "clamp",
       "formatNumber",
+      "randomFloat",
       "randomInt",
       "round",
     ]);
@@ -19,6 +20,7 @@ describe("package entry point", () => {
       "sleep",
     ]);
     expect(typeof tssuper.math.clamp).toBe("function");
+    expect(typeof tssuper.math.randomFloat).toBe("function");
     expect(typeof tssuper.math.randomInt).toBe("function");
     expect(typeof tssuper.math.round).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");

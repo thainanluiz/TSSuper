@@ -7,9 +7,9 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
 - [Importing](#importing)
 - [Conventions](#conventions)
 - [`math`](#math)
-  - [Random numbers](#random-numbers): [`math.randomInt`](#mathrandomint)
+  - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
-  - [Types: `math.RandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
+  - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
   - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
 - [`delay`](#delay)
   - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
@@ -70,11 +70,23 @@ Import it from the root as `math`, or import its functions and types by name fro
 
 ### Random numbers
 
+#### Choosing a random function
+
+- **`math.randomInt`** returns an integer from `min` to `max`, both included. **`math.randomFloat`** returns a number from `min` up to, but not including, `max`, as `Math.random()` does from 0 to 1.
+- **Both use `Math.random()`.** Use them where nobody gains anything by predicting the result: games, simulations, sampling, retry jitter, test data.
+- **Not for security.** The language doesn't require `Math.random()` to be unpredictable, so don't use them for passwords, tokens, keys, verification codes or draws that someone could profit from predicting. For those, use the platform's `crypto.getRandomValues()` or `crypto.randomUUID()`.
+
 #### `math.randomInt`
 
-Returns a random integer between `min` and `max`, both inclusive. It uses `Math.random()`, so it is not suitable for passwords, tokens, keys or other security-sensitive values.
+Returns a random integer between `min` and `max`, both inclusive. It uses `Math.random()`, so it is not suitable for passwords, tokens, keys or other security-sensitive values (see [Choosing a random function](#choosing-a-random-function)).
 
 Reference: [`randomInt`](docs/api/math.md#randomint). Full example: [`examples/math/randomInt.ts`](examples/math/randomInt.ts).
+
+#### `math.randomFloat`
+
+Returns a random number from `min` up to, but not including, `max`: from 0 to 1 by default, so `math.randomFloat()` gives a number in the same range as `Math.random()`. It uses `Math.random()` too, so it is not for security-sensitive values either.
+
+Reference: [`randomFloat`](docs/api/math.md#randomfloat). Full example: [`examples/math/randomFloat.ts`](examples/math/randomFloat.ts).
 
 ### Rounding and limits
 
@@ -92,9 +104,9 @@ Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clam
 
 <a id="math-types"></a>
 
-### Types: `math.RandomIntProps`, `math.RoundOptions`, `math.ClampOptions`
+### Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.RoundOptions`, `math.ClampOptions`
 
-[`RandomIntProps`](docs/api/math.md#randomintprops) is the type of the props of `randomInt`, and [`RoundOptions`](docs/api/math.md#roundoptions) and [`ClampOptions`](docs/api/math.md#clampoptions) are the types of the options of `round` and `clamp`. All three are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
+[`RandomIntProps`](docs/api/math.md#randomintprops) and [`RandomFloatProps`](docs/api/math.md#randomfloatprops) are the types of the props of `randomInt` and `randomFloat`, and [`RoundOptions`](docs/api/math.md#roundoptions) and [`ClampOptions`](docs/api/math.md#clampoptions) are the types of the options of `round` and `clamp`. All four are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
 
 ### Deprecated
 

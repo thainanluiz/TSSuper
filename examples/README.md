@@ -5,6 +5,7 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | Example | Function |
 | --- | --- |
 | [`math/randomInt.ts`](math/randomInt.ts) | `math.randomInt` |
+| [`math/randomFloat.ts`](math/randomFloat.ts) | `math.randomFloat`, including the error when only `min` is given and it is above 1 |
 | [`math/round.ts`](math/round.ts) | `math.round`, compared with `Math.round` and `toFixed` |
 | [`math/clamp.ts`](math/clamp.ts) | `math.clamp`, including a bound that is omitted |
 | [`math/formatNumber.ts`](math/formatNumber.ts) | `math.formatNumber`, which is deprecated, next to the same call with `math.round` |
@@ -61,14 +62,14 @@ This builds the package, runs every `.ts` file in `examples/` (subfolders includ
 Each example runs as described in [Running an example](#running-an-example), against the build in `dist/`, with three changes that make its output the same on every run:
 
 - **A virtual clock.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`, `Date` and `performance.now` use a virtual clock. When the example has nothing left to do but wait, the clock jumps straight to the next timer, so every duration is exact and an example that waits 2 seconds finishes in a few milliseconds.
-- **A fixed `Math.random`.** Each example runs twice: once with `Math.random()` always returning 0, and once with it always returning the largest number below 1.
+- **A fixed `Math.random`.** Each example runs twice: once with `Math.random()` always returning 0, and once with it always returning `1 - 2 ** -32` (about 0.99999999977). With these two values, `math.randomInt` returns `min` and `max` for any range of up to 2^32 integers, and `math.randomFloat` returns `min` and, in ordinary ranges, a number just below `max`.
 - **One output stream.** `console.error` and `console.warn` print with the rest of the output, in order, so they count as output too.
 
 How the `Example output` comment is compared:
 
 - **What counts as output.** The documented output is every comment line after `// Example output:`, up to the first line that starts with `(` or the end of the comment block. Put notes in parentheses after the output: they and everything after them are not checked. Trailing spaces are ignored.
 - **Times are exact.** A `~` right before a number is ignored, in the comment and in what the example prints. Under the virtual clock times don't vary, so `~1000` must be exactly 1000.
-- **Random numbers are checked by range.** A number that differs between the two runs depends on `Math.random`. The documented value passes if it lies between the values printed in the two runs, and it must be an integer if both of them are. In `math/randomInt.ts`, `Random number: 5` passes for `{ min: 1, max: 10 }`, while `11`, `0` or `5.5` fail.
+- **Random numbers are checked by range.** A number that differs between the two runs depends on `Math.random`. The documented value passes if it lies between the values printed in the two runs, and it must be an integer if both of them are. In `math/randomInt.ts`, `Random number: 5` passes for `{ min: 1, max: 10 }`, while `11`, `0` or `5.5` fail. In `math/randomFloat.ts`, `Temperature: 21.8` passes for `{ min: 18, max: 26 }`, while `26` fails.
 - **Only numbers may be random.** The rest of the line must match exactly, and neither the number of lines nor the text around the numbers may depend on `Math.random`. A random word, such as "heads" or "tails", fails the check.
 
 An example also fails if it has no `// Example output:` comment, throws, exits with an error, leaves a rejected promise unhandled, or doesn't finish within 30 seconds.

@@ -8,7 +8,11 @@
  *   go idle, it jumps to the next timer and runs it. An example that takes
  *   2 seconds runs in a few milliseconds, and every duration is exact.
  * - Math.random always returns the same value: 0 when EXAMPLE_RANDOM is
- *   "low", and the largest number below 1 when it is "high".
+ *   "low", and 1 - 2^-32 when it is "high". That is not the largest number
+ *   below 1 on purpose: with that one, min + Math.random() * (max - min)
+ *   rounds to max in many intervals, such as [1, 2), and randomFloat would
+ *   draw again until it gives up and returns min. 1 - 2^-32 still gives
+ *   randomInt its maximum in every range of up to 2^32 values.
  * - console writes everything to stdout, errors and warnings included, so
  *   the runner reads every line in the order it was printed.
  *
@@ -27,7 +31,7 @@ const START = RealDate.UTC(2026, 0, 1);
 const TIMEOUT_MAX = 2 ** 31 - 1;
 // Stops an example whose timers never end, such as an uncleared setInterval
 const MAX_TIMERS = 100_000;
-const RANDOM = { low: 0, high: 1 - Number.EPSILON / 2 };
+const RANDOM = { low: 0, high: 1 - 2 ** -32 };
 
 let now = START;
 let lastId = 0;
