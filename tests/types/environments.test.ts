@@ -1,0 +1,122 @@
+/**
+ * The signal API must type-check in every environment a user may compile in,
+ * not only in this repository's (which has both the DOM and the Node.js
+ * typings). Each test compiles a small consumer of `src` with the TypeScript
+ * compiler, in strict mode with exactOptionalPropertyTypes, and fails on any
+ * error in that consumer.
+ */
+import { join } from "node:path";
+import ts from "typescript";
+
+const root = join(__dirname, "..", "..");
+const toPosix = (path: string) => path.replace(/\\/g, "/");
+const consumerPath = toPosix(join(__dirname, "environment-consumer.ts"));
+
+// Valid in every environment
+const COMMON = `
+import { delay } from "../../src";
+
+declare const maybeSignal: delay.AbortSignalLike | undefined;
+const minimal: delay.AbortSignalLike = { aborted: false, addEventListener() {}, removeEventListener() {} };
+
+// exactOptionalPropertyTypes is on (checked below), and an optional signal
+// can still be forwarded as it is
+export const forwarded = [
+  delay.sleep(100, { signal: maybeSignal }),
+  delay.fixedDelay({ ms: 100, signal: maybeSignal }).promise,
+  delay.fixedRepeater({ callback() {}, ms: 100, times: 1, signal: maybeSignal }).promise,
+];
+export const withMinimal = delay.sleep(100, { signal: minimal });
+
+type Strict = { value?: number };
+declare const maybeNumber: number | undefined;
+// @ts-expect-error exactOptionalPropertyTypes rejects undefined here
+export const control: Strict = { value: maybeNumber };
+`;
+
+// Valid where AbortController exists (the DOM or Node.js typings)
+const WITH_ABORT_CONTROLLER = `
+const controller = new AbortController();
+export const real = [
+  delay.sleep(100, { signal: controller.signal }),
+  delay.fixedDelay({ ms: 100, returnElapsed: true, signal: AbortSignal.timeout(50) }).promise,
+  delay.fixedRepeater({ callback() {}, ms: 100, times: 1, signal: controller.signal }).promise,
+];
+// @ts-expect-error the controller is not a signal
+delay.sleep(100, { signal: controller });
+// @ts-expect-error an EventTarget has no aborted
+delay.sleep(100, { signal: new EventTarget() });
+`;
+
+const ENVIRONMENTS: ReadonlyArray<readonly [label: string, options: ts.CompilerOptions, extraRoots: string[], source: string]> = [
+  [
+    "without the DOM or the Node.js typings",
+    { lib: ["lib.es2020.d.ts"], types: [] },
+    // The timer functions src declares for itself
+    [join(root, "src", "globals.d.ts")],
+    `${COMMON}
+// @ts-expect-error nothing declares AbortSignal here
+export type Global = AbortSignal;
+`,
+  ],
+  [
+    "with the DOM typings only",
+    { lib: ["lib.es2020.d.ts", "lib.dom.d.ts"], types: [] },
+    [],
+    `${COMMON}${WITH_ABORT_CONTROLLER}`,
+  ],
+  [
+    "with the Node.js typings only",
+    { lib: ["lib.es2020.d.ts"], types: ["node"] },
+    [],
+    `${COMMON}${WITH_ABORT_CONTROLLER}
+// @ts-expect-error no DOM here
+export type Dom = HTMLElement;
+`,
+  ],
+];
+
+// Compiles the consumer and returns the errors found in it
+function compile(options: ts.CompilerOptions, extraRoots: string[], source: string): string[] {
+  const compilerOptions: ts.CompilerOptions = {
+    target: ts.ScriptTarget.ES2020,
+    module: ts.ModuleKind.CommonJS,
+    moduleResolution: ts.ModuleResolutionKind.Node10,
+    strict: true,
+    exactOptionalPropertyTypes: true,
+    noEmit: true,
+    skipLibCheck: true,
+    ...options,
+  };
+  const host = ts.createCompilerHost(compilerOptions, true);
+  const isConsumer = (fileName: string) => toPosix(fileName) === consumerPath;
+  const { fileExists, readFile, getSourceFile } = host;
+  host.getCurrentDirectory = () => root;
+  host.fileExists = (fileName) => isConsumer(fileName) || fileExists.call(host, fileName);
+  host.readFile = (fileName) => (isConsumer(fileName) ? source : readFile.call(host, fileName));
+  host.getSourceFile = (fileName, languageVersion, ...rest) =>
+    isConsumer(fileName)
+      ? ts.createSourceFile(fileName, source, languageVersion)
+      : getSourceFile.call(host, fileName, languageVersion, ...rest);
+
+  const program = ts.createProgram([consumerPath, ...extraRoots], compilerOptions, host);
+  return ts
+    .getPreEmitDiagnostics(program)
+    .filter((diagnostic) => diagnostic.file === undefined || isConsumer(diagnostic.file.fileName))
+    .map((diagnostic) => {
+      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
+      if (!diagnostic.file || diagnostic.start === undefined) return message;
+      const { line } = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start);
+      return `line ${line + 1}: ${message}`;
+    });
+}
+
+describe("signal types in other environments", () => {
+  test.each(ENVIRONMENTS)(
+    "should compile %s",
+    (_label, options, extraRoots, source) => {
+      expect(compile(options, extraRoots, source)).toEqual([]);
+    },
+    60_000
+  );
+});

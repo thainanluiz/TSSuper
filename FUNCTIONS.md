@@ -11,9 +11,11 @@ TSSuper has two modules, `math` and `delay`. This page documents every function 
   - [`math.formatNumber`](#mathformatnumber)
   - [Types: `math.RandomIntProps`, `math.FormatNumberProps`](#math-types)
 - [`delay`](#delay)
+  - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
   - [`delay.fixedDelay`](#delayfixeddelay)
   - [`delay.fixedRepeater`](#delayfixedrepeater)
-  - [Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`](#delay-types)
+  - [`delay.sleep`](#delaysleep)
+  - [Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`](#delay-types)
 
 ## Importing
 
@@ -24,11 +26,11 @@ From its subpath, which exports the module's functions and types by name (added 
 ```ts
 // ES modules and TypeScript
 import { randomInt, formatNumber, type RandomIntProps } from "@thainanluiz/tssuper/math";
-import { fixedDelay, fixedRepeater, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
+import { fixedDelay, fixedRepeater, sleep, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
 
 // CommonJS
 const { randomInt, formatNumber } = require("@thainanluiz/tssuper/math");
-const { fixedDelay, fixedRepeater } = require("@thainanluiz/tssuper/delay");
+const { fixedDelay, fixedRepeater, sleep } = require("@thainanluiz/tssuper/delay");
 ```
 
 From the package root, which exports each module as a namespace:
@@ -43,7 +45,7 @@ const { math, delay } = require("@thainanluiz/tssuper");
 
 Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
 
-**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild and Rollup, one function takes 0.7 to 1.1 KB minified (0.4 to 0.6 KB gzipped). From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use (1.8 to 1.9 KB minified for one module). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
+**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild and Rollup, one function takes 0.7 to 1.7 KB minified (0.4 to 0.8 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use (1.8 to 3.0 KB minified, 0.85 to 1.2 KB gzipped, for one module). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
 
 Notes:
 
@@ -55,8 +57,8 @@ Notes:
 
 These rules apply to every function:
 
-- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
-- **Validation on the call.** The input is checked when the function is called, before any timer starts, in the order listed in each function's error table. The first failure is thrown. `fixedDelay` and `fixedRepeater` throw on the call; their promise never rejects because of invalid input.
+- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
+- **Validation on the call.** The input is checked when the function is called, before any timer starts, in the order listed in each function's error table. The first failure is thrown. The functions of `delay` throw on the call; their promise never rejects because of invalid input.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements, such as `ms must be a positive number (at most 2147483647)`, is used with both classes. Both classes extend `Error`.
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)).
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
@@ -211,6 +213,44 @@ console.log(randomInt(dice)); // an integer from 1 to 6
 
 Import it from the root as `delay`, or import its functions and types by name from `@thainanluiz/tssuper/delay` (see [Importing](#importing)).
 
+### Stopping early: `cancel()` and `signal`
+
+Every function in `delay` accepts an optional `signal`, such as the `signal` of an `AbortController` (added in 0.2.0). `fixedDelay` and `fixedRepeater` also return a `cancel` function. They stop the work in different ways:
+
+| | `cancel()` | Aborting `signal` |
+| --- | --- | --- |
+| The promise | Resolves, as if the work had ended: `fixedDelay` with the elapsed time if `returnElapsed` is `true`, `fixedRepeater` with the number of calls made | Rejects with `signal.reason` |
+| Meant for | The code that started the work and holds `{ promise, cancel }`, to end it as a normal outcome | Code that passes one signal to several operations, such as a `fetch` call and a wait, to stop all of them when the whole task is aborted |
+| Available in | `fixedDelay`, `fixedRepeater` | `fixedDelay`, `fixedRepeater`, `sleep` |
+
+Rejecting is what `fetch` and other standard APIs do on abort, and it stops the code that awaits the promise. A loop that waits between steps ends at the first `await` after the abort, instead of running on without waiting:
+
+```ts
+import { delay } from "@thainanluiz/tssuper";
+
+const controller = new AbortController();
+setTimeout(() => controller.abort(), 3500);
+
+try {
+  for (;;) {
+    console.log("checking"); // printed at 0, 1, 2 and 3 seconds
+    await delay.sleep(1000, { signal: controller.signal });
+  }
+} catch (error) {
+  console.log((error as Error).name); // AbortError
+}
+```
+
+How the signal is handled:
+
+- **The reason is passed on.** When the signal aborts, the timers are cleared and the promise rejects with `signal.reason`, whatever it is: the value passed to `controller.abort(reason)`, a `DOMException` named `AbortError` after `controller.abort()` without an argument, or a `DOMException` named `TimeoutError` for `AbortSignal.timeout(ms)`.
+- **A signal without a reason.** If `signal.reason` is `undefined`, as in some old runtimes and polyfills, the promise rejects with an `Error` named `AbortError` and the message `This operation was aborted`.
+- **An already aborted signal.** The function doesn't throw: it returns a promise that is already rejected with the reason, without starting any timer, and `fixedRepeater` never calls the callback. `cancel()` then does nothing.
+- **Once settled, nothing changes.** Aborting after the promise has settled or after `cancel()` does nothing, and so does `cancel()` after an abort.
+- **No leftover listener.** The function adds one `abort` listener to the signal and removes it when the work ends, however it ends, so one long-lived signal can be passed to any number of calls.
+- **Any abort signal.** The signal is checked by its shape, not its class: any object with a boolean `aborted` and `addEventListener` and `removeEventListener` methods is accepted, such as the `AbortSignal` of browsers, Node.js, Deno and Bun or a polyfill. See [`delay.AbortSignalLike`](#delay-types).
+- **Handle the rejection.** In Node.js, a rejected promise that nothing handles crashes the process by default. If you start a delay or a repeater without awaiting it and its signal may abort, add a `.catch`, or stop it with `cancel()` instead.
+
 ### `delay.fixedDelay`
 
 ```ts
@@ -219,9 +259,9 @@ function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): { promise
 function fixedDelay(props: FixedDelayProps): { promise: Promise<number | void>; cancel: () => void };
 ```
 
-Waits `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or until `cancel` is called.
+Waits `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or until `cancel` is called or `signal` aborts.
 
-Added in 0.0.10. Changed in 0.1.0: delay limits, error classes, promise type from `returnElapsed`, no leftover `breakAt` timer.
+Added in 0.0.10. Changed in 0.1.0: delay limits, error classes, promise type from `returnElapsed`, no leftover `breakAt` timer. Changed in 0.2.0: `signal`.
 
 #### Parameters
 
@@ -230,12 +270,13 @@ Added in 0.0.10. Changed in 0.1.0: delay limits, error classes, promise type fro
 | `ms` | `number` | Yes | — | A positive number, at most `2147483647` |
 | `breakAt` | `number` | No | — | A positive number, at most `2147483647`. A value of `ms` or more has no effect |
 | `returnElapsed` | `boolean` | No | `false` | `true` or `false` |
+| `signal` | `AbortSignalLike` | No | — | An abort signal, such as `controller.signal`. Aborting it rejects the promise (see [Stopping early](#stopping-early-cancel-and-signal)) |
 
 #### Returns
 
 An object `{ promise, cancel }`:
 
-- `promise` resolves when the delay ends: after `ms`, after `breakAt` if that is shorter, or when `cancel` is called. It resolves with the elapsed time in milliseconds if `returnElapsed` is `true`, and with `undefined` otherwise. It never rejects.
+- `promise` resolves when the delay ends: after `ms`, after `breakAt` if that is shorter, or when `cancel` is called. It resolves with the elapsed time in milliseconds if `returnElapsed` is `true`, and with `undefined` otherwise. It rejects only if `signal` aborts, with the signal's reason, even when `returnElapsed` is `true`.
 - `cancel()` ends the delay, clears the pending timers and resolves the promise right away. Calling it after the delay has ended does nothing.
 
 The type of `promise` follows `returnElapsed`:
@@ -256,6 +297,7 @@ The type of `promise` follows `returnElapsed`:
 | `breakAt must be a positive number if defined (at most 2147483647)` | `TypeError` | `breakAt` is defined but not a number, for example `null` or `"500"` |
 | `breakAt must be a positive number if defined (at most 2147483647)` | `RangeError` | `breakAt` is `0`, negative, `NaN`, `Infinity` or above `2147483647` |
 | `returnElapsed must be a boolean if defined` | `TypeError` | `returnElapsed` is defined but not a boolean, for example `null`, `"true"` or `1` |
+| `signal must be an AbortSignal if defined` | `TypeError` | `signal` is defined but not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget` |
 
 #### Details
 
@@ -293,7 +335,7 @@ function fixedRepeater(props: FixedRepeaterProps): { promise: Promise<number>; c
 
 Calls a function a fixed number of times at a fixed interval, without overlapping calls.
 
-Added in 0.0.12. Changed in 0.1.0: async callbacks are awaited, calls never overlap, errors reject the promise, limits and error classes.
+Added in 0.0.12. Changed in 0.1.0: async callbacks are awaited, calls never overlap, errors reject the promise, limits and error classes. Changed in 0.2.0: `signal`.
 
 #### Parameters
 
@@ -302,6 +344,7 @@ Added in 0.0.12. Changed in 0.1.0: async callbacks are awaited, calls never over
 | `callback` | `() => unknown` | Yes | — | A function. It can be async |
 | `ms` | `number` | Yes | — | A positive number, at most `2147483647` |
 | `times` | `number` | Yes | — | A positive integer, at most `9007199254740991` |
+| `signal` | `AbortSignalLike` | No | — | An abort signal, such as `controller.signal`. Aborting it stops the repetitions and rejects the promise (see [Stopping early](#stopping-early-cancel-and-signal)) |
 
 #### Timing
 
@@ -317,6 +360,7 @@ An object `{ promise, cancel }`:
 
 - `promise` resolves with the number of calls made once the last call has finished, including its promise. If the callback throws or its promise rejects, the repetitions stop and the promise rejects with that error.
 - `cancel()` stops the repetitions and resolves the promise right away with the number of calls made so far, counting a call still in progress. Nothing that call does afterwards changes the result: a promise it returned is not awaited and is ignored even if it rejects, and an error it throws after calling `cancel` is ignored. Calling `cancel` after the promise has settled does nothing.
+- If `signal` aborts, the repetitions stop and the promise rejects right away with the signal's reason, the same way: a promise of the current call is not awaited and is ignored, and an error thrown by a callback after it aborted the signal is ignored. The number of calls made is lost; use `cancel()` if you need it.
 
 #### Errors
 
@@ -328,13 +372,14 @@ An object `{ promise, cancel }`:
 | `ms must be a positive number (at most 2147483647)` | `RangeError` | `ms` is `0`, negative, `NaN`, `Infinity` or above `2147483647` |
 | `times must be a positive integer (at most 9007199254740991)` | `TypeError` | `times` is not a number, for example `"3"`, `null` or missing |
 | `times must be a positive integer (at most 9007199254740991)` | `RangeError` | `times` is `0`, negative, a fraction, `NaN`, `Infinity` or above `9007199254740991` |
+| `signal must be an AbortSignal if defined` | `TypeError` | `signal` is defined but not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget` |
 
 #### Details
 
 - A callback that returns something other than a thenable, such as `42`, `null` or `{ then: "not a function" }`, is treated as synchronous.
 - If reading `then` from the returned value throws, the repetitions stop and the promise rejects with that error.
 - A thenable is followed only once, even if it calls its callbacks more than once.
-- If a callback promise never settles, the repeater waits forever. Call `cancel` to stop it.
+- If a callback promise never settles, the repeater waits forever. Call `cancel` or abort the signal to stop it.
 - `cancel()` before the first call resolves the promise with `0`.
 - The time between calls is measured with `Date.now()`. If the system clock jumps during a call, the next wait can be shorter, down to 0, but never longer than `ms`.
 
@@ -372,25 +417,118 @@ console.log(await promise); // 2
 
 Full examples: [`examples/delay/fixedRepeater.ts`](examples/delay/fixedRepeater.ts) and, with an async callback, [`examples/delay/fixedRepeaterAsync.ts`](examples/delay/fixedRepeaterAsync.ts).
 
+### `delay.sleep`
+
+```ts
+function sleep(ms: number, options?: SleepOptions): Promise<void>
+```
+
+Waits `ms` milliseconds, or until `signal` aborts. It is a validated `new Promise((resolve) => setTimeout(resolve, ms))` that can be stopped with an abort signal.
+
+Added in 0.2.0.
+
+#### Parameters
+
+| Parameter | Type | Required | Default | Allowed values |
+| --- | --- | --- | --- | --- |
+| `ms` | `number` | Yes | — | A positive number, at most `2147483647` |
+| `options` | `SleepOptions` | No | — | An object |
+| `options.signal` | `AbortSignalLike` | No | — | An abort signal, such as `controller.signal`. Aborting it rejects the promise (see [Stopping early](#stopping-early-cancel-and-signal)) |
+
+`sleep(500)`, `sleep(500, {})` and `sleep(500, { signal: undefined })` are the same.
+
+#### Returns
+
+A promise that resolves with `undefined` after `ms` milliseconds. It rejects only if `signal` aborts, with the signal's reason.
+
+`sleep` returns the promise itself, not `{ promise, cancel }`. To stop a wait from the code that started it, abort its signal, or use [`delay.fixedDelay`](#delayfixeddelay), which also has `cancel`, `breakAt` and `returnElapsed`.
+
+#### Errors
+
+| Message | Class | When |
+| --- | --- | --- |
+| `ms must be a positive number (at most 2147483647)` | `TypeError` | `ms` is not a number, for example `"1000"`, `null` or missing (`sleep()`) |
+| `ms must be a positive number (at most 2147483647)` | `RangeError` | `ms` is `0`, negative, `NaN`, `Infinity` or above `2147483647` |
+| `options must be an object if defined` | `TypeError` | `options` is defined but is `null`, a primitive, an array or a function |
+| `signal must be an AbortSignal if defined` | `TypeError` | `options.signal` is defined but not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead) |
+
+#### Details
+
+- `ms` follows the same rules as in `fixedDelay`: `sleep(0)` throws a `RangeError`, fractions such as `0.5` are truncated by the runtime (Node.js waits at least 1 ms), and `2147483647` ms (about 24.8 days) is the largest delay `setTimeout` accepts.
+- The time is not measured. To get the elapsed time, use `fixedDelay` with `returnElapsed: true`.
+
+#### Environment notes
+
+- The pending timer keeps a Node.js process running until the wait ends or the signal aborts.
+- Browsers may slow down timers in background tabs, which makes the wait longer.
+
+#### Example
+
+```ts
+import { sleep } from "@thainanluiz/tssuper/delay";
+
+// Wait half a second
+await sleep(500);
+
+// Wait at most 1 second: AbortSignal.timeout aborts with a TimeoutError
+try {
+  await sleep(5000, { signal: AbortSignal.timeout(1000) });
+} catch (error) {
+  console.log((error as Error).name); // TimeoutError
+}
+```
+
+Full example: [`examples/delay/sleep.ts`](examples/delay/sleep.ts).
+
 <a id="delay-types"></a>
 
-### Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`
+### Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`
 
 ```ts
 type FixedDelayProps = {
   ms: number;
   breakAt?: number;
   returnElapsed?: boolean;
+  signal?: AbortSignalLike | undefined;
 };
 
 type FixedRepeaterProps = {
   callback: () => unknown;
   ms: number;
   times: number;
+  signal?: AbortSignalLike | undefined;
 };
+
+type SleepOptions = {
+  signal?: AbortSignalLike | undefined;
+};
+
+interface AbortSignalLike {
+  readonly aborted: boolean;
+  readonly reason?: unknown;
+  addEventListener(type: "abort", listener: () => void): void;
+  removeEventListener(type: "abort", listener: () => void): void;
+}
 ```
 
-Both are exported as types of the `delay` namespace, and by name from `@thainanluiz/tssuper/delay`. A value typed as `FixedDelayProps` makes `fixedDelay` return `Promise<number | void>`, because its `returnElapsed` is only known at run time:
+All four are exported as types of the `delay` namespace, and by name from `@thainanluiz/tssuper/delay`.
+
+`AbortSignalLike` is the part of the standard `AbortSignal` that TSSuper uses. The `AbortSignal` of browsers, Node.js, Deno and Bun fits it, so you can pass `controller.signal` or `AbortSignal.timeout(ms)` as they are, and TypeScript code that uses TSSuper doesn't need the DOM or the Node.js typings for it. A polyfill or a test double fits it too, and `reason` is optional for signals that don't have one. Use the type to name a signal in your own code, for example to pass on an optional one:
+
+```ts
+import { delay } from "@thainanluiz/tssuper";
+
+async function pause(ms: number, signal?: delay.AbortSignalLike) {
+  // `signal` is typed `AbortSignalLike | undefined`, so this compiles
+  // even with exactOptionalPropertyTypes
+  await delay.sleep(ms, { signal });
+}
+
+await pause(100);
+console.log("done"); // done
+```
+
+A value typed as `FixedDelayProps` makes `fixedDelay` return `Promise<number | void>`, because its `returnElapsed` is only known at run time:
 
 ```ts
 import { delay } from "@thainanluiz/tssuper";

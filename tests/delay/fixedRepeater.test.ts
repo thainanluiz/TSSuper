@@ -1,6 +1,16 @@
 import { deferred, type Deferred } from "../helpers/deferred";
 import { expectError } from "../helpers/errors";
 import { NOT_PROPS, withAnyProps } from "../helpers/props";
+import {
+  NOT_SIGNALS,
+  REASONS,
+  SIGNAL_ERROR,
+  SIGNAL_KINDS,
+  expectAbortError,
+  fakeSignal,
+  rejectionOf,
+  type FakeSignal,
+} from "../helpers/signals";
 import { delay } from "../helpers/subject";
 import {
   advanceTime,
@@ -828,6 +838,10 @@ describe("fixedRepeater", () => {
       ["callback before ms and times", { callback: "x", ms: "y", times: "z" }, TypeError, CALLBACK_ERROR],
       ["ms before times", { callback: () => {}, ms: "y", times: "z" }, TypeError, MS_ERROR],
       ["the range of ms before times", { callback: () => {}, ms: -1, times: "z" }, RangeError, MS_ERROR],
+      // signal comes last, so no input that failed before changes its error
+      ["callback before signal", { callback: "x", ms: 1000, times: 3, signal: null }, TypeError, CALLBACK_ERROR],
+      ["ms before signal", { callback: () => {}, ms: 0, times: 3, signal: null }, RangeError, MS_ERROR],
+      ["times before signal", { callback: () => {}, ms: 1000, times: 0, signal: null }, RangeError, TIMES_ERROR],
     ])("should report %s", (_label, props, type, message) => {
       expectError(() => callFixedRepeater(props), type, message);
     });
@@ -839,6 +853,312 @@ describe("fixedRepeater", () => {
         TIMES_ERROR
       );
       expect(pendingTimers()).toBe(0);
+    });
+  });
+
+  describe("signal", () => {
+    test.each(NOT_SIGNALS)("should throw a TypeError if signal is %s", (_label, signal) => {
+      expectError(
+        () => callFixedRepeater({ callback: () => {}, ms: 1000, times: 3, signal }),
+        TypeError,
+        SIGNAL_ERROR
+      );
+    });
+
+    test("should behave as without a signal when signal is undefined", async () => {
+      const callback = jest.fn();
+      const { promise } = fixedRepeater({ callback, ms: 1000, times: 2, signal: undefined });
+      advanceTime(2000);
+      await expect(promise).resolves.toBe(2);
+    });
+
+    test("should add no listener and start no timer when another prop is invalid", () => {
+      const signal = fakeSignal();
+      expectError(
+        () => callFixedRepeater({ callback: () => {}, ms: 1000, times: 0, signal }),
+        RangeError,
+        TIMES_ERROR
+      );
+      expect(signal.added()).toBe(0);
+      expect(pendingTimers()).toBe(0);
+    });
+
+    describe.each(SIGNAL_KINDS)("with %s", (_label, create) => {
+      test("should resolve with the count when times is reached, and remove its listener", async () => {
+        const { signal, listeners } = create();
+        const callback = jest.fn();
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
+        expect(listeners()).toBe(1);
+
+        advanceTime(3000);
+        await flushPromises();
+
+        expect(state()).toEqual({ status: "fulfilled", value: 3 });
+        expect(listeners()).toBe(0);
+      });
+
+      test("should resolve with the count on cancel, remove its listener and ignore a later abort", async () => {
+        const { signal, abort, listeners } = create();
+        const callback = jest.fn();
+        const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 5, signal });
+        const state = trackPromise(promise);
+
+        advanceTime(2000);
+        cancel();
+        expect(listeners()).toBe(0);
+        abort(new Error("late"));
+        await flushPromises();
+
+        expect(state()).toEqual({ status: "fulfilled", value: 2 });
+      });
+
+      test("should reject with the error when the callback throws, and remove its listener", async () => {
+        const { signal, listeners } = create();
+        const error = new Error("callback failed");
+        const callback = jest.fn(() => {
+          throw error;
+        });
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
+
+        advanceTime(1000);
+        await flushPromises();
+
+        expect(rejectionOf(state())).toBe(error);
+        expect(listeners()).toBe(0);
+      });
+
+      test("should reject with the error when the callback's promise rejects, and remove its listener", async () => {
+        const { signal, listeners } = create();
+        const error = new Error("async callback failed");
+        const callback = jest.fn(() => Promise.reject(error));
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
+
+        advanceTime(1000);
+        await flushPromises();
+
+        expect(rejectionOf(state())).toBe(error);
+        expect(listeners()).toBe(0);
+      });
+
+      test("should reject with the reason, never calling the callback, when aborted before the first call", async () => {
+        const { signal, abort, listeners } = create();
+        const reason = new Error("stopped");
+        const callback = jest.fn();
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
+
+        advanceTime(999);
+        abort(reason);
+        await flushPromises();
+        advanceTime(10000);
+
+        expect(rejectionOf(state())).toBe(reason);
+        expect(callback).not.toHaveBeenCalled();
+        expect(pendingTimers()).toBe(0);
+        expect(listeners()).toBe(0);
+      });
+
+      test("should reject with the reason and make no further call when aborted between calls", async () => {
+        const { signal, abort, listeners } = create();
+        const reason = new Error("stopped");
+        const callback = jest.fn();
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
+
+        advanceTime(2500);
+        abort(reason);
+        await flushPromises();
+        advanceTime(10000);
+
+        expect(rejectionOf(state())).toBe(reason);
+        expect(callback).toHaveBeenCalledTimes(2);
+        expect(pendingTimers()).toBe(0);
+        expect(listeners()).toBe(0);
+      });
+
+      test("should reject with the reason and make no further call when a sync callback aborts", async () => {
+        const { signal, abort, listeners } = create();
+        const reason = new Error("stopped inside");
+        let calls = 0;
+        const callback = jest.fn(() => {
+          calls++;
+          if (calls === 2) abort(reason);
+        });
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
+
+        advanceTime(10000);
+        await flushPromises();
+
+        expect(rejectionOf(state())).toBe(reason);
+        expect(callback).toHaveBeenCalledTimes(2);
+        expect(pendingTimers()).toBe(0);
+        expect(listeners()).toBe(0);
+      });
+
+      test("should reject with the reason, not the error, when a sync callback aborts and then throws", async () => {
+        const { signal, abort } = create();
+        const reason = new Error("stopped inside");
+        const callback = jest.fn(() => {
+          abort(reason);
+          throw new Error("after abort");
+        });
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
+
+        advanceTime(1000);
+        await flushPromises();
+
+        expect(rejectionOf(state())).toBe(reason);
+      });
+
+      test("should reject at once when aborted while the callback's promise is pending, and ignore that promise", async () => {
+        const { signal, abort, listeners } = create();
+        const reason = new Error("stopped");
+        const pending = deferred();
+        const callback = jest.fn(() => pending.promise);
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
+
+        advanceTime(1000);
+        expect(callback).toHaveBeenCalledTimes(1);
+
+        // The pending promise is not awaited
+        abort(reason);
+        await flushPromises();
+        expect(rejectionOf(state())).toBe(reason);
+        expect(pendingTimers()).toBe(0);
+        expect(listeners()).toBe(0);
+
+        // Its later rejection changes nothing and starts no call
+        pending.reject(new Error("late"));
+        await flushPromises();
+        advanceTime(10000);
+        expect(rejectionOf(state())).toBe(reason);
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(pendingTimers()).toBe(0);
+      });
+
+      test("should make no further call when the pending promise resolves after the abort", async () => {
+        const { signal, abort } = create();
+        const pending = deferred();
+        const callback = jest.fn(() => pending.promise);
+        const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
+
+        advanceTime(1000);
+        abort("stop");
+        pending.resolve();
+        await flushPromises();
+        advanceTime(10000);
+
+        expect(rejectionOf(state())).toBe("stop");
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(pendingTimers()).toBe(0);
+      });
+
+      test("should return a rejected promise, without throwing, calling the callback, starting a timer or adding a listener, when the signal is already aborted", async () => {
+        const { signal, abort, listeners } = create();
+        const reason = new Error("already");
+        abort(reason);
+        const callback = jest.fn();
+
+        const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 3, signal });
+        const state = trackPromise(promise);
+        await flushPromises();
+
+        expect(rejectionOf(state())).toBe(reason);
+        expect(pendingTimers()).toBe(0);
+        expect(listeners()).toBe(0);
+
+        // cancel does nothing, and no call ever happens
+        cancel();
+        advanceTime(10000);
+        await flushPromises();
+        expect(rejectionOf(state())).toBe(reason);
+        expect(callback).not.toHaveBeenCalled();
+      });
+
+      test("should stay resolved when aborted after times is reached", async () => {
+        const { signal, abort } = create();
+        const state = trackPromise(fixedRepeater({ callback: () => {}, ms: 1000, times: 2, signal }).promise);
+
+        advanceTime(2000);
+        abort(new Error("late"));
+        await flushPromises();
+
+        expect(state()).toEqual({ status: "fulfilled", value: 2 });
+      });
+
+      test("should leave no listener after many repeaters on one signal, however they end", async () => {
+        const { signal, abort, listeners } = create();
+        const done = Array.from({ length: 20 }, () =>
+          trackPromise(fixedRepeater({ callback: () => {}, ms: 100, times: 2, signal }).promise)
+        );
+        const failed = Array.from({ length: 20 }, () =>
+          trackPromise(
+            fixedRepeater({
+              callback: () => {
+                throw new Error("failed");
+              },
+              ms: 100,
+              times: 2,
+              signal,
+            }).promise
+          )
+        );
+        const cancelled = Array.from({ length: 20 }, () =>
+          fixedRepeater({ callback: () => {}, ms: 100, times: 50, signal })
+        );
+        const aborted = Array.from({ length: 20 }, () =>
+          trackPromise(fixedRepeater({ callback: () => {}, ms: 100, times: 50, signal }).promise)
+        );
+        expect(listeners()).toBe(80);
+
+        advanceTime(200);
+        cancelled.forEach((repeater) => repeater.cancel());
+        await flushPromises();
+        expect(listeners()).toBe(20);
+
+        abort("stop");
+        await flushPromises();
+        expect(listeners()).toBe(0);
+        expect(done.map((state) => state().status)).toEqual(Array(20).fill("fulfilled"));
+        expect([...failed, ...aborted].map((state) => state().status)).toEqual(Array(40).fill("rejected"));
+      });
+    });
+
+    describe("abort reason", () => {
+      test.each(REASONS)("should reject with the reason as it is when it is %s", async (_label, reason) => {
+        const signal = fakeSignal();
+        const state = trackPromise(fixedRepeater({ callback: () => {}, ms: 1000, times: 3, signal }).promise);
+        signal.abort(reason);
+        await flushPromises();
+        expect(rejectionOf(state())).toBe(reason);
+      });
+
+      test("should reject with the signal's own reason after abort() without an argument", async () => {
+        const controller = new AbortController();
+        const state = trackPromise(
+          fixedRepeater({ callback: () => {}, ms: 1000, times: 3, signal: controller.signal }).promise
+        );
+        controller.abort();
+        await flushPromises();
+        expect(rejectionOf(state())).toBe(controller.signal.reason);
+      });
+
+      test.each<readonly [string, (signal: FakeSignal) => void]>([
+        ["without a reason", (signal) => signal.abort()],
+        ["with an undefined reason", (signal) => signal.abort(undefined)],
+      ])("should reject with an AbortError when a signal aborts %s", async (_label, abort) => {
+        const signal = fakeSignal();
+        const state = trackPromise(fixedRepeater({ callback: () => {}, ms: 1000, times: 3, signal }).promise);
+        abort(signal);
+        await flushPromises();
+        expectAbortError(rejectionOf(state()));
+      });
+
+      test("should reject with an AbortError when the signal was already aborted without a reason", async () => {
+        const signal = fakeSignal();
+        signal.abort();
+        const state = trackPromise(fixedRepeater({ callback: () => {}, ms: 1000, times: 3, signal }).promise);
+        await flushPromises();
+        expectAbortError(rejectionOf(state()));
+      });
     });
   });
 });

@@ -37,7 +37,7 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
   math: ["formatNumber", "randomInt"],
-  delay: ["fixedDelay", "fixedRepeater"],
+  delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
 // Text that only the code of each function contains (its error messages,
@@ -48,12 +48,18 @@ const MARKERS = {
   formatNumber: ["decimalPlaces must be non-negative"],
   fixedDelay: ["returnElapsed must be a boolean", "breakAt must be a positive number"],
   fixedRepeater: ["callback must be a function", "times must be a positive integer"],
+  sleep: ["options must be an object if defined"],
 };
 
 // Text from code that the functions of a module share: present when the
-// bundle keeps any of them, absent otherwise
+// bundle keeps any of them, absent otherwise. The abort signal checks come
+// from src/utils; only delay uses them so far, so they go with it.
 const MODULE_MARKERS = {
-  delay: ["ms must be a positive number"],
+  delay: [
+    "ms must be a positive number",
+    "signal must be an AbortSignal if defined",
+    "This operation was aborted",
+  ],
 };
 
 // What esbuild keeps from each import. Through a subpath, only the imported
@@ -171,6 +177,26 @@ async function check(tssuper) {
   const count = await delay.fixedRepeater({ callback: () => { calls++; }, ms: 1, times: 3 }).promise;
   assert.equal(count, 3);
   assert.equal(calls, 3);
+  assert.equal(await delay.sleep(1), undefined);
+
+  // An abort rejects with the signal's reason, during the wait or before it.
+  // The aborted sleep leaves no timer behind, or this process would wait 10 s.
+  const controller = new AbortController();
+  const reason = new Error("stopped");
+  const sleeping = delay.sleep(10000, { signal: controller.signal });
+  controller.abort(reason);
+  await assert.rejects(sleeping, (error) => error === reason);
+  await assert.rejects(delay.fixedDelay({ ms: 10000, signal: controller.signal }).promise, (error) => error === reason);
+  await assert.rejects(
+    delay.fixedRepeater({ callback: () => {}, ms: 10000, times: 2, signal: controller.signal }).promise,
+    (error) => error === reason
+  );
+  // A signal without reason, like a polyfill, rejects with an AbortError
+  const polyfill = { aborted: true, addEventListener() {}, removeEventListener() {} };
+  await assert.rejects(delay.sleep(1, { signal: polyfill }), {
+    name: "AbortError",
+    message: "This operation was aborted",
+  });
 
   // The built code keeps the error classes and messages
   assert.throws(() => math.formatNumber(null), {
@@ -179,6 +205,11 @@ async function check(tssuper) {
   });
   assert.throws(() => math.randomInt({ min: 2.5 }), RangeError);
   assert.throws(() => delay.fixedDelay({ ms: -1 }), RangeError);
+  assert.throws(() => delay.sleep(0), RangeError);
+  assert.throws(() => delay.sleep(1, { signal: controller }), {
+    name: "TypeError",
+    message: "signal must be an AbortSignal if defined",
+  });
 }
 
 module.exports = { MODULES, check };
@@ -284,7 +315,14 @@ await check(subpaths);
 // below is a compile error.
 const TYPES_CONSUMER = String.raw`import { delay, math } from "@thainanluiz/tssuper";
 import { formatNumber, randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
-import { fixedDelay, fixedRepeater, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
+import {
+  fixedDelay,
+  fixedRepeater,
+  sleep,
+  type AbortSignalLike,
+  type FixedDelayProps,
+  type SleepOptions,
+} from "@thainanluiz/tssuper/delay";
 
 export const roll: number = math.randomInt({ min: 1, max: 6 });
 export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces: 2 });
@@ -318,6 +356,29 @@ export const sameFunctions: [typeof math.randomInt, typeof delay.fixedRepeater] 
 randomInt({ max: "6" });
 // @ts-expect-error times is required
 fixedRepeater({ callback: () => {}, ms: 10 });
+
+// sleep and signals. This consumer has neither the DOM nor the Node.js
+// typings, so the package's declarations must not use the global
+// AbortSignal (they are checked too: skipLibCheck is false). Any object with
+// the members of AbortSignalLike is a signal.
+// @ts-expect-error nothing declares AbortSignal here
+export type NoGlobalAbortSignal = AbortSignal;
+declare const maybeSignal: delay.AbortSignalLike | undefined;
+export const signal: delay.AbortSignalLike = { aborted: false, addEventListener() {}, removeEventListener() {} };
+export const subpathSignal: AbortSignalLike = signal;
+export const slept: Promise<void> = delay.sleep(10);
+export const sleptWithSignal: Promise<void> = delay.sleep(10, { signal });
+export const sleepOptions: SleepOptions = { signal: maybeSignal };
+export const subpathSlept: Promise<void> = sleep(10, sleepOptions);
+export const abortableElapsed: Promise<number> = delay.fixedDelay({ ms: 10, returnElapsed: true, signal }).promise;
+export const abortableDone: Promise<void> = fixedDelay({ ms: 10, signal: maybeSignal }).promise;
+export const abortableCount: Promise<number> = fixedRepeater({ callback: () => {}, ms: 10, times: 2, signal }).promise;
+export const sameSleep: typeof delay.sleep = sleep;
+
+// @ts-expect-error ms is the first argument of sleep, not a prop
+sleep({ ms: 10 });
+// @ts-expect-error a signal needs aborted
+sleep(10, { signal: { addEventListener() {}, removeEventListener() {} } });
 `;
 
 // The declaration files each mode must use: CommonJS modes the .d.ts files,
@@ -450,9 +511,13 @@ try {
               module: mode.module,
               moduleResolution: mode.resolution,
               strict: true,
+              // A common setting that the signal types must allow: an
+              // optional signal is forwarded as it is ({ signal: maybeSignal })
+              exactOptionalPropertyTypes: true,
               noEmit: true,
               // Check the package's own declaration files too
               skipLibCheck: false,
+              // Neither the Node.js nor the DOM typings
               types: [],
             },
             files: [mode.file],

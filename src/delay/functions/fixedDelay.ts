@@ -1,6 +1,8 @@
+import { SIGNAL_MESSAGE, isAbortSignal } from "../../utils/abortSignal";
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FixedDelayProps } from "../types/fixedDelayProps";
 import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
+import { startDelay } from "../utils/startDelay";
 
 // A plain literal (2147483647 is MAX_DELAY_MS): bundlers can drop it from an
 // app that imports only another function of the module, but not a template
@@ -9,22 +11,29 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
 
 /**
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or
- * until `cancel` is called.
+ * until `cancel` is called or `signal` aborts.
+ *
+ * If `signal` aborts, the timers are cleared and the promise rejects with the
+ * signal's reason, or with an Error named "AbortError" and the message "This
+ * operation was aborted" if the signal has no reason. If the signal is already
+ * aborted, the promise is rejected from the start and no timer is started.
+ * `cancel` resolves the promise instead.
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedDelayProps} props { ms, breakAt } with returnElapsed omitted or false
+ * @param {FixedDelayProps} props { ms, breakAt, signal } with returnElapsed omitted or false
  *
  * @returns {object} An object containing the promise, which resolves with
- * undefined when the delay ends, and a cancel function that ends it
- * immediately.
+ * undefined when the delay ends (or rejects with the signal's reason if
+ * `signal` aborts), and a cancel function that ends it immediately.
  *
  * @throws {TypeError} props must be an object
  * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
  * @throws {TypeError | RangeError} breakAt must be a positive number if defined (at most 2147483647)
  * @throws {TypeError} returnElapsed must be a boolean if defined
+ * @throws {TypeError} signal must be an AbortSignal if defined
  */
 export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): {
   promise: Promise<void>;
@@ -32,22 +41,30 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
 };
 /**
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or
- * until `cancel` is called.
+ * until `cancel` is called or `signal` aborts.
+ *
+ * If `signal` aborts, the timers are cleared and the promise rejects with the
+ * signal's reason, or with an Error named "AbortError" and the message "This
+ * operation was aborted" if the signal has no reason. If the signal is already
+ * aborted, the promise is rejected from the start and no timer is started.
+ * `cancel` resolves the promise instead.
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedDelayProps} props { ms, breakAt } with returnElapsed: true
+ * @param {FixedDelayProps} props { ms, breakAt, signal } with returnElapsed: true
  *
  * @returns {object} An object containing the promise, which resolves with the
- * elapsed time in milliseconds when the delay ends, and a cancel function that
- * ends it immediately.
+ * elapsed time in milliseconds when the delay ends (or rejects with the
+ * signal's reason if `signal` aborts), and a cancel function that ends it
+ * immediately.
  *
  * @throws {TypeError} props must be an object
  * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
  * @throws {TypeError | RangeError} breakAt must be a positive number if defined (at most 2147483647)
  * @throws {TypeError} returnElapsed must be a boolean if defined
+ * @throws {TypeError} signal must be an AbortSignal if defined
  */
 export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
   promise: Promise<number>;
@@ -55,22 +72,30 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
 };
 /**
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or
- * until `cancel` is called.
+ * until `cancel` is called or `signal` aborts.
+ *
+ * If `signal` aborts, the timers are cleared and the promise rejects with the
+ * signal's reason, or with an Error named "AbortError" and the message "This
+ * operation was aborted" if the signal has no reason. If the signal is already
+ * aborted, the promise is rejected from the start and no timer is started.
+ * `cancel` resolves the promise instead.
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedDelayProps} props { ms, breakAt, returnElapsed }
+ * @param {FixedDelayProps} props { ms, breakAt, returnElapsed, signal }
  *
  * @returns {object} An object containing the promise, which resolves when the
  * delay ends with the elapsed time in milliseconds if returnElapsed is true
- * (undefined otherwise), and a cancel function that ends it immediately.
+ * (undefined otherwise) or rejects with the signal's reason if `signal`
+ * aborts, and a cancel function that ends it immediately.
  *
  * @throws {TypeError} props must be an object
  * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
  * @throws {TypeError | RangeError} breakAt must be a positive number if defined (at most 2147483647)
  * @throws {TypeError} returnElapsed must be a boolean if defined
+ * @throws {TypeError} signal must be an AbortSignal if defined
  */
 export function fixedDelay(props: FixedDelayProps): {
   promise: Promise<number | void>;
@@ -86,7 +111,7 @@ export function fixedDelay(props: FixedDelayProps): {
     throw new TypeError(PROPS_MESSAGE);
   }
 
-  const { ms, breakAt, returnElapsed } = props;
+  const { ms, breakAt, returnElapsed, signal } = props;
 
   // Validate that ms is a positive number within the timer limit: a value of
   // the wrong type is a TypeError, a number out of range a RangeError
@@ -109,27 +134,12 @@ export function fixedDelay(props: FixedDelayProps): {
     throw new TypeError("returnElapsed must be a boolean if defined");
   }
 
-  const startTime = Date.now();
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let breakTimeoutId: ReturnType<typeof setTimeout> | undefined;
-  let finish!: () => void;
-
-  const promise = new Promise<number | void>((resolve) => {
-    // Clear every pending timer (so none keeps the process alive) and resolve.
-    // Calling it more than once is harmless: a promise only resolves once.
-    finish = () => {
-      clearTimeout(timeoutId);
-      clearTimeout(breakTimeoutId);
-      resolve(returnElapsed ? Date.now() - startTime : undefined);
-    };
-  });
-
-  timeoutId = setTimeout(finish, ms);
-
-  if (breakAt !== undefined) {
-    breakTimeoutId = setTimeout(finish, breakAt);
+  // Validate that signal is an abort signal if defined (an aborted signal is
+  // valid: it rejects the promise instead)
+  if (signal !== undefined && !isAbortSignal(signal)) {
+    throw new TypeError(SIGNAL_MESSAGE);
   }
 
-  // Return the promise and a cancel function
-  return { promise, cancel: finish };
+  // Start the timers and return the promise and a cancel function
+  return startDelay(ms, breakAt, returnElapsed, signal);
 }

@@ -13,10 +13,12 @@ describe("package entry point", () => {
     expect(Object.keys(tssuper.delay).sort()).toEqual([
       "fixedDelay",
       "fixedRepeater",
+      "sleep",
     ]);
     expect(typeof tssuper.math.randomInt).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");
     expect(typeof tssuper.delay.fixedRepeater).toBe("function");
+    expect(typeof tssuper.delay.sleep).toBe("function");
   });
 });

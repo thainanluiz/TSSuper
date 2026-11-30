@@ -12,10 +12,10 @@ Small, typed utilities for TypeScript and JavaScript: random integers, rounding,
 
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
-- **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: 0.7 to 1.1 KB minified for one function.
+- **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 1.7 KB minified for one function.
 - **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
 - **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, with no Node.js or browser APIs. See [Runtime support](#runtime-support) for what is verified.
-- **Cancellable timers.** The delay functions return a promise and a `cancel` function, and the repeater waits for async callbacks.
+- **Cancellable timers.** Every delay can be stopped with an `AbortSignal`, `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
 > Upgrading from 0.0.12? Version 0.1.0 has breaking changes. See the [migration guide](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md).
 
@@ -53,7 +53,12 @@ console.log(math.randomInt({ min: 1, max: 6 })); // for example 4
 console.log(math.formatNumber({ number: 1.005, decimalPlaces: 2 })); // 1.01
 
 // Wait half a second
-await delay.fixedDelay({ ms: 500 }).promise;
+await delay.sleep(500);
+
+// Stop a wait early with an AbortController: the promise rejects with the reason
+const controller = new AbortController();
+setTimeout(() => controller.abort(new Error("Too slow")), 100);
+await delay.sleep(5000, { signal: controller.signal }).catch((error) => console.log(error.message)); // Too slow
 
 // Call a function 3 times, once every second. An async callback is awaited
 // before the next call, so calls never overlap.
@@ -88,7 +93,7 @@ Each module has its own subpath, which exports its functions and types by name. 
 ```ts
 // From a subpath
 import { randomInt, formatNumber } from "@thainanluiz/tssuper/math";
-import { fixedDelay, fixedRepeater } from "@thainanluiz/tssuper/delay";
+import { fixedDelay, fixedRepeater, sleep } from "@thainanluiz/tssuper/delay";
 
 // From the root
 import { math, delay } from "@thainanluiz/tssuper";
@@ -98,7 +103,7 @@ Both ways work with ES modules, CommonJS and TypeScript, and give the same funct
 
 ## API
 
-Functions take their input as named properties of an object, such as `randomInt({ min: 1, max: 6 })`. From 0.2.0 on, a new function whose only required input is a single value takes that value directly, followed by an optional object of options. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents every parameter, limit, error message and edge case.
+Functions take their input as named properties of an object, such as `randomInt({ min: 1, max: 6 })`. From 0.2.0 on, a new function whose only required input is a single value takes that value directly, followed by an optional object of options, as in `sleep(500, { signal })`. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents every parameter, limit, error message and edge case.
 
 ### `math`
 
@@ -115,10 +120,13 @@ From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
 
 | Function | What it does |
 | --- | --- |
-| [`fixedDelay({ ms, breakAt?, returnElapsed? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixeddelay) | Waits `ms` milliseconds, or less with `breakAt` or `cancel()`. Returns `{ promise, cancel }`; the promise can resolve with the elapsed time. |
-| [`fixedRepeater({ callback, ms, times })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixedrepeater) | Calls `callback` `times` times, one call every `ms` milliseconds, waiting for async callbacks so calls never overlap. Returns `{ promise, cancel }`; the promise resolves with the number of calls made. |
+| [`fixedDelay({ ms, breakAt?, returnElapsed?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixeddelay) | Waits `ms` milliseconds, or less with `breakAt`, `cancel()` or `signal`. Returns `{ promise, cancel }`; the promise can resolve with the elapsed time. |
+| [`fixedRepeater({ callback, ms, times, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixedrepeater) | Calls `callback` `times` times, one call every `ms` milliseconds, waiting for async callbacks so calls never overlap. Returns `{ promise, cancel }`; the promise resolves with the number of calls made. |
+| [`sleep(ms, { signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delaysleep) | Waits `ms` milliseconds. Returns a promise that resolves with nothing, or rejects with the abort reason if `signal` aborts first. |
 
-The props types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`, `FixedDelayProps` and `FixedRepeaterProps` from `delay`. From the root, they are `math.RandomIntProps` and so on.
+`cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-cancel-and-signal).
+
+The types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
 
 ## Runtime support
 

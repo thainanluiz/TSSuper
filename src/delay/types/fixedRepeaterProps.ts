@@ -1,3 +1,5 @@
+import type { AbortSignalLike } from "../../utils/abortSignal";
+
 export type FixedRepeaterProps = {
   /**
    * Function called on every repetition. It can be async: if it returns a
@@ -17,4 +19,13 @@ export type FixedRepeaterProps = {
   ms: number;
   /** Number of times the callback is called (positive integer, at most 9007199254740991). */
   times: number;
+  /**
+   * Optional abort signal, such as `controller.signal`. When it aborts, the
+   * repetitions stop and the promise rejects right away with the signal's
+   * reason, even while a callback promise is pending, which is then ignored;
+   * when it is already aborted, the callback is never called and the promise
+   * is rejected from the start. `cancel` resolves the promise with the number
+   * of calls made instead.
+   */
+  signal?: AbortSignalLike | undefined;
 };

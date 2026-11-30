@@ -1,3 +1,4 @@
+import { SIGNAL_MESSAGE, abortReason, isAbortSignal } from "../../utils/abortSignal";
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FixedRepeaterProps } from "../types/fixedRepeaterProps";
 import { isPromiseLike } from "../utils/isPromiseLike";
@@ -18,28 +19,37 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * finishes. If the callback returns a promise or another thenable (an object
  * with a `then` method), the call finishes when that promise settles, so calls
  * never overlap. If a callback promise never settles, the repeater waits
- * forever; call `cancel` to stop it.
+ * forever; call `cancel` or abort the signal to stop it.
+ *
+ * If `signal` aborts, the repetitions stop and the promise rejects right away
+ * with the signal's reason, or with an Error named "AbortError" and the
+ * message "This operation was aborted" if the signal has no reason, even while
+ * a callback promise is pending. If the signal is already aborted, the
+ * callback is never called and the promise is rejected from the start.
+ * `cancel` resolves the promise with the number of calls made instead.
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedRepeaterProps} props { callback, ms, times }
+ * @param {FixedRepeaterProps} props { callback, ms, times, signal }
  *
  * @returns {object} An object containing the promise and a cancel function.
  * The promise resolves with the number of calls made once the last call has
  * finished (including its promise). If the callback throws or its promise
- * rejects, the repetitions stop and the promise rejects with that error.
- * `cancel` stops the repetitions and resolves the promise right away with the
- * number of calls made so far, counting a call still in progress. Nothing that
- * call does afterwards changes the result: a promise it returned is not
- * awaited and is ignored even if it rejects, and an error it throws after
- * calling `cancel` is ignored.
+ * rejects, the repetitions stop and the promise rejects with that error; if
+ * `signal` aborts, it rejects with the signal's reason. `cancel` stops the
+ * repetitions and resolves the promise right away with the number of calls
+ * made so far, counting a call still in progress. After `cancel` or an abort,
+ * nothing the current call does changes the result: a promise it returned is
+ * not awaited and is ignored even if it rejects, and an error it throws
+ * afterwards is ignored.
  *
  * @throws {TypeError} props must be an object
  * @throws {TypeError} callback must be a function
  * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
  * @throws {TypeError | RangeError} times must be a positive integer (at most 9007199254740991)
+ * @throws {TypeError} signal must be an AbortSignal if defined
  */
 export function fixedRepeater(props: FixedRepeaterProps): {
   promise: Promise<number>;
@@ -52,7 +62,7 @@ export function fixedRepeater(props: FixedRepeaterProps): {
     throw new TypeError(PROPS_MESSAGE);
   }
 
-  const { callback, ms, times } = props;
+  const { callback, ms, times, signal } = props;
 
   // Validate that callback is a function
   if (typeof callback !== "function") {
@@ -78,10 +88,23 @@ export function fixedRepeater(props: FixedRepeaterProps): {
       : new TypeError(TIMES_MESSAGE);
   }
 
+  // Validate that signal is an abort signal if defined (an aborted signal is
+  // valid: it rejects the promise instead)
+  if (signal !== undefined && !isAbortSignal(signal)) {
+    throw new TypeError(SIGNAL_MESSAGE);
+  }
+
+  // Like fetch: a signal aborted before the call rejects the promise, and the
+  // callback is never called
+  if (signal !== undefined && signal.aborted) {
+    return { promise: Promise.reject(abortReason(signal)), cancel: () => {} };
+  }
+
   let count = 0;
   let settled = false;
   let startedAt = 0;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let removeListener = () => {};
   let resolvePromise!: (count: number) => void;
   let rejectPromise!: (reason: unknown) => void;
 
@@ -90,11 +113,13 @@ export function fixedRepeater(props: FixedRepeaterProps): {
     rejectPromise = reject;
   });
 
-  // Settle the promise once; later calls (after cancel, for example) do nothing
+  // Settle the promise once, clearing the pending timer and removing the
+  // abort listener; later calls (after cancel, for example) do nothing
   const settle = (outcome: () => void) => {
     if (settled) return;
     settled = true;
     clearTimeout(timeoutId);
+    removeListener();
     outcome();
   };
 
@@ -144,6 +169,15 @@ export function fixedRepeater(props: FixedRepeaterProps): {
   };
 
   timeoutId = setTimeout(run, ms);
+
+  if (signal !== undefined) {
+    // An abort rejects at once, even while a callback promise is pending (it
+    // is then ignored, as after cancel). The reason is read from the signal,
+    // not from the event: polyfills may call the listener without one.
+    const onAbort = () => fail(abortReason(signal));
+    signal.addEventListener("abort", onAbort);
+    removeListener = () => signal.removeEventListener("abort", onAbort);
+  }
 
   // Return the promise and a cancel function
   return {
