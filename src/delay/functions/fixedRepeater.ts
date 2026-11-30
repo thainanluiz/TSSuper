@@ -14,12 +14,14 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * overlapping calls.
  *
  * @remarks
- * The first call happens `ms` after `fixedRepeater` is called, and each
- * following call starts `ms` after the previous one started. A call that takes
- * longer than `ms` delays the next one, which then starts as soon as it
+ * **Timing.** The first call happens `ms` after `fixedRepeater` is called, and
+ * each following call starts `ms` after the previous one started. A call that
+ * takes longer than `ms` delays the next one, which then starts as soon as it
  * finishes. If the callback returns a promise or another thenable (an object
  * with a `then` method), the call finishes when that promise settles, so calls
- * never overlap. If a callback promise never settles, the repeater waits
+ * never overlap. With `ms: 500`, a callback that takes 300 ms runs at about
+ * 500, 1000 and 1500 ms; one whose promise takes 700 ms runs at about 500, 1200
+ * and 1900 ms. If a callback promise never settles, the repeater waits
  * forever; call `cancel` or abort the signal to stop it.
  *
  * If `signal` aborts, the repetitions stop and the promise rejects right away
@@ -29,33 +31,78 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * callback is never called and the promise is rejected from the start.
  * `cancel` resolves the promise with the number of calls made instead.
  *
+ * **Details.**
+ * - A callback that returns something other than a thenable, such as `42`,
+ *   `null` or `{ then: "not a function" }`, is treated as synchronous.
+ * - If reading `then` from the returned value throws, the repetitions stop and
+ *   the promise rejects with that error.
+ * - A thenable is followed only once, even if it calls its callbacks more than
+ *   once.
+ * - `cancel` before the first call resolves the promise with `0`.
+ * - The time between calls is measured with `Date.now()`. If the system clock
+ *   jumps during a call, the next wait can be shorter, down to 0, but never
+ *   longer than `ms`.
+ *
+ * **Environment notes.**
+ * - Between calls, the pending timer keeps a Node.js process running. While a
+ *   callback promise is pending, the repeater has no timer of its own, so
+ *   whatever the callback is waiting for is what keeps the process running.
+ * - Browsers may slow down timers in background tabs.
+ *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
  * @param props - The callback and its timing, `{ callback, ms, times, signal }`.
  *
- * @returns An object containing the promise and a cancel function.
- * The promise resolves with the number of calls made once the last call has
- * finished (including its promise). If the callback throws or its promise
- * rejects, the repetitions stop and the promise rejects with that error; if
- * `signal` aborts, it rejects with the signal's reason. `cancel` stops the
- * repetitions and resolves the promise right away with the number of calls
- * made so far, counting a call still in progress. After `cancel` or an abort,
- * nothing the current call does changes the result: a promise it returned is
- * not awaited and is ignored even if it rejects, and an error it throws
- * afterwards is ignored.
+ * @returns An object `{ promise, cancel }`. The promise resolves with the
+ * number of calls made once the last call has finished, including its
+ * promise. If the callback throws or its promise rejects, the repetitions stop
+ * and the promise rejects with that error. If `signal` aborts, the repetitions
+ * stop and the promise rejects right away with the signal's reason; the
+ * number of calls made is lost, so use `cancel` if you need it. `cancel` stops
+ * the repetitions and resolves the promise right away with the number of calls
+ * made so far, counting a call still in progress; calling it after the promise
+ * has settled does nothing. After `cancel` or an abort, nothing the current
+ * call does changes the result: a promise it returned is not awaited and is
+ * ignored even if it rejects, and an error it throws afterwards is ignored.
  *
  * @throws `TypeError`
- * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
- * - `callback must be a function`: `callback` is not a function.
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example a callback passed in place of the props).
+ * - `callback must be a function`: `callback` is not a function, for example `undefined` or a promise.
  * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
- * - `times must be a positive integer (at most 9007199254740991)`: `times` is not a number.
- * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ * - `times must be a positive integer (at most 9007199254740991)`: `times` is not a number, for example `"3"`, `null` or missing.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget`.
  *
  * @throws `RangeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
  * - `times must be a positive integer (at most 9007199254740991)`: `times` is `0`, negative, a fraction, `NaN`, `Infinity` or above 9007199254740991.
+ *
+ * @example
+ * ```ts
+ * import { delay } from "@thainanluiz/tssuper";
+ *
+ * // Synchronous callback: 3 calls, one every 200 ms
+ * const count = await delay.fixedRepeater({
+ *   callback: () => console.log("tick"),
+ *   ms: 200,
+ *   times: 3,
+ * }).promise;
+ * console.log(count); // 3
+ *
+ * // Async callback: poll until the work is done, at most 10 times
+ * let attempts = 0;
+ * const { promise, cancel } = delay.fixedRepeater({
+ *   callback: async () => {
+ *     attempts++;
+ *     const done = attempts === 2; // stands for an async check, such as a fetch() call
+ *     if (done) cancel();
+ *   },
+ *   ms: 500,
+ *   times: 10,
+ * });
+ * console.log(await promise); // 2
+ * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeater.ts | examples/delay/fixedRepeater.ts}
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeaterAsync.ts | examples/delay/fixedRepeaterAsync.ts}, with an async callback

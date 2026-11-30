@@ -14,29 +14,51 @@ function shiftDecimalPoint(value: number, places: number): number {
 }
 
 /**
- * Round a number to a given number of decimal places.
+ * Round a number to a given number of decimal places. Halves are rounded away
+ * from zero.
  *
  * @remarks
- * Halves are rounded away from zero based on the decimal value, so 1.005
- * becomes 1.01, and the result is never -0.
+ * **Rounding uses the decimal value.** The number is rounded as JavaScript
+ * prints it (`String(number)`), not by its binary value, so `1.005` with 2
+ * decimal places gives `1.01`, where `(1.005).toFixed(2)` gives `"1.00"`. Other
+ * examples: `-1.005` gives `-1.01`, `2.5` with 0 decimal places gives `3`,
+ * `-2.5` gives `-3`, and `0.1 + 0.2` with 2 decimal places gives `0.3`.
+ *
+ * - Integers are returned unchanged. This includes every number of `2 ** 53`
+ *   or more in absolute value, such as `1e21`.
+ * - Numbers in exponential notation work: `1.5e-7` with 7 decimal places gives
+ *   `2e-7`, and `1e-7` with 2 decimal places gives `0`.
+ * - The result is never `-0`: `-0.001` with 2 decimal places gives `0`.
  *
  * Invalid input throws a `TypeError` for a value of the wrong type and a
  * `RangeError` for a value of the right type that is not allowed.
  *
  * @param props - The number and the decimal places, `{ number, decimalPlaces }`.
  *
- * @returns The rounded number.
+ * @returns The rounded number. It is a `number`, not a string, so trailing
+ * zeros are not kept: `{ number: 1.2, decimalPlaces: 2 }` returns `1.2`. To
+ * display a fixed number of digits, call `toFixed` on the result.
  *
  * @throws `TypeError`
  * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
- * - `number must be a number`: `number` is not a number.
- * - `decimalPlaces must be an integer`: `decimalPlaces` is not a number.
+ * - `number must be a number`: `number` is not a number, for example `"1.5"`, `null` or missing.
+ * - `decimalPlaces must be an integer`: `decimalPlaces` is not a number, for example `"2"`, `null` or missing.
  *
  * @throws `RangeError`
  * - `number must be a finite number`: `number` is `NaN`, `Infinity` or `-Infinity`.
- * - `decimalPlaces must be an integer`: `decimalPlaces` is a number but not an integer, such as `NaN`, `Infinity` or `2.5`.
+ * - `decimalPlaces must be an integer`: `decimalPlaces` is `NaN`, `Infinity`, `-Infinity` or a fraction such as `2.5`.
  * - `decimalPlaces must be non-negative`: `decimalPlaces` is negative.
  * - `decimalPlaces must be at most 100`: `decimalPlaces` is greater than 100.
+ *
+ * @example
+ * ```ts
+ * import { math } from "@thainanluiz/tssuper";
+ *
+ * console.log(math.formatNumber({ number: 3.14159, decimalPlaces: 2 })); // 3.14
+ * console.log(math.formatNumber({ number: 1.005, decimalPlaces: 2 })); // 1.01
+ * console.log(math.formatNumber({ number: -2.5, decimalPlaces: 0 })); // -3
+ * console.log(math.formatNumber({ number: 1.2, decimalPlaces: 2 }).toFixed(2)); // 1.20
+ * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/formatNumber.ts | examples/math/formatNumber.ts}
  *

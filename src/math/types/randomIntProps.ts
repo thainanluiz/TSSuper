@@ -1,6 +1,16 @@
 /**
  * The props of {@link randomInt}.
  *
+ * @example
+ * Build the props elsewhere:
+ *
+ * ```ts
+ * import { randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
+ *
+ * const dice: RandomIntProps = { min: 1, max: 6 };
+ * console.log(randomInt(dice)); // an integer from 1 to 6
+ * ```
+ *
  * @since 0.0.1
  */
 export type RandomIntProps = {

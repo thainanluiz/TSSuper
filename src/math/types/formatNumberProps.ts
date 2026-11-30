@@ -4,8 +4,8 @@
  * @since 0.0.7
  */
 export type FormatNumberProps = {
-  /** The number to be formatted. Must be finite. */
+  /** The number to round, a finite number. */
   number: number;
-  /** Number of decimal places to round to (integer from 0 to 100). */
+  /** Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). */
   decimalPlaces: number;
 };

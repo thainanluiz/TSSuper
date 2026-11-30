@@ -8,13 +8,29 @@ import { startDelay } from "../utils/startDelay";
  * Wait `ms` milliseconds, or until `signal` aborts.
  *
  * @remarks
- * The promise resolves with undefined after `ms`. If `signal` aborts during
- * the wait, the timer is cleared and the promise rejects right away with the
- * signal's reason, or with an Error named "AbortError" and the message "This
- * operation was aborted" if the signal has no reason. If the signal is already
- * aborted, `sleep` doesn't throw: it returns a promise that is already
- * rejected, without starting a timer. To end a wait with `cancel`, stop it at
- * `breakAt` or get the elapsed time, use `fixedDelay`.
+ * It is a validated `new Promise((resolve) => setTimeout(resolve, ms))` that
+ * can be stopped with an abort signal. If `signal` aborts during the wait, the
+ * timer is cleared and the promise rejects right away with the signal's
+ * reason, or with an Error named "AbortError" and the message "This operation
+ * was aborted" if the signal has no reason. If the signal is already aborted,
+ * `sleep` doesn't throw: it returns a promise that is already rejected,
+ * without starting a timer.
+ *
+ * **Details.**
+ * - `ms` follows the same rules as in `fixedDelay`: `sleep(0)` throws a
+ *   `RangeError`, fractions such as `0.5` are truncated by the runtime
+ *   (Node.js waits at least 1 ms), and 2147483647 ms (about 24.8 days) is the
+ *   largest delay `setTimeout` accepts.
+ * - `sleep(500)`, `sleep(500, {})` and `sleep(500, { signal: undefined })` are
+ *   the same.
+ * - The time is not measured. To get the elapsed time, use `fixedDelay` with
+ *   `returnElapsed: true`.
+ *
+ * **Environment notes.**
+ * - The pending timer keeps a Node.js process running until the wait ends or
+ *   the signal aborts.
+ * - Browsers may slow down timers in background tabs, which makes the wait
+ *   longer.
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
@@ -23,16 +39,34 @@ import { startDelay } from "../utils/startDelay";
  * @param ms - Delay in milliseconds (positive, at most 2147483647).
  * @param options - The options, `{ signal }`. Optional.
  *
- * @returns A promise that resolves with undefined after `ms`, or rejects with
- * the signal's reason if `signal` aborts first.
+ * @returns A promise that resolves with `undefined` after `ms` milliseconds.
+ * It rejects only if `signal` aborts, with the signal's reason. `sleep`
+ * returns the promise itself, not `{ promise, cancel }`: to stop a wait from
+ * the code that started it, abort its signal, or use `fixedDelay`, which also
+ * has `cancel`, `breakAt` and `returnElapsed`.
  *
  * @throws `TypeError`
- * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
- * - `options must be an object if defined`: `options` is `null`, a primitive, an array or a function.
- * - `signal must be an AbortSignal if defined`: `options.signal` is defined but is not an abort signal.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing (`sleep()`).
+ * - `options must be an object if defined`: `options` is defined but is `null`, a primitive, an array or a function.
+ * - `signal must be an AbortSignal if defined`: `options.signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
  *
  * @throws `RangeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @example
+ * ```ts
+ * import { sleep } from "@thainanluiz/tssuper/delay";
+ *
+ * // Wait half a second
+ * await sleep(500);
+ *
+ * // Wait at most 1 second: AbortSignal.timeout aborts with a TimeoutError
+ * try {
+ *   await sleep(5000, { signal: AbortSignal.timeout(1000) });
+ * } catch (error) {
+ *   console.log((error as Error).name); // TimeoutError
+ * }
+ * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/sleep.ts | examples/delay/sleep.ts}
  *

@@ -8,7 +8,7 @@ body:
         Thanks for taking the time to report a bug.
 
         - To report a security vulnerability, don't open an issue: follow the [security policy](https://github.com/thainanluiz/TSSuper/blob/main/SECURITY.md).
-        - The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents the limits, error messages and edge cases of every function.
+        - The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) links to the reference of every function, with its limits, error messages and edge cases.
   - type: input
     id: version
     attributes:

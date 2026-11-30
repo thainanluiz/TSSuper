@@ -20,26 +20,58 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  * aborted, the promise is rejected from the start and no timer is started.
  * `cancel` resolves the promise instead.
  *
+ * **Details.**
+ * - The elapsed time is measured with `Date.now()`. It is usually a few
+ *   milliseconds more than the delay, because timers fire late rather than
+ *   early, and a change to the system clock during the delay changes it.
+ * - `ms` and `breakAt` can be fractions, such as `0.5`. The runtime truncates
+ *   them to whole milliseconds, and Node.js waits at least 1 ms.
+ * - The limit of 2147483647 ms (about 24.8 days) is the largest delay that
+ *   `setTimeout` accepts. Larger values would overflow and fire almost at once.
+ *
+ * **Environment notes.**
+ * - The pending timer keeps a Node.js process running until the delay ends or
+ *   `cancel` is called.
+ * - Browsers may slow down timers in background tabs, which makes the delay
+ *   longer.
+ *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
  * @param props - The delay, `{ ms, breakAt, signal }`, with `returnElapsed` omitted or `false`.
  *
- * @returns An object containing the promise, which resolves with
- * undefined when the delay ends (or rejects with the signal's reason if
- * `signal` aborts), and a cancel function that ends it immediately.
+ * @returns An object `{ promise, cancel }`. The promise resolves with
+ * `undefined` when the delay ends: after `ms`, after `breakAt` if that is
+ * shorter, or when `cancel` is called. It rejects only if `signal` aborts,
+ * with the signal's reason. `cancel` ends the delay, clears the pending timers
+ * and resolves the promise right away; calling it after the delay has ended
+ * does nothing.
  *
  * @throws `TypeError`
  * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
- * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
- * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number.
- * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean.
- * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number, for example `null` or `"500"`.
+ * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget`.
  *
  * @throws `RangeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
  * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @example
+ * ```ts
+ * import { delay } from "@thainanluiz/tssuper";
+ *
+ * // Wait half a second
+ * await delay.fixedDelay({ ms: 500 }).promise;
+ *
+ * // Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
+ * const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
+ * console.log(await promise); // ~1000
+ *
+ * cancel(); // does nothing: the delay has already ended
+ * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
  *
@@ -62,27 +94,58 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
  * aborted, the promise is rejected from the start and no timer is started.
  * `cancel` resolves the promise instead.
  *
+ * **Details.**
+ * - The elapsed time is measured with `Date.now()`. It is usually a few
+ *   milliseconds more than the delay, because timers fire late rather than
+ *   early, and a change to the system clock during the delay changes it.
+ * - `ms` and `breakAt` can be fractions, such as `0.5`. The runtime truncates
+ *   them to whole milliseconds, and Node.js waits at least 1 ms.
+ * - The limit of 2147483647 ms (about 24.8 days) is the largest delay that
+ *   `setTimeout` accepts. Larger values would overflow and fire almost at once.
+ *
+ * **Environment notes.**
+ * - The pending timer keeps a Node.js process running until the delay ends or
+ *   `cancel` is called.
+ * - Browsers may slow down timers in background tabs, which makes the delay
+ *   longer.
+ *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
  * @param props - The delay, `{ ms, breakAt, signal }`, with `returnElapsed: true`.
  *
- * @returns An object containing the promise, which resolves with the
- * elapsed time in milliseconds when the delay ends (or rejects with the
- * signal's reason if `signal` aborts), and a cancel function that ends it
- * immediately.
+ * @returns An object `{ promise, cancel }`. The promise resolves with the
+ * elapsed time in milliseconds when the delay ends: after `ms`, after `breakAt`
+ * if that is shorter, or when `cancel` is called. It rejects only if `signal`
+ * aborts, with the signal's reason, even though `returnElapsed` is `true`.
+ * `cancel` ends the delay, clears the pending timers and resolves the promise
+ * right away; calling it after the delay has ended does nothing.
  *
  * @throws `TypeError`
  * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
- * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
- * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number.
- * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean.
- * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number, for example `null` or `"500"`.
+ * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget`.
  *
  * @throws `RangeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
  * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @example
+ * ```ts
+ * import { delay } from "@thainanluiz/tssuper";
+ *
+ * // Wait half a second
+ * await delay.fixedDelay({ ms: 500 }).promise;
+ *
+ * // Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
+ * const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
+ * console.log(await promise); // ~1000
+ *
+ * cancel(); // does nothing: the delay has already ended
+ * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
  *
@@ -105,27 +168,61 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
  * aborted, the promise is rejected from the start and no timer is started.
  * `cancel` resolves the promise instead.
  *
+ * **Details.**
+ * - The elapsed time is measured with `Date.now()`. It is usually a few
+ *   milliseconds more than the delay, because timers fire late rather than
+ *   early, and a change to the system clock during the delay changes it.
+ * - `ms` and `breakAt` can be fractions, such as `0.5`. The runtime truncates
+ *   them to whole milliseconds, and Node.js waits at least 1 ms.
+ * - The limit of 2147483647 ms (about 24.8 days) is the largest delay that
+ *   `setTimeout` accepts. Larger values would overflow and fire almost at once.
+ *
+ * **Environment notes.**
+ * - The pending timer keeps a Node.js process running until the delay ends or
+ *   `cancel` is called.
+ * - Browsers may slow down timers in background tabs, which makes the delay
+ *   longer.
+ *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
  * @param props - The delay, `{ ms, breakAt, returnElapsed, signal }`.
  *
- * @returns An object containing the promise, which resolves when the
- * delay ends with the elapsed time in milliseconds if returnElapsed is true
- * (undefined otherwise) or rejects with the signal's reason if `signal`
- * aborts, and a cancel function that ends it immediately.
+ * @returns An object `{ promise, cancel }`. The promise resolves when the
+ * delay ends: after `ms`, after `breakAt` if that is shorter, or when `cancel`
+ * is called. It resolves with the elapsed time in milliseconds if
+ * `returnElapsed` is `true`, and with `undefined` otherwise; its type is
+ * `Promise<number | void>` because `returnElapsed` is a `boolean` known only at
+ * run time, as with props typed as `FixedDelayProps`. It rejects only if
+ * `signal` aborts, with the signal's reason. `cancel` ends the delay, clears
+ * the pending timers and resolves the promise right away; calling it after the
+ * delay has ended does nothing.
  *
  * @throws `TypeError`
  * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
- * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
- * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number.
- * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean.
- * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number, for example `null` or `"500"`.
+ * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget`.
  *
  * @throws `RangeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
  * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @example
+ * ```ts
+ * import { delay } from "@thainanluiz/tssuper";
+ *
+ * // Wait half a second
+ * await delay.fixedDelay({ ms: 500 }).promise;
+ *
+ * // Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
+ * const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
+ * console.log(await promise); // ~1000
+ *
+ * cancel(); // does nothing: the delay has already ended
+ * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
  *

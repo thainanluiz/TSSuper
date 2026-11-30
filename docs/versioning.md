@@ -33,7 +33,7 @@ The public API is the contract that the rules above protect. It includes:
 
 - **Exported names and signatures**: the namespaces of the package root (`math`, `delay`), the subpaths (`@thainanluiz/tssuper/math`, `@thainanluiz/tssuper/delay`), the functions they export, their parameters and the shape of what they return.
 - **Exported types**, such as `math.RandomIntProps` and `delay.FixedDelayProps`.
-- **Documented behavior**: what the functions are documented to do in the README, `FUNCTIONS.md` and the JSDoc, including the value they return for an accepted input.
+- **Documented behavior**: what the functions are documented to do in the README, `FUNCTIONS.md` and the reference of each module in `docs/api`, which is generated from the TSDoc comments of the source code, including the value they return for an accepted input.
 - **Errors**: the class of each error thrown (`TypeError` when a value has the wrong type, `RangeError` when the type is right but the value is not allowed), the exact text of its message, and when it is thrown: invalid input throws when the function is called, never through a returned promise.
 - **Accepted inputs**: the values each parameter accepts.
 
@@ -66,7 +66,7 @@ These changes are not breaking:
 
 ### Bug fixes
 
-Every bug fix changes behavior, so each one is classified by what the documentation (the README, `FUNCTIONS.md` and the JSDoc) said before the fix:
+Every bug fix changes behavior, so each one is classified by what the documentation (the README, `FUNCTIONS.md` and the reference in `docs/api`, generated from the TSDoc comments) said before the fix:
 
 - **Not breaking:** the old behavior contradicted the documentation, and the fix makes the function do what it already promised. Code that depended on the old behavior depended on a bug. Example: `delay.fixedRepeater` documents that its promise resolves with the number of calls made, but when `cancel()` was called from inside the callback it resolved with one call less. That fix is listed under Fixed in the changelog, without the **Breaking** mark.
 - **Breaking:** the documentation did not specify the old behavior, or was ambiguous about it, so code could reasonably depend on it. Example: `math.formatNumber` was documented to round to a number of decimal places, without saying how halves are rounded, and returned `1` for `{ number: 1.005, decimalPlaces: 2 }`. Returning `1.01` fixes a bug, but it changes a result that nothing in the documentation ruled out, so it is breaking.

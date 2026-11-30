@@ -11,6 +11,7 @@
   "hideBreadcrumbs": true,
   "disableSources": true,
   "groupOrder": ["Functions", "Type Aliases", "Interfaces", "*"],
+  "sort": ["source-order"],
   "parametersFormat": "table",
   "interfacePropertiesFormat": "table",
   "typeAliasPropertiesFormat": "table",

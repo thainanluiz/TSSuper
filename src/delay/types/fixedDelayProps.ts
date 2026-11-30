@@ -3,6 +3,20 @@ import type { AbortSignalLike } from "../../utils/abortSignal";
 /**
  * The props of {@link fixedDelay}.
  *
+ * @remarks
+ * A value typed as `FixedDelayProps` makes `fixedDelay` return
+ * `Promise<number | void>`, because its `returnElapsed` is only known at run
+ * time.
+ *
+ * @example
+ * ```ts
+ * import { delay } from "@thainanluiz/tssuper";
+ *
+ * const options: delay.FixedDelayProps = { ms: 100, returnElapsed: true };
+ * const elapsed = await delay.fixedDelay(options).promise; // number | void
+ * console.log(typeof elapsed); // number
+ * ```
+ *
  * @since 0.0.10
  */
 export type FixedDelayProps = {
@@ -13,7 +27,7 @@ export type FixedDelayProps = {
    * (positive, at most 2147483647). A value of `ms` or more has no effect.
    */
   breakAt?: number;
-  /** If true, the promise resolves with the elapsed time in milliseconds. */
+  /** If `true`, the promise resolves with the elapsed time in milliseconds. Defaults to `false`. */
   returnElapsed?: boolean;
   /**
    * Optional abort signal, such as `controller.signal`. When it aborts during

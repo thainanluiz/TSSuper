@@ -38,6 +38,7 @@ npm install @thainanluiz/tssuper@^0.2.0
 
   With CommonJS (`require`), `math` and `delay` are still plain objects, with the same enumerable properties as before. With a bundler, the bundler creates the namespace objects and its own rules apply. Code that only calls the functions, such as `math.randomInt()`, needs no change. To upgrade, use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`, and copy the namespace to get a plain object you can extend: `const myMath = { ...math }`.
 - **Breaking:** the package declares the oldest Node.js version it supports in `engines`: `"node": ">=22"`. CI tests Node.js 22, 24 and 26. The code is unchanged, but some package managers check the field when they install the package. On an older Node.js, npm and pnpm still install it, with at most a warning, but refuse to when `engine-strict` is set. Yarn 1 refuses to install it unless run with `--ignore-engines`. Yarn 4 and Bun don't check the field. To upgrade, use Node.js 22 or later; older versions were never tested.
+- The reference of each function and type is generated from the source code with TypeDoc, in [`docs/api`](https://github.com/thainanluiz/TSSuper/tree/main/docs/api). The API reference, [`FUNCTIONS.md`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md), now explains importing and the conventions and links to it. The type declarations include the same documentation, with examples and the version that added each function and type, so editors show it on hover.
 
 ## [0.1.0] - 2026-11-30
 

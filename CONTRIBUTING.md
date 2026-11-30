@@ -28,6 +28,7 @@ npm ci
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
 | `npm run test:examples` | Builds the package, runs every example in `examples/` and checks that it prints what its `Example output` comment says (see [Checking the output](examples/README.md#checking-the-output)). |
+| `npm run docs` | Generates the reference of each module in `docs/api/` from the TSDoc comments in `src/`, with TypeDoc. It fails on any warning, such as an export or a property without documentation, an unknown tag or a broken link. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
 
@@ -59,6 +60,8 @@ src/
   <module>/
     index.ts                re-exports the module's functions and types; it is
                             also the entry of the subpath @thainanluiz/tssuper/<module>
+    docs.ts                 the module's page in docs/api/: its comment, tagged
+                            @module, is the introduction of the page
     functions/
       <fn>.ts               one public function per file
       index.ts              barrel
@@ -74,14 +77,24 @@ examples/
   <module>/<fn>.ts          one runnable example per function (some have more,
                             such as delay/fixedRepeaterAsync.ts)
 docs/                       guides and policies
+  api/                      the reference of each module, generated from src/ by
+                            npm run docs (don't edit it by hand)
 ```
 
 ## API conventions
 
 - **One props object, or one value and options.** A function takes a single object argument, typed as `<Fn>Props` (for example `RandomIntProps`) and exported from the module's `types/` folder. Named props keep calls readable and let new optional props be added without changing the order of arguments. The exception is a function whose only required input is a single value: it takes that value as its first argument, followed by an optional options object typed as `<Fn>Options`, so the common call is just `fn(value)` and options are added as `fn(value, { ...options })`. For example, `delay.sleep(ms, options?)` takes `SleepOptions`, and is called as `sleep(500)` or `sleep(500, { signal })`. Functions added before this rule was introduced in 0.2.0, such as `delay.fixedDelay`, keep their props object: changing them would be a breaking change.
-- **Validate first.** At the start of the function, before any side effect such as starting a timer, check that the argument is an object (not `null`, an array or a function), then each prop in the order the props type declares them, and relations between props last. A function that takes a value and options checks the value first, then that the options argument, if defined, is an object (`options must be an object if defined`), then each option in order. Validation is synchronous: a function that returns a promise throws on the call instead of rejecting the promise.
+- **Validate first.** At the start of the function, before any side effect such as starting a timer, check that the argument is an object (not `null`, an array or a function), then each prop in the order the props type declares them, and relations between props last. A function that takes a value and options checks the value first, then that the options argument, if defined, is an object (`options must be an object if defined`), then each option in order. Validation is synchronous: a function that returns a promise throws on the call instead of rejecting the promise. This order is documented once, in the conventions of [`FUNCTIONS.md`](FUNCTIONS.md#conventions), not in each function: a function that doesn't follow it says so in its `@remarks`.
 - **Clear errors.** Throw a `TypeError` when a value has the wrong type (including `null` and a missing required prop) and a `RangeError` when the type is right but the value is not allowed (out of range, not an integer, not finite, or in an invalid relation with another prop). The message names the prop and the whole rule, for example `ms must be a positive number (at most 2147483647)`, and is the same for both classes, so the class tells which part failed. The class and the text of error messages are part of the public API: changing them is a breaking change.
-- **Document in JSDoc.** Describe each prop in the props or options type (meaning, limits, default value) and list every error message with `@throws` on the function, with the class it is thrown with.
+- **Document in TSDoc.** Every export of a module, and every property of its types, has a documentation comment. `npm run docs` generates the reference of each module in `docs/api/` from these comments, and editors show them on hover. Follow the existing functions:
+  - a one-sentence summary, then `@remarks` for the rest: details, edge cases and environment notes;
+  - `@param name - description`, without a type in braces, and `@returns`, which also describes each member of a returned object, such as `promise` and `cancel`;
+  - one `@throws` per error class, with the class in a code span, followed by one line per message, ``- `message`: when it is thrown``, in the order the function checks them;
+  - the meaning, limits and default of each property in its own comment, with the default in words ("Defaults to `10`."), not with `@defaultValue`;
+  - an `@example` with a short snippet that shows the results in comments, and an `@see` that links to the runnable example in `examples/`;
+  - `@since` with the version that adds the export, and on a property added after its type.
+
+  `npm test` fails if a type in braces follows `@param`, `@returns` or `@throws` (TypeDoc drops it without a warning, and with it the error class), or if an export has no `@since`.
 - **Work that waits can be stopped.** Functions that schedule work, like `delay.fixedDelay` and `delay.fixedRepeater`, return `{ promise, cancel }`: calling `cancel()` clears every pending timer and resolves the promise right away. A function that only waits, like `delay.sleep`, returns the promise itself.
 - **Abort signals.** Every function that waits accepts an optional `signal`, typed `AbortSignalLike | undefined` (never the global `AbortSignal` type, which needs the DOM or Node.js typings), and validated after the other props. Check it by its shape, not with `instanceof`. If it is already aborted, return a promise that is already rejected, without starting a timer. When it aborts, clear the timers and reject with `signal.reason`, or with an `Error` named `AbortError` and the message `This operation was aborted` when there is no reason. Remove the abort listener whenever the work ends, however it ends. The shared helpers are in `src/utils/abortSignal.ts`.
 - **No runtime dependencies.** The package has none, and new ones need maintainer approval. Development tools go in `devDependencies`.
@@ -104,21 +117,21 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 These steps apply to every change, from a one-line fix to a new function, and the pull request template lists them as a checklist:
 
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
-2. **Documentation.** If the change affects what users see, update the JSDoc, `FUNCTIONS.md`, the README and the examples where they describe it.
+2. **Documentation.** If the change affects what users see, update the TSDoc comments in `src/`, run `npm run docs` and commit the regenerated `docs/api/`, and update `FUNCTIONS.md`, the README and the examples where they describe it.
 3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Fixed or Removed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
 4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/` or `examples/`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
 
 ## Checklist for a new function
 
-1. Implement it in `src/<module>/functions/<fn>.ts`, with input validation and JSDoc (`@throws` for every error message).
-2. Add its props type in `src/<module>/types/<fn>Props.ts` (or its options type in `<fn>Options.ts`, see [API conventions](#api-conventions)), with JSDoc on each prop.
+1. Implement it in `src/<module>/functions/<fn>.ts`. Validate the input first, in the order of the [API conventions](#api-conventions): the argument, then each prop in the order its type declares them, then the relations between props. Document it in TSDoc: `@throws` for every error message, an `@example`, an `@see` to its example and `@since`.
+2. Add its props type in `src/<module>/types/<fn>Props.ts` (or its options type in `<fn>Options.ts`, see [API conventions](#api-conventions)), with a TSDoc comment on the type, including `@since`, and on each prop.
 3. Export both from the barrels: `functions/index.ts` and `types/index.ts`. The function is then available from the package root and from the module's subpath. For a new module, also:
    - export it as a namespace in `src/index.ts`;
    - publish its subpath: add the module to `MODULES` in `tsup.config.ts`, and add `./<module>` to `exports` and `<module>` to `typesVersions` in `package.json`, following the existing modules;
    - check the subpath in the smoke test, `tests/smoke/smoke.mjs`.
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
 5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper` and ends with an `Example output` comment. Run `npm run test:examples` to check that the comment matches what the example prints; [Checking the output](examples/README.md#checking-the-output) explains how times and random values are compared.
-6. Document the function in `FUNCTIONS.md`.
+6. Run `npm run docs` to regenerate `docs/api/`, and add the function to the list of its module in `FUNCTIONS.md`, with a link to its reference.
 7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.
 
 ## Releasing

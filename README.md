@@ -103,7 +103,7 @@ Both ways work with ES modules, CommonJS and TypeScript, and give the same funct
 
 ## API
 
-Functions take their input as named properties of an object, such as `randomInt({ min: 1, max: 6 })`. From 0.2.0 on, a new function whose only required input is a single value takes that value directly, followed by an optional object of options, as in `sleep(500, { signal })`. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents every parameter, limit, error message and edge case.
+Functions take their input as named properties of an object, such as `randomInt({ min: 1, max: 6 })`. From 0.2.0 on, a new function whose only required input is a single value takes that value directly, followed by an optional object of options, as in `sleep(500, { signal })`. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) explains the conventions and links to the reference of each module, generated from the source code, which documents every parameter, limit, error message and edge case. Editors show the same documentation on hover.
 
 ### `math`
 
@@ -124,7 +124,7 @@ From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
 | [`fixedRepeater({ callback, ms, times, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixedrepeater) | Calls `callback` `times` times, one call every `ms` milliseconds, waiting for async callbacks so calls never overlap. Returns `{ promise, cancel }`; the promise resolves with the number of calls made. |
 | [`sleep(ms, { signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delaysleep) | Waits `ms` milliseconds. Returns a promise that resolves with nothing, or rejects with the abort reason if `signal` aborts first. |
 
-`cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-cancel-and-signal).
+`cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md#stopping-early-cancel-and-signal).
 
 The types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
 
@@ -144,7 +144,7 @@ On an older Node.js, npm and pnpm still install the package, with at most a warn
 
 ## Documentation
 
-- [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
+- [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md): importing, conventions and the list of functions, with links to the reference of [`math`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md) and [`delay`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md), generated from the source code.
 - [Examples](https://github.com/thainanluiz/TSSuper/tree/main/examples)
 - [Changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md)
 - [Migration guide from 0.0.12 to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md)
