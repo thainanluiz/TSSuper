@@ -8,6 +8,8 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 This release contains two breaking changes, marked **Breaking** below. They affect code that uses the `math` or `delay` namespace of the package root as a plain object in an ES module, such as `math.hasOwnProperty("randomInt")`, and installing the package on a Node.js version older than 22. Code that only calls the functions, on Node.js 22 or later, needs no change. A caret range on 0.1 doesn't include 0.2.0 (`^0.1.0` matches only 0.1.x versions), so update the range yourself:
 
 ```sh
@@ -159,7 +161,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/thainanluiz/TSSuper/compare/c4dd5bc8b63ec3ee19c77fb1012c36d0de2d3142...v0.1.0
 [0.0.12]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.12
 [0.0.11]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.11
