@@ -39,9 +39,15 @@ The public API is the contract that the rules above protect. It includes:
 
 The supported import paths are the package root (`@thainanluiz/tssuper`), the subpath of each module (`@thainanluiz/tssuper/math` and `@thainanluiz/tssuper/delay`, since 0.2.0) and `@thainanluiz/tssuper/package.json`. Files inside `dist/` cannot be imported directly, and their names and layout can change in any release.
 
+## Supported runtimes
+
+The `engines` field of `package.json` declares the oldest supported Node.js version, `"node": ">=22"` since 0.2.0, and CI tests Node.js 22, 24 and 26. Raising the minimum Node.js version is a breaking change, made when the oldest supported version reaches its end of life. Testing a newer Node.js version is not.
+
+The code is also designed to run on Bun, Deno and browsers, which `engines` doesn't cover. The README's [Runtime support](https://github.com/thainanluiz/TSSuper/blob/main/README.md#runtime-support) section says which runtimes are verified.
+
 ## What counts as a breaking change
 
-Any change that can make existing code stop compiling, throw where it did not, or produce a different result. For example:
+Any change that can make existing code stop compiling, throw where it did not or produce a different result, or make the package stop installing where it used to. For example:
 
 - Removing or renaming an import path, or an exported namespace, function or type.
 - Adding a required parameter, or changing the type of an existing one in an incompatible way.
@@ -49,6 +55,7 @@ Any change that can make existing code stop compiling, throw where it did not, o
 - Changing the value returned for an accepted input, even when the change fixes a bug, unless the documentation already promised the new value (see [Bug fixes](#bug-fixes)). Example: `math.formatNumber` returning `1.01` instead of `1` for `{ number: 1.005, decimalPlaces: 2 }`.
 - Changing the class of a thrown error or the text of its message.
 - Stricter validation: rejecting an input that used to be accepted. Example: `delay.fixedRepeater` throwing for `times: 2.5`, which used to run 3 times.
+- Raising the minimum Node.js version in `engines` (see [Supported runtimes](#supported-runtimes)).
 
 These changes are not breaking:
 

@@ -8,6 +8,12 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+This release contains two breaking changes, marked **Breaking** below. They affect code that uses the `math` or `delay` namespace of the package root as a plain object in an ES module, such as `math.hasOwnProperty("randomInt")`, and installing the package on a Node.js version older than 22. Code that only calls the functions, on Node.js 22 or later, needs no change. A caret range on 0.1 doesn't include 0.2.0 (`^0.1.0` matches only 0.1.x versions), so update the range yourself:
+
+```sh
+npm install @thainanluiz/tssuper@^0.2.0
+```
+
 ### Added
 
 - Subpath imports: `@thainanluiz/tssuper/math` and `@thainanluiz/tssuper/delay` export each module's functions and types by name, for example `import { randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math"` or `const { fixedDelay } = require("@thainanluiz/tssuper/delay")`. They work with ES modules, CommonJS and TypeScript, including TypeScript's legacy `node` (`node10`) module resolution. They give the same functions and types as the namespaces of the package root (`math.randomInt === randomInt`), so importing from both doesn't duplicate any code. Tools that ignore the `exports` field, such as webpack 4, can't resolve the subpaths and can keep using the root.
@@ -31,6 +37,7 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
   - They can't be extended: adding a property to them throws a `TypeError` (ES modules always run in strict mode).
 
   With CommonJS (`require`), `math` and `delay` are still plain objects, with the same enumerable properties as before. With a bundler, the bundler creates the namespace objects and its own rules apply. Code that only calls the functions, such as `math.randomInt()`, needs no change. To upgrade, use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`, and copy the namespace to get a plain object you can extend: `const myMath = { ...math }`.
+- **Breaking:** the package declares the oldest Node.js version it supports in `engines`: `"node": ">=22"`. CI tests Node.js 22, 24 and 26. The code is unchanged, but some package managers check the field when they install the package. On an older Node.js, npm and pnpm still install it, with at most a warning, but refuse to when `engine-strict` is set. Yarn 1 refuses to install it unless run with `--ignore-engines`. Yarn 4 and Bun don't check the field. To upgrade, use Node.js 22 or later; older versions were never tested.
 
 ## [0.1.0] - 2026-11-30
 

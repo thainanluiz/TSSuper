@@ -10,7 +10,7 @@ Everyone who takes part in the project follows the [Code of Conduct](CODE_OF_CON
 
 ## Setup
 
-You need npm and Node.js 22, 24 or 26 (the versions CI tests).
+You need npm and Node.js 22.18 or later: the examples check runs TypeScript files directly, which needs 22.18. CI tests Node.js 22, 24 and 26.
 
 ```sh
 git clone https://github.com/thainanluiz/TSSuper.git

@@ -17,7 +17,7 @@ Small, typed utilities for TypeScript and JavaScript: random integers, rounding,
 - **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, with no Node.js or browser APIs. See [Runtime support](#runtime-support) for what is verified.
 - **Cancellable timers.** Every delay can be stopped with an `AbortSignal`, `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
-> Upgrading from 0.0.12? Version 0.1.0 has breaking changes. See the [migration guide](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md).
+> Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
 
 ## Install
 
@@ -132,7 +132,7 @@ The types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`
 
 | Runtime | Status |
 | --- | --- |
-| Node.js 22, 24 and 26 | **Verified.** CI runs the type check, the tests and the package checks on each version. |
+| Node.js 22, 24 and 26 | **Verified.** CI runs the type check, the tests and the package checks on each version. The package declares Node.js 22 as its minimum in `engines` (`"node": ">=22"`). |
 | Bun, Deno and browsers | **Designed for, not yet verified.** CI does not run on them yet; [verifying them is planned](https://github.com/thainanluiz/TSSuper/issues/36). |
 
 "Designed for" means:
@@ -140,7 +140,7 @@ The types are exported too: `RandomIntProps` and `FormatNumberProps` from `math`
 - The source uses only the ECMAScript 2020 standard library and the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers. The type check fails if the source uses an API outside that set, such as `process`, `Buffer` or `window`.
 - The package ships an ES module build and a CommonJS build, both compiled for ES2020, with type declarations for each, and is marked as free of side effects for tree shaking.
 
-Older Node.js versions may work, but they are not tested.
+On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. The code itself only needs ES2020, so it may still run there, but such versions are not tested or supported. Raising the minimum Node.js version is a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
 
 ## Documentation
 
