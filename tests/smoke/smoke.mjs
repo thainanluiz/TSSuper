@@ -56,6 +56,7 @@ const DELAY = MODULES.delay;
 //   only when it is a plain literal (see src/math/functions/randomInt.ts),
 //   so a constant built some other way would stay in every bundle.
 const SHARED_MARKERS = {
+  [declaration("intRange")]: ["randomInt"],
   [declaration("randomIndex")]: ["randomInt"],
   "between -9007199254740991": ["randomInt"],
   [declaration("roundDecimal")]: ["formatNumber", "round"],

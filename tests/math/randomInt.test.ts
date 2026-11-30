@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { expectError } from "../helpers/errors";
+import {
+  BOUNDS,
+  NOT_NUMBERS,
+  NOT_SAFE_INTEGERS,
+  ORDER_CASES,
+  ORDER_OF_CHECKS,
+  PROPS_ERROR,
+  SPAN_CASES,
+} from "../helpers/intRange";
 import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import { MAX_RANDOM, withRandom } from "../helpers/random";
 import { math } from "../helpers/subject";
@@ -13,36 +22,6 @@ const draw = (randoms: readonly number[], props?: math.RandomIntProps) =>
   withRandom(randoms, () => randomInt(props));
 
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
-
-const PROPS_ERROR = "props must be an object if defined";
-const MIN_ERROR =
-  "min must be a safe integer (between -9007199254740991 and 9007199254740991)";
-const MAX_ERROR =
-  "max must be a safe integer (between -9007199254740991 and 9007199254740991)";
-const ORDER_ERROR = "min must be less than or equal to max";
-const SPAN_ERROR = "max - min must be at most 9007199254740991";
-const MAX_DEFAULT = " (max defaults to 10)";
-const MIN_DEFAULT = " (min defaults to 0)";
-
-type ErrorClass = new (message?: string) => Error;
-
-// Values of the wrong type (TypeError) and numbers that are not safe integers (RangeError)
-const NOT_NUMBERS: ReadonlyArray<readonly [string, unknown]> = [
-  ["a numeric string", "1"],
-  ["null", null],
-  ["a boolean", true],
-  ["a bigint", 1n],
-];
-const NOT_SAFE_INTEGERS = [
-  NaN,
-  Infinity,
-  -Infinity,
-  2.5,
-  2 ** 53,
-  -(2 ** 53),
-  1e300,
-  -Number.MAX_VALUE,
-];
 
 describe("randomInt", () => {
   describe("generation", () => {
@@ -172,10 +151,7 @@ describe("randomInt", () => {
     });
   });
 
-  describe.each<readonly [string, string, (value: unknown) => unknown]>([
-    ["min", MIN_ERROR, (min) => ({ min, max: 10 })],
-    ["max", MAX_ERROR, (max) => ({ min: 0, max })],
-  ])("%s", (field, message, propsWith) => {
+  describe.each(BOUNDS)("%s", (field, message, propsWith) => {
     test.each(NOT_NUMBERS)(`should throw a TypeError if ${field} is %s`, (_label, value) => {
       expectError(() => callRandomInt(propsWith(value)), TypeError, message);
     });
@@ -202,26 +178,14 @@ describe("randomInt", () => {
       expect(draw([0], { max: -0 }).result).toBe(0);
     });
 
-    test.each<readonly [string, math.RandomIntProps, string]>([
-      ["both given", { min: 5, max: 1 }, ORDER_ERROR],
-      ["max omitted", { min: 15 }, ORDER_ERROR + MAX_DEFAULT],
-      ["max undefined", { min: 15, max: undefined }, ORDER_ERROR + MAX_DEFAULT],
-      ["min omitted", { max: -5 }, ORDER_ERROR + MIN_DEFAULT],
-      ["min undefined", { min: undefined, max: -5 }, ORDER_ERROR + MIN_DEFAULT],
-    ])(
+    test.each(ORDER_CASES)(
       "should throw a RangeError if min is greater than max (%s)",
       (_label, props, message) => {
         expectError(() => randomInt(props), RangeError, message);
       }
     );
 
-    test.each<readonly [string, math.RandomIntProps, string]>([
-      ["both given", { min: -1, max: MAX_SAFE }, SPAN_ERROR],
-      ["whole safe range", { min: -MAX_SAFE, max: MAX_SAFE }, SPAN_ERROR],
-      ["max omitted", { min: -MAX_SAFE }, SPAN_ERROR + MAX_DEFAULT],
-      ["max omitted, at the edge", { min: -9007199254740982 }, SPAN_ERROR + MAX_DEFAULT],
-      ["max undefined", { min: -MAX_SAFE, max: undefined }, SPAN_ERROR + MAX_DEFAULT],
-    ])(
+    test.each(SPAN_CASES)(
       "should throw a RangeError if max - min is not a safe integer (%s)",
       (_label, props, message) => {
         expectError(() => randomInt(props), RangeError, message);
@@ -236,14 +200,7 @@ describe("randomInt", () => {
   });
 
   describe("validation order", () => {
-    test.each<readonly [string, unknown, ErrorClass, string]>([
-      ["props before the fields", Object.assign([], { min: "a" }), TypeError, PROPS_ERROR],
-      ["the type of min before max", { min: "a", max: NaN }, TypeError, MIN_ERROR],
-      ["the range of min before the type of max", { min: 2.5, max: "a" }, RangeError, MIN_ERROR],
-      ["an unsafe min before the relation", { min: 2 ** 60, max: 1 }, RangeError, MIN_ERROR],
-      ["the type of max before the relation", { min: 15, max: "a" }, TypeError, MAX_ERROR],
-      ["an unsafe max before the relation", { min: 15, max: -(2 ** 60) }, RangeError, MAX_ERROR],
-    ])("should report %s", (_label, props, type, message) => {
+    test.each(ORDER_OF_CHECKS)("should report %s", (_label, props, type, message) => {
       expectError(() => callRandomInt(props), type, message);
     });
   });
