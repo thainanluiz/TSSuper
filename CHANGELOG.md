@@ -41,7 +41,7 @@ This release contains breaking changes. They are marked **Breaking** below.
 - `math.randomInt`: the documented default range `{ min: 0, max: 10 }` now works. `randomInt()` and `randomInt({})` used to throw; `min` and `max` are now optional in `RandomIntProps`.
 - `delay.fixedDelay`: the pending `breakAt` timer is cleared when the delay ends, so it no longer keeps a Node.js process running.
 - `delay.fixedRepeater`: if the callback throws, the repetitions stop and the promise rejects with that error. Previously the error escaped as an uncaught exception, which crashes Node.js by default; where the process survived, the interval kept running without counting the failed call, so a callback that always threw never let the promise settle. If the callback calls `cancel()` and then throws, `cancel()` wins: the promise resolves and the error is ignored (it used to escape as an uncaught exception).
-- `delay.fixedRepeater`: when `cancel()` is called from inside the callback, the promise resolves with the number of calls made, including the current one. It used to resolve with one less (`0` when cancelled during the first call).
+- `delay.fixedRepeater`: when `cancel()` is called from inside the callback, the promise resolves with the number of calls made, including the current one. It used to resolve with one less (`0` when cancelled during the first call). Thanks to [@OpenDeernet](https://github.com/OpenDeernet) ([#41](https://github.com/thainanluiz/TSSuper/pull/41)).
 
 ## [0.0.12] - 2024-07-10
 

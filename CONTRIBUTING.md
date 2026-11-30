@@ -80,7 +80,7 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error message.
 5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper`. Run it and make sure its `Example output` comment matches what it prints.
 6. Document the function in `FUNCTIONS.md`.
-7. Add an entry under `[Unreleased]` in `CHANGELOG.md`. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so.
+7. Add an entry under `[Unreleased]` in `CHANGELOG.md`. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Entries for changes from outside contributors end by crediting the author and the pull request: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
 8. Run `npm run typecheck`, `npm test` and `npm run check:package`.
 
 ## License
