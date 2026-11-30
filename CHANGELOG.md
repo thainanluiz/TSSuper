@@ -119,13 +119,13 @@ The changes in this version were not recorded.
 
 ## [0.0.7] - 2024-06-15
 
-The changes in this version were not recorded.
+### Added
+
+- `math.formatNumber`: formats a number to a specified number of decimal places. It throws `number must be a number` when `number` is not a number, and `decimalPlaces must be an integer` when `decimalPlaces` is not an integer. Earlier editions of this changelog listed it under 0.0.6, but it first shipped in 0.0.7.
 
 ## [0.0.6] - 2024-06-15
 
-### Added
-
-- `math.formatNumber`: formats a number to a specified number of decimal places.
+The code of this version is the same as in 0.0.5. The changelog published with it listed `math.formatNumber` as added, but the package doesn't contain it: `formatNumber` first shipped in 0.0.7.
 
 ## [0.0.5] - 2024-06-15
 
@@ -133,7 +133,12 @@ The changes in this version were not recorded.
 
 ## [0.0.4] - 2024-06-15
 
-The changes in this version were not recorded.
+The changes in this version were not recorded at the time. This entry was reconstructed from the published packages.
+
+### Changed
+
+- `randomInt` moved into the `math` namespace: import `math` from the package root and call `math.randomInt`. 0.0.2 and 0.0.3 exported `randomInt` by name from the package root.
+- `math.randomInt` checks its input and throws `min and max must be numbers`, `min and max must be integers` or `min must be less than or equal to max`. 0.0.2 and 0.0.3 didn't check it.
 
 ## [0.0.3] - 2024-06-15
 
@@ -147,9 +152,11 @@ The changes in this version were not recorded.
 
 ## [0.0.1] - 2024-06-15
 
+This version is no longer available on npm: the registry records its publish date, but not the version itself, so 0.0.2 is the oldest version that can be installed. The link above points to the last commit before it was published.
+
 ### Added
 
-- `math.randomInt`: generates a random integer within a specified range.
+- `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
 [Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/thainanluiz/TSSuper/compare/c4dd5bc8b63ec3ee19c77fb1012c36d0de2d3142...v0.1.0
@@ -164,4 +171,4 @@ The changes in this version were not recorded.
 [0.0.4]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.4
 [0.0.3]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.3
 [0.0.2]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.2
-[0.0.1]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.1
+[0.0.1]: https://github.com/thainanluiz/TSSuper/tree/34ca41c33cbe5bbb6e32daefeb41617f82384fd7

@@ -139,7 +139,7 @@ function formatNumber(props: FormatNumberProps): number
 
 Rounds a number to a given number of decimal places. Halves are rounded away from zero.
 
-Added in 0.0.6. Changed in 0.1.0: rounding based on the decimal value, `decimalPlaces` limit of 100, no `-0`, error classes.
+Added in 0.0.7. Changed in 0.1.0: rounding based on the decimal value, `decimalPlaces` limit of 100, no `-0`, error classes.
 
 #### Parameters
 
