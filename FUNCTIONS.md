@@ -9,6 +9,7 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
 - [`math`](#math)
   - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat), [`math.secureRandomInt`](#mathsecurerandomint)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
+  - [Statistics](#statistics): [`math.sum`](#mathsum)
   - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.SecureRandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
   - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
 - [`delay`](#delay)
@@ -108,6 +109,14 @@ Reference: [`round`](docs/api/math.md#round). Full example: [`examples/math/roun
 Limits a number to a range: returns `min` if the number is below it, `max` if it is above it, and the number itself otherwise. Both bounds are optional, so it can limit one side only, as in `math.clamp(value, { min: 0 })`.
 
 Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clamp.ts`](examples/math/clamp.ts).
+
+### Statistics
+
+#### `math.sum`
+
+Returns the sum of an array of numbers: the exact sum, rounded once, so `math.sum([0.1, 0.2, 0.3])` returns `0.6`, where adding the numbers one by one gives `0.6000000000000001`. An empty array sums to `0`. It takes only arrays, so spread a `Set` or a typed array into one first, as in `math.sum([...set])`.
+
+Reference: [`sum`](docs/api/math.md#sum). Full example: [`examples/math/sum.ts`](examples/math/sum.ts).
 
 <a id="math-types"></a>
 

@@ -14,6 +14,7 @@ describe("package entry point", () => {
       "randomInt",
       "round",
       "secureRandomInt",
+      "sum",
     ]);
     expect(Object.keys(tssuper.delay).sort()).toEqual([
       "fixedDelay",
@@ -25,6 +26,7 @@ describe("package entry point", () => {
     expect(typeof tssuper.math.randomInt).toBe("function");
     expect(typeof tssuper.math.round).toBe("function");
     expect(typeof tssuper.math.secureRandomInt).toBe("function");
+    expect(typeof tssuper.math.sum).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");
     expect(typeof tssuper.delay.fixedRepeater).toBe("function");

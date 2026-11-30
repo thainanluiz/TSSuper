@@ -116,6 +116,7 @@ From `@thainanluiz/tssuper/math`, or as `math` from the root.
 | [`secureRandomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathsecurerandomint) | Like `randomInt`, but drawn from `crypto.getRandomValues()`, for integers that must be hard to predict, such as a raffle winner or a verification code. For tokens and keys, use `crypto.randomUUID()`: one integer has too few random bits. |
 | [`round(value, { decimalPlaces? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathround) | Rounds `value` to `decimalPlaces` decimal places (0 by default), halves away from zero: `1.005` becomes `1.01` with 2 places, and `-2.5` becomes `-3`, where `Math.round` gives `-2`. |
 | [`clamp(value, { min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathclamp) | Limits `value` to the range from `min` to `max`, both inclusive. Omit a bound to limit one side only. |
+| [`sum(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathsum) | Returns the sum of an array of numbers, exact and rounded once: `[0.1, 0.2, 0.3]` sums to `0.6`, where adding the numbers one by one gives `0.6000000000000001`. |
 | [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | **Deprecated.** Use `round`, which rounds the same way and takes the number directly. |
 
 ### `delay`

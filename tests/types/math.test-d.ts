@@ -194,3 +194,37 @@ export function secureRandomIntMistakes() {
   // @ts-expect-error there is no secure option: the function is the choice
   math.randomInt({ min: 1, max: 6, secure: true });
 }
+
+declare const numbers: number[];
+declare const readonlyNumbers: readonly number[];
+
+// sum takes the array itself, and promises not to change it
+export type SumSignature = Expect<Equal<typeof math.sum, (values: readonly number[]) => number>>;
+
+// Never called: it only makes the compiler check each call
+export function sumCalls() {
+  return [
+    math.sum([]),
+    math.sum([1, 2, 3]),
+    math.sum(numbers),
+    math.sum(readonlyNumbers),
+    math.sum([0.1, 0.2, 0.3] as const),
+  ] as const;
+}
+
+export type SumGivesNumber = Expect<Equal<ReturnType<typeof sumCalls>[number], number>>;
+
+export function sumMistakes() {
+  // @ts-expect-error only arrays: spread a typed array first
+  math.sum(new Float64Array(2));
+  // @ts-expect-error only arrays: spread a Set first
+  math.sum(new Set([1, 2]));
+  // @ts-expect-error every element must be a number
+  math.sum([1, "2"] as (number | string)[]);
+  // @ts-expect-error the values are required
+  math.sum();
+  // @ts-expect-error the values go in one array
+  math.sum(1, 2);
+  // @ts-expect-error sum takes the array, not props
+  math.sum({ values: [1, 2] });
+}

@@ -9,6 +9,7 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | [`math/secureRandomInt.ts`](math/secureRandomInt.ts) | `math.secureRandomInt`: a verification code and a raffle winner |
 | [`math/round.ts`](math/round.ts) | `math.round`, compared with `Math.round` and `toFixed` |
 | [`math/clamp.ts`](math/clamp.ts) | `math.clamp`, including a bound that is omitted |
+| [`math/sum.ts`](math/sum.ts) | `math.sum`, compared with adding the numbers one by one |
 | [`math/formatNumber.ts`](math/formatNumber.ts) | `math.formatNumber`, which is deprecated, next to the same call with `math.round` |
 | [`delay/fixedDelay.ts`](delay/fixedDelay.ts) | `delay.fixedDelay` |
 | [`delay/fixedRepeater.ts`](delay/fixedRepeater.ts) | `delay.fixedRepeater` |

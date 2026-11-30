@@ -36,7 +36,7 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // Each module is published twice: as a namespace of the root and as a
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
-  math: ["clamp", "formatNumber", "randomFloat", "randomInt", "round", "secureRandomInt"],
+  math: ["clamp", "formatNumber", "randomFloat", "randomInt", "round", "secureRandomInt", "sum"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
@@ -64,6 +64,8 @@ const SHARED_MARKERS = {
   // Each function keeps only its own source of randomness
   "Math.random": ["randomFloat", "randomInt"],
   getRandomValues: ["secureRandomInt"],
+  [declaration("exactSum")]: ["sum"],
+  [declaration("checkValues")]: ["sum"],
   [declaration("roundDecimal")]: ["formatNumber", "round"],
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: DELAY,
@@ -212,6 +214,10 @@ async function check(tssuper) {
   assert.equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01);
   assert.equal(math.round(1.005, { decimalPlaces: 2 }), 1.01);
   assert.equal(math.round(-2.5), -3);
+  // The exact sum, rounded once
+  assert.equal(math.sum([0.1, 0.2, 0.3]), 0.6);
+  assert.equal(math.sum([1e308, 1e308, -1e308]), 1e308);
+  assert.equal(math.sum([]), 0);
 
   const elapsed = await delay.fixedDelay({ ms: 5, returnElapsed: true }).promise;
   assert.equal(typeof elapsed, "number");
@@ -257,6 +263,10 @@ async function check(tssuper) {
   assert.throws(() => math.randomFloat({ min: 2 }), {
     name: "RangeError",
     message: "min must be less than or equal to max (max defaults to 1)",
+  });
+  assert.throws(() => math.sum([1, , 3]), {
+    name: "TypeError",
+    message: "values[1] must be a finite number",
   });
   assert.throws(() => math.round(1.5, { decimalPlaces: 101 }), {
     name: "RangeError",
@@ -379,6 +389,7 @@ import {
   randomInt,
   round,
   secureRandomInt,
+  sum,
   type ClampOptions,
   type RandomFloatProps,
   type RandomIntProps,
@@ -424,6 +435,9 @@ math.round(1.005, 2);
 math.randomFloat(1, 2);
 // @ts-expect-error the bounds of secureRandomInt go in the props
 math.secureRandomInt(1, 6);
+export const total: number = math.sum([0.1, 0.2, 0.3]);
+// @ts-expect-error sum takes an array, not a typed array
+math.sum(new Float64Array(2));
 // @ts-expect-error ms is required
 delay.fixedDelay({});
 
@@ -448,6 +462,10 @@ export const subpathCode: number = secureRandomInt(secureRange);
 export const subpathSecureRange: SecureRandomIntProps = secureRange;
 export const sameSecureRandomInt: typeof math.secureRandomInt = secureRandomInt;
 export const forwardedSecureRange: SecureRandomIntProps = { min: maybeBound, max: maybeBound };
+declare const readonlyValues: readonly number[];
+export const subpathTotal: number = sum(readonlyValues);
+export const tupleTotal: number = sum([1, 2, 3] as const);
+export const sameSum: typeof math.sum = sum;
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;
