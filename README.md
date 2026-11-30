@@ -1,44 +1,130 @@
-# TSSUPER
+# TSSuper
 
-## Simple add-on for TypeScript
+![TSSuper logo](https://raw.githubusercontent.com/thainanluiz/TSSuper/main/assets/logo/tssuper259x259.png "TSSuper logo")
 
-![TSSuper logo](https://raw.githubusercontent.com/thainanluiz/TSSuper/main/assets/logo/tssuper259x259.png "Logo TSSuper")
+[![npm](https://img.shields.io/npm/v/@thainanluiz/tssuper)](https://www.npmjs.com/package/@thainanluiz/tssuper)
+[![CI](https://github.com/thainanluiz/TSSuper/actions/workflows/test.yml/badge.svg)](https://github.com/thainanluiz/TSSuper/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/github/license/thainanluiz/TSSuper)](https://github.com/thainanluiz/TSSuper/blob/main/LICENSE)
+[![Types included](https://img.shields.io/npm/types/@thainanluiz/tssuper)](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
+[![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/thainanluiz/TSSuper/blob/main/package.json)
 
-<br>
-How to install
+Small, typed utilities for TypeScript and JavaScript: random integers, rounding, delays and repeated tasks.
 
-```shell
-npm i @thainanluiz/tssuper
+- **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
+- **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
+- **Strict about input.** Every function validates its argument and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
+- **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, with no Node.js or browser APIs. See [Runtime support](#runtime-support) for what is verified.
+- **Cancellable timers.** The delay functions return a promise and a `cancel` function, and the repeater waits for async callbacks.
+
+> Upgrading from 0.0.12? Version 0.1.0 has breaking changes. See the [migration guide](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md).
+
+## Install
+
+```sh
+npm install @thainanluiz/tssuper
 ```
 
-Package available [here] | latest version on npm [0.0.12]
+```sh
+pnpm add @thainanluiz/tssuper
+```
 
-<br>
+```sh
+yarn add @thainanluiz/tssuper
+```
 
-How to use
+```sh
+bun add @thainanluiz/tssuper
+```
+
+```sh
+deno add npm:@thainanluiz/tssuper
+```
+
+## Quick start
 
 ```ts
-// ES modules / TypeScript
 import { math, delay } from "@thainanluiz/tssuper";
 
-// CommonJS
+// A random integer from 1 to 6, both inclusive
+console.log(math.randomInt({ min: 1, max: 6 })); // for example 4
+
+// Round to 2 decimal places, halves away from zero
+console.log(math.formatNumber({ number: 1.005, decimalPlaces: 2 })); // 1.01
+
+// Wait half a second
+await delay.fixedDelay({ ms: 500 }).promise;
+
+// Call a function 3 times, once every second. An async callback is awaited
+// before the next call, so calls never overlap.
+const count = await delay.fixedRepeater({
+  callback: async () => console.log("tick"),
+  ms: 1000,
+  times: 3,
+}).promise;
+console.log(count); // 3
+
+// Invalid input throws right away, with the cause in the class and the message
+try {
+  delay.fixedDelay({ ms: -1 });
+} catch (error) {
+  console.log(error instanceof RangeError); // true
+  console.log((error as Error).message); // ms must be a positive number (at most 2147483647)
+}
+```
+
+With CommonJS:
+
+```js
 const { math, delay } = require("@thainanluiz/tssuper");
 ```
 
-<br>
+More runnable examples are in the [`examples`](https://github.com/thainanluiz/TSSuper/tree/main/examples) folder.
 
-See [functions] to get available functions <br>
-See [examples] folder <br>
-The entire [changelog here] <br>
+## API
+
+Each function takes a single object argument. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents every parameter, limit, error message and edge case.
+
+### `math`
+
+| Function | What it does |
+| --- | --- |
+| [`randomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomint) | Returns a random integer from `min` to `max`, both inclusive (0 to 10 by default). It uses `Math.random()`, so it is not for passwords, tokens or keys. |
+| [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | Rounds a number to a number of decimal places, halves away from zero, so `1.005` becomes `1.01`. |
+
+### `delay`
+
+| Function | What it does |
+| --- | --- |
+| [`fixedDelay({ ms, breakAt?, returnElapsed? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixeddelay) | Waits `ms` milliseconds, or less with `breakAt` or `cancel()`. Returns `{ promise, cancel }`; the promise can resolve with the elapsed time. |
+| [`fixedRepeater({ callback, ms, times })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#delayfixedrepeater) | Calls `callback` `times` times, one call every `ms` milliseconds, waiting for async callbacks so calls never overlap. Returns `{ promise, cancel }`; the promise resolves with the number of calls made. |
+
+The props types are exported too: `math.RandomIntProps`, `math.FormatNumberProps`, `delay.FixedDelayProps` and `delay.FixedRepeaterProps`.
+
+## Runtime support
+
+| Runtime | Status |
+| --- | --- |
+| Node.js 22, 24 and 26 | **Verified.** CI runs the type check, the tests and the package checks on each version. |
+| Bun, Deno and browsers | **Designed for, not yet verified.** CI does not run on them yet; [verifying them is planned](https://github.com/thainanluiz/TSSuper/issues/36). |
+
+"Designed for" means:
+
+- The source uses only the ECMAScript 2020 standard library and the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers. The type check fails if the source uses an API outside that set, such as `process`, `Buffer` or `window`.
+- The package ships an ES module build and a CommonJS build, both compiled for ES2020, with type declarations for each, and is marked as free of side effects for tree shaking.
+
+Older Node.js versions may work, but they are not tested.
+
+## Documentation
+
+- [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
+- [Examples](https://github.com/thainanluiz/TSSuper/tree/main/examples)
+- [Changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md)
+- [Migration guide from 0.0.12 to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md)
+- [Versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md): while the version is below 1.0.0, a breaking change bumps the minor version.
+- [Contributing](https://github.com/thainanluiz/TSSuper/blob/main/CONTRIBUTING.md)
 
 ## License
 
 Released under the [MIT License](https://github.com/thainanluiz/TSSuper/blob/main/LICENSE). Copyright (c) 2024 Thainan Luiz.
 
 Versions 0.0.12 and earlier were published under GPL-3.0-only.
-
-[here]: https://www.npmjs.com/package/@thainanluiz/tssuper
-[0.0.12]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.12
-[functions]: https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md
-[examples]: https://github.com/thainanluiz/TSSuper/blob/main/examples/
-[changelog here]: https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md
