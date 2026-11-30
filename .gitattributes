@@ -1,0 +1,6 @@
+# Check out every text file with LF line endings on every platform, whatever
+# core.autocrlf says, so tools that copy source text into generated files
+# (such as the API reference in docs/api) give the same output on Windows as
+# on Linux. Git detects binary files, such as the PNG logos, and leaves them
+# as they are.
+* text=auto eol=lf
