@@ -87,6 +87,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/package"
           npm pack --pack-destination "$RUNNER_TEMP/package"
 
+      # Runs the publish command on the same tarball, with the same path as in
+      # the publish job (./package/*.tgz), but as a dry run and without a token:
+      # a bad path or a package npm rejects fails here, before the publish job.
+      # The ./ matters: without it, npm reads package/<file>.tgz as a GitHub
+      # repository shorthand (user/repo) and tries to clone it.
+      - name: Dry-run the publish
+        working-directory: ${{ runner.temp }}
+        run: npm publish ./package/*.tgz --dry-run --ignore-scripts --access public
+
       - name: Keep the tarball for the publish job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -136,5 +145,7 @@ jobs:
           name: package
           path: package
 
+      # Keep the ./ prefix: without it, npm reads the path as a GitHub
+      # repository shorthand (user/repo) instead of a local tarball
       - name: Publish
-        run: npm publish package/*.tgz --access public --provenance --ignore-scripts
+        run: npm publish ./package/*.tgz --access public --provenance --ignore-scripts
