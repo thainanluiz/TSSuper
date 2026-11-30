@@ -1,0 +1,299 @@
+# async
+
+Asynchronous work that can fail or needs a limit: [retry](#retry).
+
+Import the functions and types by name from `@thainanluiz/tssuper/async`,
+added in 0.2.2, or use the `async` namespace of the package root. `async` is
+a valid name for an import or a variable, but `async.retry(...)` is easy to
+misread next to the `async` keyword, so these examples import by name.
+
+## Stopping early
+
+Every function accepts an optional `signal`, with the same rules as in
+`delay`: see
+[Stopping early with a signal](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal).
+None of them returns a `cancel` function: stop them with the signal.
+
+Each function also passes a signal of its own to the function you give it,
+typed [TaskSignal](#tasksignal). Pass it on to the work you start, as in
+`fetch(url, { signal })`, so that the work stops too, not only the wait for
+it. What aborts it:
+
+- `retry`: your `signal`, with the same reason.
+
+## Functions
+
+### retry()
+
+> **retry**\<`R`\>(`fn`, `options?`): `Promise`\<`Awaited`\<`R`\>\>
+
+Call `fn` until it succeeds, up to `attempts` calls in all, waiting `delay`
+milliseconds after each failure.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-r"></a> `R` |
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `fn` | (`attempt`, `signal`) => `R` | The work to try, called with the number of the call and a signal. It can return a value or a promise. |
+| `options?` | [`RetryOptions`](#retryoptions) | The options, `{ attempts, delay, shouldRetry, signal }`. Optional. |
+
+#### Returns
+
+`Promise`\<`Awaited`\<`R`\>\>
+
+A promise that resolves with the result of the first call that
+succeeds, or rejects with the error of the last call, or with the signal's
+reason.
+
+#### Remarks
+
+**Calls.** The first call happens right away, during the call to `retry`.
+`fn` gets the number of the call, from 1, and a signal (see below). A throw
+or a rejected promise counts as a failed call; any other result, including
+`undefined` or a value that is not a thenable, is a success. A thenable is
+followed once, even if it calls back more than once, and a `then` that
+throws counts as a failure.
+
+**After a failure.** If calls are left and `shouldRetry` doesn't return
+`false`, `retry` waits `delay` milliseconds and calls `fn` again. When the
+calls run out, or `shouldRetry` returns `false`, the promise rejects with the
+error of the last call, as it came, not wrapped. `shouldRetry` is not called
+after the last call. If `shouldRetry` or the `delay` function throws, the
+promise rejects with that error.
+
+**Waits.** `delay` is a number of milliseconds, or a function that gets the
+call that failed and its error ([RetryContext](#retrycontext)) and returns one. `0`
+retries on the next turn of the event loop. `retry` adds no backoff or jitter
+of its own: the `delay` function is where they go, as in the second example.
+A value the `delay` function returns is checked when it returns: anything
+other than a number from 0 to 2147483647 rejects the promise with a
+`TypeError` or a `RangeError` (`delay must return a number from 0 to
+2147483647`), without another call.
+
+**The signal.** `fn` gets a signal of its own, typed [TaskSignal](#tasksignal): the
+same object on every call, always given, even without the `signal` option.
+Pass it on to the work, as in `fetch(url, { signal })`. It aborts only when
+the `signal` option aborts, with the same reason, before the promise
+rejects; it is not aborted when `retry` ends any other way.
+
+**Stopping early.** If `signal` aborts during a call or a wait, the wait is
+cleared and the promise rejects right away with the signal's reason, or with
+an Error named "AbortError" and the message "This operation was aborted" if
+the signal has no reason; the result of the call in progress is then
+ignored. If the signal is already aborted, `fn` is never called and the
+promise is rejected from the start. `retry` returns only the promise, with
+no `cancel` function: stop it with the signal.
+
+Invalid input throws on the call, never through the promise: a `TypeError`
+for a value of the wrong type and a `RangeError` for a value of the right
+type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `fn must be a function`: `fn` is not a function, for example a promise, or missing.
+- `options must be an object if defined`: `options` is defined but is `null`, a primitive, an array or a function.
+- `attempts must be a positive integer (at most 9007199254740991)`: `attempts` is defined but is not a number, for example `"3"` or `null`.
+- `delay must be a number from 0 to 2147483647 or a function`: `delay` is defined but is neither a number nor a function, for example `"100"` or `null`.
+- `shouldRetry must be a function if defined`: `shouldRetry` is defined but is not a function.
+- `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
+
+#### Throws
+
+`RangeError`
+- `attempts must be a positive integer (at most 9007199254740991)`: `attempts` is `0`, negative, a fraction, `NaN`, `Infinity` or above 9007199254740991.
+- `delay must be a number from 0 to 2147483647 or a function`: `delay` is negative, `NaN`, `Infinity` or above 2147483647.
+
+#### Examples
+
+```ts
+import { retry } from "@thainanluiz/tssuper/async";
+
+// Up to 3 calls, half a second apart; fetch stops if the signal aborts
+const response = await retry((attempt, signal) => fetch("https://example.com", { signal }), {
+  attempts: 3,
+  delay: 500,
+});
+console.log(response.ok); // true
+```
+
+Exponential backoff with full jitter: a random wait of up to 100, 200, 400…
+milliseconds, never more than 5 seconds.
+
+```ts
+import { retry } from "@thainanluiz/tssuper/async";
+
+const response = await retry((attempt, signal) => fetch("https://example.com", { signal }), {
+  attempts: 5,
+  delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** attempt, 5000),
+});
+console.log(response.status); // 200
+```
+
+#### See
+
+ - [examples/async/retry.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/async/retry.ts)
+ - [Choosing between delay and async](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async)
+
+#### Since
+
+0.2.2
+
+## Type Aliases
+
+### RetryContext
+
+> **RetryContext** = `object`
+
+What the `delay` function of [RetryOptions](#retryoptions) gets: the call that just
+failed and its error.
+
+#### Since
+
+0.2.2
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-attempt"></a> `attempt` | `number` | The number of the call that just failed, from 1. **Since** 0.2.2 |
+| <a id="property-error"></a> `error` | `unknown` | The error it failed with, as it was thrown or rejected. **Since** 0.2.2 |
+
+***
+
+### RetryOptions
+
+> **RetryOptions** = `object`
+
+The options of [retry](#retry).
+
+#### Since
+
+0.2.2
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-attempts"></a> `attempts?` | `number` | The number of calls in all, a positive integer up to 9007199254740991: `attempts: 1` calls `fn` once, without retrying. Defaults to `3` when omitted or `undefined`. **Since** 0.2.2 |
+| <a id="property-delay"></a> `delay?` | `number` \| ((`context`) => `number`) | The wait before each new call, in milliseconds: a number from 0 to 2147483647 (fractions are allowed), or a function that gets the [RetryContext](#retrycontext) of the call that failed and returns one. `0` retries on the next turn of the event loop. Defaults to `0` when omitted or `undefined`. **Since** 0.2.2 |
+| <a id="property-shouldretry"></a> `shouldRetry?` | (`error`, `attempt`) => `boolean` | Called with the error and the number of the call that failed, when calls are left, to decide whether to retry: `false` rejects the promise with that error at once, and any other value retries. Defaults to retrying on every error. **Since** 0.2.2 |
+| <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the wait or the call in progress is abandoned, the signal given to `fn` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+
+***
+
+### TaskSignal
+
+> **TaskSignal** = *typeof* `globalThis` *extends* `object` ? `S` : [`AbortSignalLike`](#abortsignallike)
+
+The type of the signal that the functions of `async` give to the work they
+start, such as the `fn` of [retry](#retry): the global `AbortSignal` when your
+typings declare one (the DOM or the Node.js typings), so it can be passed to
+`fetch` as it is, and [AbortSignalLike](#abortsignallike) otherwise.
+
+#### Remarks
+
+At run time it is always a real `AbortSignal`, from an `AbortController` that
+the function creates for each call. Pass it on to the work you start, so that
+the work stops too, not only the wait for it.
+
+#### Example
+
+```ts
+import { retry, type TaskSignal } from "@thainanluiz/tssuper/async";
+
+// With the DOM or the Node.js typings, TaskSignal is AbortSignal
+function load(attempt: number, signal: TaskSignal) {
+  return fetch(`https://example.com/page/${attempt}`, { signal });
+}
+
+const response = await retry(load);
+console.log(response.ok); // true
+```
+
+#### Since
+
+0.2.2
+
+## Interfaces
+
+### AbortSignalLike
+
+The part of the standard `AbortSignal` that TSSuper uses. The `AbortSignal`
+of browsers, Node.js, Deno and Bun fits it, however it was made
+(`controller.signal`, `AbortSignal.timeout()`, `AbortSignal.any()`), so you
+can pass it as it is. A polyfill or a test double with these members fits it
+too, and `reason` is optional for signals that don't have one.
+
+#### Remarks
+
+TSSuper declares this type instead of using the global `AbortSignal`, so its
+type declarations compile without the DOM or the Node.js typings. Use it to
+name a signal in your own code, for example to pass on an optional one. It
+is the same type as `delay.AbortSignalLike`.
+
+#### Example
+
+```ts
+import { retry, type AbortSignalLike } from "@thainanluiz/tssuper/async";
+
+async function loadText(url: string, signal?: AbortSignalLike): Promise<string> {
+  // `signal` is typed `AbortSignalLike | undefined`, so this compiles
+  // even with exactOptionalPropertyTypes
+  const response = await retry((attempt, taskSignal) => fetch(url, { signal: taskSignal }), { signal });
+  return response.text();
+}
+```
+
+#### Since
+
+0.2.2
+
+#### Methods
+
+##### addEventListener()
+
+> **addEventListener**(`type`, `listener`): `void`
+
+Called with `"abort"` when the work starts, to be notified of an abort.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `type` | `"abort"` |
+| `listener` | () => `void` |
+
+###### Returns
+
+`void`
+
+##### removeEventListener()
+
+> **removeEventListener**(`type`, `listener`): `void`
+
+Called with `"abort"` and the same listener when the work ends, however it ends.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `type` | `"abort"` |
+| `listener` | () => `void` |
+
+###### Returns
+
+`void`
+
+#### Properties
+
+| Property | Modifier | Type | Description |
+| ------ | ------ | ------ | ------ |
+| <a id="property-aborted"></a> `aborted` | `readonly` | `boolean` | `true` once the signal has been aborted. |
+| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with, which becomes the rejection reason of the promise. Old runtimes and some polyfills leave it `undefined`. |

@@ -66,6 +66,7 @@ const PATHS = {
   "@thainanluiz/tssuper": ["./src/index.ts"],
   "@thainanluiz/tssuper/math": ["./src/math/index.ts"],
   "@thainanluiz/tssuper/delay": ["./src/delay/index.ts"],
+  "@thainanluiz/tssuper/async": ["./src/async/index.ts"],
 };
 
 // The blocks must compile where users run the library, in the strictest

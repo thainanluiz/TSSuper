@@ -9,7 +9,10 @@
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "paths": {
-      "@thainanluiz/tssuper": ["./src/index.ts"]
+      "@thainanluiz/tssuper": ["./src/index.ts"],
+      "@thainanluiz/tssuper/math": ["./src/math/index.ts"],
+      "@thainanluiz/tssuper/delay": ["./src/delay/index.ts"],
+      "@thainanluiz/tssuper/async": ["./src/async/index.ts"]
     }
   },
   "include": ["src", "tests", "examples"],

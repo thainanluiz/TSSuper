@@ -1,11 +1,12 @@
 # API reference
 
-TSSuper has two modules, `math` and `delay`. This page explains how to import them and the conventions every function follows, and lists the functions and types of each module. The reference of each module, with every parameter, limit, default, error message and edge case, is generated from the documentation comments in the source code: [`math`](docs/api/math.md) and [`delay`](docs/api/delay.md). Editors show the same documentation when you hover over a function or a type. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
+TSSuper has three modules, `math`, `delay` and `async`. This page explains how to import them and the conventions every function follows, and lists the functions and types of each module. The reference of each module, with every parameter, limit, default, error message and edge case, is generated from the documentation comments in the source code: [`math`](docs/api/math.md), [`delay`](docs/api/delay.md) and [`async`](docs/api/async.md). Editors show the same documentation when you hover over a function or a type. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
 
 ## Contents
 
 - [Importing](#importing)
 - [Conventions](#conventions)
+  - [Stopping early with a signal](#stopping-early-with-a-signal)
 - [`math`](#math)
   - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat), [`math.secureRandomInt`](#mathsecurerandomint)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
@@ -18,6 +19,10 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
   - [`delay.fixedRepeater`](#delayfixedrepeater)
   - [`delay.sleep`](#delaysleep)
   - [Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`](#delay-types)
+- [`async`](#async)
+  - [Choosing between `delay` and `async`](#choosing-between-delay-and-async)
+  - [Retrying](#retrying): [`async.retry`](#asyncretry)
+  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
 
 ## Importing
 
@@ -29,21 +34,25 @@ From its subpath, which exports the module's functions and types by name (added 
 // ES modules and TypeScript
 import { randomInt, round, type RandomIntProps } from "@thainanluiz/tssuper/math";
 import { fixedDelay, fixedRepeater, sleep, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
+import { retry, type RetryOptions } from "@thainanluiz/tssuper/async";
 
 // CommonJS
 const { randomInt, round } = require("@thainanluiz/tssuper/math");
 const { fixedDelay, fixedRepeater, sleep } = require("@thainanluiz/tssuper/delay");
+const { retry } = require("@thainanluiz/tssuper/async");
 ```
 
 From the package root, which exports each module as a namespace:
 
 ```ts
 // ES modules and TypeScript
-import { math, delay } from "@thainanluiz/tssuper";
+import { math, delay, async } from "@thainanluiz/tssuper";
 
 // CommonJS
-const { math, delay } = require("@thainanluiz/tssuper");
+const { math, delay, async } = require("@thainanluiz/tssuper");
 ```
+
+`async` is a valid name for an import or a variable, but `async.retry(...)` next to the `async` keyword is easy to misread. Code examples in these docs import the functions of `async` by name from its subpath.
 
 Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
 
@@ -53,18 +62,35 @@ Notes:
 
 - TypeScript finds the types of the subpaths with every `moduleResolution` setting, including the legacy `node` (`node10`).
 - The subpaths need a tool that reads the `exports` field of `package.json`, as Node.js, Deno, Bun and current bundlers do. With a tool that ignores it, such as webpack 4, import from the root.
-- With ES modules, `math` and `delay` are module namespace objects, like the result of `import * as math from "..."`: they have no prototype and can't be extended. Use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`. With CommonJS, they are plain objects.
+- With ES modules, `math`, `delay` and `async` are module namespace objects, like the result of `import * as math from "..."`: they have no prototype and can't be extended. Use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`. With CommonJS, they are plain objects.
 
 ## Conventions
 
 These rules apply to every function:
 
 - **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
-- **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` throw on the call; their promise never rejects because of invalid input.
+- **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` and `async` throw on the call; their promise never rejects because of invalid input. The one exception is a value returned by a function you pass, which can only be checked once it is returned, such as the wait returned by the `delay` function of `async.retry`: an invalid one rejects the promise with a `TypeError` or a `RangeError`.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements is used with both classes: `delay.fixedDelay({ ms: "1000" })` throws a `TypeError` and `delay.fixedDelay({ ms: -1 })` throws a `RangeError`, with the same message. Both classes extend `Error`.
-- **Errors from the runtime.** An error that isn't about the input, such as a runtime without `crypto.getRandomValues()` for `math.secureRandomInt`, is a plain `Error`. It is thrown only after the input is validated, so invalid input always throws a `TypeError` or a `RangeError`.
-- **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)). The reference lists them for each function, grouped by class, with the condition that throws each one.
+- **Errors that aren't about the input.** They come only after the input is validated, so invalid input always gives a `TypeError` or a `RangeError`. A function that returns a promise rejects it with them; the others throw them. They come from three places:
+  - **The runtime.** A runtime without an API the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`, gives a plain `Error`.
+  - **The signal.** Aborting it rejects the promise with its reason (see [Stopping early with a signal](#stopping-early-with-a-signal)).
+  - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call.
+- **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)), and so are the `name` and the message of an error that isn't about the input, and which error is passed on. The reference lists them for each function, grouped by class, with the condition that throws each one.
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
+
+### Stopping early with a signal
+
+Every function of `delay` and `async` accepts an optional `signal`, such as the `signal` of an `AbortController`, to stop it early. The rules are the same in both modules:
+
+- **The promise rejects with the reason.** When the signal aborts, the pending timers are cleared and the promise rejects with `signal.reason`, whatever it is: the value passed to `controller.abort(reason)`, a `DOMException` named `AbortError` after `controller.abort()` without an argument, or a `DOMException` named `TimeoutError` for `AbortSignal.timeout(ms)`. If `signal.reason` is `undefined`, as in some old runtimes and polyfills, the promise rejects with an `Error` named `AbortError` and the message `This operation was aborted`.
+- **An already aborted signal.** The function doesn't throw: it returns a promise that is already rejected with the reason, without starting any timer or calling any function you passed.
+- **The work gets its own signal.** The functions of `async` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, so passing it on stops the work in progress, not only the wait for it.
+- **Once settled, nothing changes.** Aborting after the promise has settled does nothing.
+- **No leftover listener.** The function adds one `abort` listener to the signal and removes it when the work ends, however it ends, so one long-lived signal can be passed to any number of calls.
+- **Any abort signal.** The signal is checked by its shape, not its class: any object with a boolean `aborted` and `addEventListener` and `removeEventListener` methods is accepted, such as the `AbortSignal` of browsers, Node.js, Deno and Bun or a polyfill. Its type is `AbortSignalLike`, which `delay` and `async` both export, with the same shape.
+- **Handle the rejection.** In Node.js, a rejected promise that nothing handles crashes the process by default. If you start work without awaiting it and its signal may abort, add a `.catch`.
+
+`delay.fixedDelay` and `delay.fixedRepeater` can also be stopped with `cancel()`, which resolves the promise instead of rejecting it: see [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal).
 
 ## `math`
 
@@ -154,7 +180,7 @@ Import it from the root as `delay`, or import its functions and types by name fr
 
 ### Stopping early: `cancel()` and `signal`
 
-Every function in `delay` accepts an optional `signal`, such as the `signal` of an `AbortController`, and `fixedDelay` and `fixedRepeater` also return a `cancel` function. `cancel()` resolves the promise, as if the work had ended, while aborting the signal rejects it with the signal's reason, as `fetch` does. The [reference](docs/api/delay.md#stopping-early-cancel-and-signal) compares the two and explains how the signal is handled.
+Every function in `delay` accepts an optional `signal`, such as the `signal` of an `AbortController`, and `fixedDelay` and `fixedRepeater` also return a `cancel` function. `cancel()` resolves the promise, as if the work had ended, while aborting the signal rejects it with the signal's reason, as `fetch` does. The [reference](docs/api/delay.md#stopping-early-cancel-and-signal) compares the two, and [Stopping early with a signal](#stopping-early-with-a-signal) has the rules for the signal.
 
 ### `delay.fixedDelay`
 
@@ -179,3 +205,26 @@ Reference: [`sleep`](docs/api/delay.md#sleep). Full example: [`examples/delay/sl
 ### Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`
 
 [`FixedDelayProps`](docs/api/delay.md#fixeddelayprops), [`FixedRepeaterProps`](docs/api/delay.md#fixedrepeaterprops) and [`SleepOptions`](docs/api/delay.md#sleepoptions) are the props and options of the three functions. [`AbortSignalLike`](docs/api/delay.md#abortsignallike) is the type of `signal`: the part of the standard `AbortSignal` that TSSuper uses, so code that uses it needs neither the DOM nor the Node.js typings. All four are exported as types of the `delay` namespace, and by name from `@thainanluiz/tssuper/delay`.
+
+## `async`
+
+Import its functions and types by name from `@thainanluiz/tssuper/async`, or use it from the root as `async` (see [Importing](#importing)). Reference: [`docs/api/async.md`](docs/api/async.md).
+
+### Choosing between `delay` and `async`
+
+- **Repeating versus retrying.** `delay.fixedRepeater` calls a function a fixed number of times at a fixed rhythm, whatever each call returns, as in polling or a countdown, and a call that fails stops it. `async.retry` calls a function again only after it fails, until a call succeeds or the attempts run out, as with a request that fails now and then.
+- **A loop with `delay.sleep`.** Trying something, waiting with `delay.sleep` and trying again is what `async.retry` does, with the limit on calls, the error of the last call and the signal handled for you.
+
+### Retrying
+
+#### `async.retry`
+
+Calls a function until it succeeds, up to `attempts` calls in total, 3 by default, waiting `delay` milliseconds after each failure, and returns a promise of its result. The function receives the number of the call, starting at 1, and a signal to pass on to the work it starts. If every call fails, or `shouldRetry` says another call won't help, the promise rejects with the error of the last call, as it came. For exponential backoff, `delay` can be a function: the reference shows how.
+
+Reference: [`retry`](docs/api/async.md#retry). Full example: [`examples/async/retry.ts`](examples/async/retry.ts).
+
+<a id="async-types"></a>
+
+### Types: `async.RetryOptions`, `async.RetryContext`, `async.TaskSignal`, `async.AbortSignalLike`
+
+[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that `retry` passes to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All four are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.

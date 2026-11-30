@@ -38,33 +38,13 @@
  * }
  * ```
  *
- * How the signal is handled:
- *
- * - **The reason is passed on.** When the signal aborts, the timers are
- *   cleared and the promise rejects with `signal.reason`, whatever it is: the
- *   value passed to `controller.abort(reason)`, a `DOMException` named
- *   `AbortError` after `controller.abort()` without an argument, or a
- *   `DOMException` named `TimeoutError` for `AbortSignal.timeout(ms)`.
- * - **A signal without a reason.** If `signal.reason` is `undefined`, as in
- *   some old runtimes and polyfills, the promise rejects with an `Error` named
- *   `AbortError` and the message `This operation was aborted`.
- * - **An already aborted signal.** The function doesn't throw: it returns a
- *   promise that is already rejected with the reason, without starting any
- *   timer, and `fixedRepeater` never calls the callback. `cancel()` then does
- *   nothing.
- * - **Once settled, nothing changes.** Aborting after the promise has settled
- *   or after `cancel()` does nothing, and so does `cancel()` after an abort.
- * - **No leftover listener.** The function adds one `abort` listener to the
- *   signal and removes it when the work ends, however it ends, so one
- *   long-lived signal can be passed to any number of calls.
- * - **Any abort signal.** The signal is checked by its shape, not its class:
- *   any object with a boolean `aborted` and `addEventListener` and
- *   `removeEventListener` methods is accepted, such as the `AbortSignal` of
- *   browsers, Node.js, Deno and Bun or a polyfill. See {@link AbortSignalLike}.
- * - **Handle the rejection.** In Node.js, a rejected promise that nothing
- *   handles crashes the process by default. If you start a delay or a repeater
- *   without awaiting it and its signal may abort, add a `.catch`, or stop it
- *   with `cancel()` instead.
+ * The rules for the signal are the same in every module of TSSuper: see
+ * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal | Stopping early with a signal}.
+ * Its type is {@link AbortSignalLike}. With `cancel()`, whichever comes first
+ * settles the promise, and the other then does nothing: `cancel()` after an
+ * abort, an abort after `cancel()`, and `cancel()` when the signal was already
+ * aborted. To stop a delay or a repeater without a rejection to handle, use
+ * `cancel()` instead of the signal.
  *
  * @module delay
  */

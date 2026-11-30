@@ -13,6 +13,9 @@
       ],
       "delay": [
         "./dist/delay/index.d.ts"
+      ],
+      "async": [
+        "./dist/async/index.d.ts"
       ]
     }
   },
@@ -45,6 +48,16 @@
       "require": {
         "types": "./dist/delay/index.d.ts",
         "default": "./dist/delay/index.js"
+      }
+    },
+    "./async": {
+      "import": {
+        "types": "./dist/async/index.d.mts",
+        "default": "./dist/async/index.mjs"
+      },
+      "require": {
+        "types": "./dist/async/index.d.ts",
+        "default": "./dist/async/index.js"
       }
     },
     "./package.json": "./package.json"

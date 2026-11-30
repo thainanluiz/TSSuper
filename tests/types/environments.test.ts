@@ -15,7 +15,9 @@ const consumerPath = toPosix(join(__dirname, "environment-consumer.ts"));
 
 // Valid in every environment
 const COMMON = `
-import { delay, math } from "../../src";
+import { async, delay, math } from "../../src";
+
+type IsEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 declare const maybeSignal: delay.AbortSignalLike | undefined;
 const minimal: delay.AbortSignalLike = { aborted: false, addEventListener() {}, removeEventListener() {} };
@@ -37,6 +39,12 @@ export const rounded: number = math.round(1.005, { decimalPlaces: maybePlaces })
 export const float: number = math.randomFloat({ min: maybeBound, max: maybeBound });
 export const integer: number = math.randomInt({ min: maybeBound, max: maybeBound });
 export const secureInteger: number = math.secureRandomInt({ min: maybeBound, max: maybeBound });
+export const retried: Promise<number> = async.retry((attempt) => attempt, {
+  attempts: maybeBound,
+  delay: maybeBound,
+  shouldRetry: undefined,
+  signal: maybeSignal,
+});
 
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;
@@ -56,6 +64,13 @@ export const real = [
 delay.sleep(100, { signal: controller });
 // @ts-expect-error an EventTarget has no aborted
 delay.sleep(100, { signal: new EventTarget() });
+
+// The signal given to fn is the runtime's AbortSignal, so fetch takes it
+export const fetched = async.retry((attempt, signal) => fetch("https://example.com", { signal }));
+export const runtimeSignal = async.retry((attempt, signal) => {
+  const exact: IsEqual<typeof signal, AbortSignal> = true;
+  return exact;
+});
 `;
 
 const ENVIRONMENTS: ReadonlyArray<readonly [label: string, options: ts.CompilerOptions, extraRoots: string[], source: string]> = [
@@ -67,6 +82,12 @@ const ENVIRONMENTS: ReadonlyArray<readonly [label: string, options: ts.CompilerO
     `${COMMON}
 // @ts-expect-error nothing declares AbortSignal here
 export type Global = AbortSignal;
+
+// Without an AbortSignal type, the signal given to fn is the AbortSignalLike
+export const likeSignal = async.retry((attempt, signal) => {
+  const exact: IsEqual<typeof signal, async.AbortSignalLike> = true;
+  return exact;
+});
 `,
   ],
   [

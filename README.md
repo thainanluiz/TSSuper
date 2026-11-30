@@ -14,7 +14,7 @@ Small, typed utilities for TypeScript and JavaScript: random numbers, rounding a
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
 - **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 2.4 KB minified for one function.
 - **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
-- **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, plus `crypto.getRandomValues()` in `math.secureRandomInt`, which Node.js, Deno, Bun and browsers provide. It uses no Node.js-only or browser-only APIs. See [Runtime support](#runtime-support) for what is verified.
+- **Portable by design.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, all of which Node.js, Deno, Bun and browsers provide. It uses no Node.js-only or browser-only APIs. See [Runtime support](#runtime-support) for what is verified.
 - **Cancellable timers.** Every delay can be stopped with an `AbortSignal`, `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
 > Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
@@ -94,10 +94,13 @@ Each module has its own subpath, which exports its functions and types by name. 
 // From a subpath
 import { randomInt, round } from "@thainanluiz/tssuper/math";
 import { fixedDelay, fixedRepeater, sleep } from "@thainanluiz/tssuper/delay";
+import { retry } from "@thainanluiz/tssuper/async";
 
 // From the root
-import { math, delay } from "@thainanluiz/tssuper";
+import { math, delay, async } from "@thainanluiz/tssuper";
 ```
+
+`async` is a valid name for an import or a variable, but `async.retry(...)` next to the `async` keyword is easy to misread, so these docs import the functions of `async` by name from its subpath.
 
 Both ways work with ES modules, CommonJS and TypeScript, and give the same functions. In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle then keeps only the functions you import. Elsewhere, such as in Node.js, choose the style you prefer. The subpaths were added in 0.2.0; the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#importing) has the measured sizes and the details.
 
@@ -133,7 +136,15 @@ From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
 
 `cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md#stopping-early-cancel-and-signal).
 
-The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
+### `async`
+
+From `@thainanluiz/tssuper/async`, or as `async` from the root.
+
+| Function | What it does |
+| --- | --- |
+| [`retry(fn, { attempts?, delay?, shouldRetry?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncretry) | Calls `fn` until it succeeds, up to `attempts` calls in total (3 by default), waiting `delay` milliseconds after each failure. Returns a promise of the result, which rejects with the error of the last call if every call fails. |
+
+The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`; `RetryOptions`, `RetryContext`, `TaskSignal` and `AbortSignalLike` from `async`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on. The `AbortSignalLike` of `delay` and the one of `async` have the same shape, so the same signal fits both.
 
 ## Runtime support
 
@@ -144,7 +155,7 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 
 "Designed for" means:
 
-- The source uses only the ECMAScript 2020 standard library, the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers and, in `math.secureRandomInt`, `crypto.getRandomValues()`, which it reads from `globalThis` when it is called. A runtime without it can use every other function. The type check fails if the source uses any other API, such as `process`, `Buffer` or `window`.
+- The source uses only the ECMAScript 2020 standard library, the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers, `AbortController` and, in `math.secureRandomInt`, `crypto.getRandomValues()`, which it reads from `globalThis` when it is called. A runtime without it can use every other function. The type check fails if the source uses any other API, such as `process`, `Buffer` or `window`.
 - The package ships an ES module build and a CommonJS build, both compiled for ES2020, with type declarations for each, and is marked as free of side effects for tree shaking.
 
 On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. The code itself only needs ES2020, so it may still run there, except `math.secureRandomInt`, which needs the global `crypto` of Node.js 19 or later. Such versions are not tested or supported. Raising the minimum Node.js version is a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).

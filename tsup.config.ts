@@ -5,7 +5,7 @@ type EsbuildPlugin = NonNullable<Options["esbuildPlugins"]>[number];
 // Each module is built on its own and published as a subpath
 // (@thainanluiz/tssuper/<module>), next to the root entry. A new module also
 // needs its subpath in package.json ("exports" and "typesVersions").
-const MODULES = ["math", "delay"];
+const MODULES = ["math", "delay", "async"];
 
 // The root entry re-exports the built module files instead of bundling a
 // second copy of them: dist/index.mjs is `import * as math from

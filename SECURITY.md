@@ -36,7 +36,7 @@ The maintainer will reply in the report, keep you informed while a fix is prepar
 
 ## Scope
 
-TSSuper has no runtime dependencies, and its code uses only the ECMAScript standard library, timers and, in `math.secureRandomInt`, the runtime's `crypto.getRandomValues()`.
+TSSuper has no runtime dependencies, and its code uses only the ECMAScript standard library, timers, `AbortController` and, in `math.secureRandomInt`, the runtime's `crypto.getRandomValues()`.
 
 **`math.secureRandomInt` is in scope.** It must return integers drawn from `crypto.getRandomValues()`, with every integer in the range equally likely. A result that doesn't come from `crypto.getRandomValues()`, or a bias that makes some integers more likely than others, is a vulnerability: report it privately, as described above.
 

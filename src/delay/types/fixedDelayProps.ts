@@ -1,4 +1,4 @@
-import type { AbortSignalLike } from "../../utils/abortSignal";
+import type { AbortSignalLike } from "./abortSignalLike";
 
 /**
  * The props of {@link fixedDelay}.

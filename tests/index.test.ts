@@ -2,11 +2,13 @@ import { describe, expect, test } from "vitest";
 import { tssuper } from "./helpers/subject";
 
 describe("package entry point", () => {
-  test("should expose the math and delay namespaces", () => {
-    expect(Object.keys(tssuper).sort()).toEqual(["delay", "math"]);
+  test("should expose the async, delay and math namespaces", () => {
+    expect(Object.keys(tssuper).sort()).toEqual(["async", "delay", "math"]);
   });
 
   test("should expose every public function", () => {
+    expect(Object.keys(tssuper.async).sort()).toEqual(["retry"]);
+    expect(typeof tssuper.async.retry).toBe("function");
     expect(Object.keys(tssuper.math).sort()).toEqual([
       "clamp",
       "formatNumber",

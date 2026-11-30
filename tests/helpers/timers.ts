@@ -2,9 +2,13 @@
  * Fake timer helpers. Every timer call to the test runner lives here, so the
  * tests do not depend on one runner's timer API.
  */
-import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
+import { afterEach, beforeEach, expect, type MockInstance, vi } from "vitest";
 
 let timeoutSpy: MockInstance | undefined;
+
+// The real setImmediate, kept when this file loads, before any test fakes the
+// timers (the fake timers replace setImmediate too)
+const realSetImmediate = globalThis.setImmediate;
 
 /**
  * Use fake timers (including a fake `Date.now`) in every test of the
@@ -109,4 +113,38 @@ export async function flushPromises(): Promise<void> {
   for (let turn = 0; turn < 10; turn++) {
     await Promise.resolve();
   }
+}
+
+/**
+ * Let every promise callback already queued run, however long the chain,
+ * without running any timer, fake or real. It waits for a real setImmediate,
+ * which Node.js runs only once the microtask queue is empty. Unlike
+ * flushPromises, it does not depend on how many awaits the code under test
+ * goes through.
+ */
+export function drainMicrotasks(): Promise<void> {
+  return new Promise((resolve) => realSetImmediate(() => resolve()));
+}
+
+/**
+ * Run `fn`, let the promise callbacks it queued run, and fail if a promise
+ * rejection was left unhandled meanwhile. Node.js reports a rejection as
+ * unhandled only once the microtask queue is empty, hence the waits. While
+ * this listens, the test runner does not see those rejections, so the check
+ * fails the test itself.
+ */
+export async function expectNoUnhandledRejection(fn: () => unknown): Promise<void> {
+  const unhandled: unknown[] = [];
+  const listener = (reason: unknown) => {
+    unhandled.push(reason);
+  };
+  process.on("unhandledRejection", listener);
+  try {
+    await fn();
+    await drainMicrotasks();
+    await drainMicrotasks();
+  } finally {
+    process.off("unhandledRejection", listener);
+  }
+  expect(unhandled).toEqual([]);
 }

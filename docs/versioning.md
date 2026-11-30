@@ -31,13 +31,13 @@ Strict Semantic Versioning:
 
 The public API is the contract that the rules above protect. It includes:
 
-- **Exported names and signatures**: the namespaces of the package root (`math`, `delay`), the subpaths (`@thainanluiz/tssuper/math`, `@thainanluiz/tssuper/delay`), the functions they export, their parameters and the shape of what they return.
+- **Exported names and signatures**: the namespaces of the package root (`math`, `delay`, `async`), the subpaths (`@thainanluiz/tssuper/math`, `@thainanluiz/tssuper/delay`, `@thainanluiz/tssuper/async`), the functions they export, their parameters and the shape of what they return.
 - **Exported types**, such as `math.RandomIntProps` and `delay.FixedDelayProps`.
 - **Documented behavior**: what the functions are documented to do in the README, `FUNCTIONS.md` and the reference of each module in `docs/api`, which is generated from the TSDoc comments of the source code, including the value they return for an accepted input.
-- **Errors**: the class of each error thrown (`TypeError` when a value has the wrong type, `RangeError` when the type is right but the value is not allowed, `Error` when the runtime lacks something the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`), the exact text of its message, and when it is thrown: invalid input throws when the function is called, never through a returned promise, and before any error from the runtime.
+- **Errors**: the class of each error thrown (`TypeError` when a value has the wrong type, `RangeError` when the type is right but the value is not allowed, `Error` when the runtime lacks something the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`), the exact text of its message, and when it is thrown: invalid input throws when the function is called, never through a returned promise, and before any error from the runtime. Errors that don't come from invalid input, such as an abort, reject the returned promise of a function that returns one. Their class, `name` and message are part of the public API too, and so is which error a function passes on, such as the error of the last call for `async.retry`, and the fact that it is passed on as it came, not wrapped.
 - **Accepted inputs**: the values each parameter accepts.
 
-The supported import paths are the package root (`@thainanluiz/tssuper`), the subpath of each module (`@thainanluiz/tssuper/math` and `@thainanluiz/tssuper/delay`, since 0.2.0) and `@thainanluiz/tssuper/package.json`. Files inside `dist/` cannot be imported directly, and their names and layout can change in any release.
+The supported import paths are the package root (`@thainanluiz/tssuper`), the subpath of each module (`@thainanluiz/tssuper/math` and `@thainanluiz/tssuper/delay`, since 0.2.0, and `@thainanluiz/tssuper/async`, since 0.2.2) and `@thainanluiz/tssuper/package.json`. Files inside `dist/` cannot be imported directly, and their names and layout can change in any release.
 
 ## Supported runtimes
 
@@ -53,7 +53,7 @@ Any change that can make existing code stop compiling, throw where it did not or
 - Adding a required parameter, or changing the type of an existing one in an incompatible way.
 - Changing the return type or the shape of a returned object in an incompatible way.
 - Changing the value returned for an accepted input, even when the change fixes a bug, unless the documentation already promised the new value (see [Bug fixes](#bug-fixes)). Example: `math.formatNumber` returning `1.01` instead of `1` for `{ number: 1.005, decimalPlaces: 2 }`.
-- Changing the class of a thrown error or the text of its message.
+- Changing the class of a thrown error or the text of its message, or which error a function passes on, such as `async.retry` rejecting with the error of the first call instead of the last.
 - Stricter validation: rejecting an input that used to be accepted. Example: `delay.fixedRepeater` throwing for `times: 2.5`, which used to run 3 times.
 - Raising the minimum Node.js version in `engines` (see [Supported runtimes](#supported-runtimes)).
 

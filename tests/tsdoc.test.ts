@@ -22,7 +22,11 @@ const where = (path: string, line: number) =>
 const TYPED_TAG = /@(param|returns|throws)\s*\{(?!@link)/;
 
 // The modules users import; their exports are the public API
-const MODULES = { math: "src/math/index.ts", delay: "src/delay/index.ts" };
+const MODULES = {
+  async: "src/async/index.ts",
+  delay: "src/delay/index.ts",
+  math: "src/math/index.ts",
+};
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 
@@ -140,8 +144,8 @@ describe("TSDoc in src", () => {
     expect(found).toEqual([]);
   });
 
-  test("should give every export of math and delay one @since version", () => {
-    const values: Record<string, string[]> = { math: [], delay: [] };
+  test("should give every export of the modules one @since version", () => {
+    const values: Record<string, string[]> = { async: [], delay: [], math: [] };
     const missing: string[] = [];
 
     for (const { module, name, isValue, declarations } of exportsOfModules()) {
@@ -160,8 +164,9 @@ describe("TSDoc in src", () => {
 
     // The walk sees the same functions as the modules at run time, so an
     // export it fails to reach cannot pass unchecked
-    expect(values["math"]?.sort()).toEqual(Object.keys(tssuper.math).sort());
+    expect(values["async"]?.sort()).toEqual(Object.keys(tssuper.async).sort());
     expect(values["delay"]?.sort()).toEqual(Object.keys(tssuper.delay).sort());
+    expect(values["math"]?.sort()).toEqual(Object.keys(tssuper.math).sort());
 
     expect(missing).toEqual([]);
   }, 30_000);

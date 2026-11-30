@@ -48,6 +48,7 @@ const MODULES = {
     "sum",
   ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
+  async: ["retry"],
 };
 
 // The tree-shaking check finds each function in a bundle by its
@@ -57,6 +58,8 @@ const MODULES = {
 const declaration = (name) => `function ${name}(`;
 
 const DELAY = MODULES.delay;
+// The functions that take an abort signal
+const WITH_SIGNAL = [...MODULES.delay, ...MODULES.async];
 
 // Other code that a bundle must keep with the functions that use it, and
 // only with them, each with the public functions that use it:
@@ -85,9 +88,10 @@ const SHARED_MARKERS = {
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: DELAY,
   "ms must be a positive number": DELAY,
-  [declaration("isAbortSignal")]: DELAY,
-  [declaration("abortReason")]: DELAY,
-  "signal must be an AbortSignal if defined": DELAY,
+  [declaration("isAbortSignal")]: WITH_SIGNAL,
+  [declaration("abortReason")]: WITH_SIGNAL,
+  "signal must be an AbortSignal if defined": WITH_SIGNAL,
+  [declaration("isRetryDelay")]: ["retry"],
   [declaration("startDelay")]: ["fixedDelay", "sleep"],
   "breakAt must be a positive number": ["fixedDelay"],
   [declaration("isPromiseLike")]: ["fixedRepeater"],
@@ -205,7 +209,7 @@ async function check(tssuper) {
     assert.deepEqual(Object.keys(tssuper[module]).sort(), [...functions].sort(), module);
   }
 
-  const { math, delay } = tssuper;
+  const { async, delay, math } = tssuper;
   assert.equal(math.clamp(15, { min: 0, max: 10 }), 10);
   assert.equal(math.clamp(-5, { min: 0 }), 0);
   assert.equal(math.clamp(5), 5);
@@ -267,12 +271,51 @@ async function check(tssuper) {
     message: "This operation was aborted",
   });
 
+  // retry: tries again after a failure, and rejects with the last error
+  let tries = 0;
+  const value = await async.retry(
+    (attempt) => {
+      tries++;
+      if (attempt < 3) throw new Error("not yet");
+      return "done";
+    },
+    { delay: 1 }
+  );
+  assert.equal(value, "done");
+  assert.equal(tries, 3);
+  const last = new Error("last");
+  await assert.rejects(
+    async.retry(() => Promise.reject(last), { attempts: 2 }),
+    (error) => error === last
+  );
+  // An abort during a long wait rejects with the reason and clears the timer
+  // (or this process would wait 10 s), and the signal of fn gets the reason
+  const outer = new AbortController();
+  const stopped = new Error("stopped");
+  let fnSignal;
+  const waiting = async.retry(
+    (attempt, signal) => {
+      fnSignal = signal;
+      throw new Error("fails");
+    },
+    { delay: 10000, signal: outer.signal }
+  );
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  outer.abort(stopped);
+  await assert.rejects(waiting, (error) => error === stopped);
+  assert.equal(fnSignal.aborted, true);
+  assert.equal(fnSignal.reason, stopped);
+
   // The built code keeps the error classes and messages
   assert.throws(() => math.formatNumber(null), {
     name: "TypeError",
     message: "props must be an object",
   });
   assert.throws(() => math.randomInt({ min: 2.5 }), RangeError);
+  assert.throws(() => async.retry("not a function"), {
+    name: "TypeError",
+    message: "fn must be a function",
+  });
   assert.throws(() => math.secureRandomInt({ min: 2.5 }), {
     name: "RangeError",
     message: "min must be a safe integer (between -9007199254740991 and 9007199254740991)",
@@ -363,9 +406,10 @@ check(subpaths).catch((error) => {
 const IMPORT_ROOT = String.raw`import assert from "node:assert/strict";
 import shared from "./check.cjs";
 import * as tssuper from "@thainanluiz/tssuper";
-import { delay, math } from "@thainanluiz/tssuper";
+import { async, delay, math } from "@thainanluiz/tssuper";
 
 assert.match(import.meta.resolve("@thainanluiz/tssuper"), /\/dist\/index\.mjs$/);
+assert.equal(async, tssuper.async);
 assert.equal(math, tssuper.math);
 assert.equal(delay, tssuper.delay);
 await assert.rejects(import("@thainanluiz/tssuper/dist/index.mjs"), {
@@ -410,7 +454,14 @@ await check(subpaths);
 
 // The same consumer is compiled in every mode of TYPE_MODES. A wrong type
 // below is a compile error.
-const TYPES_CONSUMER = String.raw`import { delay, math } from "@thainanluiz/tssuper";
+const TYPES_CONSUMER = String.raw`import { async, delay, math } from "@thainanluiz/tssuper";
+import {
+  retry,
+  type AbortSignalLike as AsyncSignalLike,
+  type RetryContext,
+  type RetryOptions,
+  type TaskSignal,
+} from "@thainanluiz/tssuper/async";
 import {
   clamp,
   formatNumber,
@@ -436,6 +487,22 @@ import {
   type SleepOptions,
 } from "@thainanluiz/tssuper/delay";
 
+// retry, through the root and the subpath. This consumer has neither the DOM
+// nor the Node.js typings, so the signal given to fn is the AbortSignalLike
+export const retried: Promise<number> = async.retry((attempt) => attempt);
+export const retryOptions: async.RetryOptions = {
+  attempts: 3,
+  delay: ({ attempt }: async.RetryContext) => attempt * 100,
+  shouldRetry: (_error, attempt) => attempt < 3,
+};
+export const subpathRetried: Promise<string> = retry(async () => "done", retryOptions);
+export const subpathRetryOptions: RetryOptions = retryOptions;
+export const subpathContext: RetryContext = { attempt: 1, error: undefined };
+export const sameRetry: typeof async.retry = retry;
+export const aborted: Promise<boolean> = retry((_attempt, signal: TaskSignal) => signal.aborted);
+export const likeSignal: Promise<AsyncSignalLike> = retry((_attempt, signal) => signal);
+// @ts-expect-error fn must be a function
+async.retry(Promise.resolve(1));
 export const clamped: number = math.clamp(15, { min: 0, max: 10 });
 export const bounds: math.ClampOptions = { min: 0 };
 export const unit: number = math.randomFloat();

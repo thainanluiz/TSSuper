@@ -1,4 +1,4 @@
-import type { AbortSignalLike } from "../../utils/abortSignal";
+import type { AbortSignalLike } from "./abortSignalLike";
 
 /**
  * The options of {@link sleep}.

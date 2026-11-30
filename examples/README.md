@@ -17,10 +17,11 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | [`delay/fixedRepeater.ts`](delay/fixedRepeater.ts) | `delay.fixedRepeater` |
 | [`delay/fixedRepeaterAsync.ts`](delay/fixedRepeaterAsync.ts) | `delay.fixedRepeater` with an async callback: polling that stops once the work is done |
 | [`delay/sleep.ts`](delay/sleep.ts) | `delay.sleep`, stopped early with an `AbortController` |
+| [`async/retry.ts`](async/retry.ts) | `async.retry`: a call that fails twice, the error of the last call and `shouldRetry` |
 
 ## Running an example
 
-The examples import the package by its name, `@thainanluiz/tssuper`, just like your code would. Inside this repository, Node.js resolves that name to the local build in `dist/` (a package can import itself by name through its `exports` field), so build the package first.
+The examples import the package by its name, `@thainanluiz/tssuper`, or by the subpath of a module, such as `@thainanluiz/tssuper/async`, just like your code would. Inside this repository, Node.js resolves that name to the local build in `dist/` (a package can import itself by name through its `exports` field), so build the package first.
 
 From the repository root, install and build once:
 
@@ -53,7 +54,7 @@ Notes:
 
 ## Type checking
 
-`npm run typecheck` also type-checks the examples. For that check, `tsconfig.json` maps `@thainanluiz/tssuper` to `src/`, so the examples are checked against the current source without a build.
+`npm run typecheck` also type-checks the examples. For that check, `tsconfig.json` maps `@thainanluiz/tssuper` and the subpath of each module to `src/`, so the examples are checked against the current source without a build.
 
 ## Checking the output
 

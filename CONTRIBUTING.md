@@ -54,8 +54,9 @@ npm test -- -t "validation order"       # tests whose full name matches a regula
 ```text
 src/
   index.ts                  the package root: exports each module as a namespace
-                            (math, delay)
-  globals.d.ts              the only runtime globals src/ may use (timers)
+                            (math, delay, async)
+  globals.d.ts              the only runtime globals src/ may use (timers and
+                            AbortController)
   utils/                    internal helpers shared by the modules, not exported
   <module>/
     index.ts                re-exports the module's functions and types; it is
@@ -96,7 +97,7 @@ docs/                       guides and policies
   - on an export that is being replaced, `@deprecated` with the replacement and how long it stays at least, following the [deprecation policy](docs/versioning.md#deprecation). It keeps its `@since`.
 
   `npm test` fails if a type in braces follows `@param`, `@returns` or `@throws` (TypeDoc drops it without a warning, and with it the error class), or if an export has no `@since`.
-- **Work that waits can be stopped.** Functions that schedule work, like `delay.fixedDelay` and `delay.fixedRepeater`, return `{ promise, cancel }`: calling `cancel()` clears every pending timer and resolves the promise right away. A function that only waits, like `delay.sleep`, returns the promise itself.
+- **Work that waits can be stopped.** Functions that schedule work, like `delay.fixedDelay` and `delay.fixedRepeater`, return `{ promise, cancel }`: calling `cancel()` clears every pending timer and resolves the promise right away. A function that only waits, like `delay.sleep`, returns the promise itself. So does a function whose promise has no value that `cancel()` could resolve it with, like `async.retry`, which resolves with the result of a call: it is stopped only by its `signal`. Every such function accepts a `signal` (see [Stopping early with a signal](FUNCTIONS.md#stopping-early-with-a-signal)).
 - **Abort signals.** Every function that waits accepts an optional `signal`, typed `AbortSignalLike | undefined` (never the global `AbortSignal` type, which needs the DOM or Node.js typings), and validated after the other props. Check it by its shape, not with `instanceof`. If it is already aborted, return a promise that is already rejected, without starting a timer. When it aborts, clear the timers and reject with `signal.reason`, or with an `Error` named `AbortError` and the message `This operation was aborted` when there is no reason. Remove the abort listener whenever the work ends, however it ends. The shared helpers are in `src/utils/abortSignal.ts`.
 - **No runtime dependencies.** The package has none, and new ones need maintainer approval. Development tools go in `devDependencies`.
 
@@ -106,7 +107,7 @@ See the [versioning policy](docs/versioning.md) for everything that counts as pu
 
 Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browsers.
 
-- Use only the ECMAScript standard library (ES2020) and the four timer functions declared in `src/globals.d.ts`: `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval`.
+- Use only the ECMAScript standard library (ES2020) and the globals declared in `src/globals.d.ts`: the four timer functions, `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval`, and `AbortController`, which the functions of `async` use to give the work they run a signal of its own.
 - The one exception is `crypto.getRandomValues()`, for functions that need secure randomness, such as `math.secureRandomInt`:
   - read `crypto` from `globalThis` when the function is called, never when the module loads: a read at the top level counts as a side effect for bundlers, which then can't drop the module, and it would miss a polyfill installed after the import;
   - call `getRandomValues` as a method of `crypto`, never detached from it: Bun throws a `TypeError` for a detached call;
