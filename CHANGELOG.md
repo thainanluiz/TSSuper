@@ -8,7 +8,7 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
-This release contains breaking changes. They are marked **Breaking** below.
+This release contains breaking changes. They are marked **Breaking** below, and the [migration guide](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) shows each one with code before and after.
 
 ### Changed
 
