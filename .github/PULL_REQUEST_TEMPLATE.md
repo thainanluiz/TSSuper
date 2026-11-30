@@ -11,4 +11,4 @@
 - [ ] **Changelog.** I added an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Fixed or Removed, marked **Breaking** if the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry.
   - Outside contributors: end the entry with this line, using your GitHub username and the number of this pull request (you can add it after opening the pull request):
     `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-- [ ] **Checks.** `npm run typecheck`, `npm test` and `npm run check:package` pass, and so does `npm run test:smoke` if I changed the build or `package.json`.
+- [ ] **Checks.** `npm run typecheck`, `npm test` and `npm run check:package` pass, and so do `npm run test:smoke` if I changed the build or `package.json` and `npm run test:examples` if I changed `src/` or `examples/`.

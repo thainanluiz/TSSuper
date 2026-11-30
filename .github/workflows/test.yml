@@ -54,6 +54,11 @@ jobs:
       - name: Smoke-test the packed package
         run: npm run test:smoke
 
+      # Runs every example in examples/ with a virtual clock and a fixed
+      # Math.random, and compares what it prints with its "Example output"
+      - name: Check the examples' output
+        run: npm run test:examples
+
       # Only runtime dependencies reach users, and the package should have none
       - name: Audit runtime dependencies
         run: npm audit --omit=dev

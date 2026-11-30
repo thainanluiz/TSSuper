@@ -1,6 +1,6 @@
 # Examples
 
-Each file shows one function and ends with an `Example output` comment. A `~` in the output marks a value that varies slightly between runs, such as an elapsed time.
+Each file shows one function and ends with an `Example output` comment, which CI checks against what the example prints (see [Checking the output](#checking-the-output)). A `~` in the output marks a value that varies slightly between runs, such as an elapsed time.
 
 | Example | Function |
 | --- | --- |
@@ -46,3 +46,30 @@ Notes:
 ## Type checking
 
 `npm run typecheck` also type-checks the examples. For that check, `tsconfig.json` maps `@thainanluiz/tssuper` to `src/`, so the examples are checked against the current source without a build.
+
+## Checking the output
+
+```sh
+npm run test:examples
+```
+
+This builds the package, runs every `.ts` file in `examples/` (subfolders included) and checks that it prints what its `Example output` comment says. CI runs it on Node.js 22, 24 and 26, and it needs Node.js 22.18 or later.
+
+Each example runs as described in [Running an example](#running-an-example), against the build in `dist/`, with three changes that make its output the same on every run:
+
+- **A virtual clock.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`, `Date` and `performance.now` use a virtual clock. When the example has nothing left to do but wait, the clock jumps straight to the next timer, so every duration is exact and an example that waits 2 seconds finishes in a few milliseconds.
+- **A fixed `Math.random`.** Each example runs twice: once with `Math.random()` always returning 0, and once with it always returning the largest number below 1.
+- **One output stream.** `console.error` and `console.warn` print with the rest of the output, in order, so they count as output too.
+
+How the `Example output` comment is compared:
+
+- **What counts as output.** The documented output is every comment line after `// Example output:`, up to the first line that starts with `(` or the end of the comment block. Put notes in parentheses after the output: they and everything after them are not checked. Trailing spaces are ignored.
+- **Times are exact.** A `~` right before a number is ignored, in the comment and in what the example prints. Under the virtual clock times don't vary, so `~1000` must be exactly 1000.
+- **Random numbers are checked by range.** A number that differs between the two runs depends on `Math.random`. The documented value passes if it lies between the values printed in the two runs, and it must be an integer if both of them are. In `math/randomInt.ts`, `Random number: 5` passes for `{ min: 1, max: 10 }`, while `11`, `0` or `5.5` fail.
+- **Only numbers may be random.** The rest of the line must match exactly, and neither the number of lines nor the text around the numbers may depend on `Math.random`. A random word, such as "heads" or "tails", fails the check.
+
+An example also fails if it has no `// Example output:` comment, throws, exits with an error, leaves a rejected promise unhandled, or doesn't finish within 30 seconds.
+
+When an example fails, the check shows each line that doesn't match and why, then what the example printed, already formatted as `//` comment lines, so you can compare it with the comment or paste it in.
+
+The virtual clock only replaces the global timers. `node:timers/promises` and `AbortSignal.timeout` still use real time, and only `Math.random` is fixed, not `crypto.getRandomValues()`, so don't make an example's output depend on them.

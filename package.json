@@ -29,6 +29,7 @@
     "typecheck": "tsc -p src/tsconfig.json && tsc -p tsconfig.json",
     "check:package": "npm run build && publint && attw --pack .",
     "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
+    "test:examples": "npm run build && node tests/examples/run.mjs",
     "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
   "keywords": [

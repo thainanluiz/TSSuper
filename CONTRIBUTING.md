@@ -27,6 +27,7 @@ npm ci
 | `npm run build` | Builds `dist/` with tsup: CommonJS, ESM and type declarations. |
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
+| `npm run test:examples` | Builds the package, runs every example in `examples/` and checks that it prints what its `Example output` comment says (see [Checking the output](examples/README.md#checking-the-output)). |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
 
@@ -87,7 +88,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the JSDoc, `FUNCTIONS.md`, the README and the examples where they describe it.
 3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Fixed or Removed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
+4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/` or `examples/`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
 
 ## Checklist for a new function
 
@@ -95,7 +96,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
 2. Add its props type in `src/<module>/types/<fn>Props.ts`, with JSDoc on each prop.
 3. Export both from the barrels: `functions/index.ts` and `types/index.ts`. For a new module, also export it as a namespace in `src/index.ts`.
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
-5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper`. Run it and make sure its `Example output` comment matches what it prints.
+5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper` and ends with an `Example output` comment. Run `npm run test:examples` to check that the comment matches what the example prints; [Checking the output](examples/README.md#checking-the-output) explains how times and random values are compared.
 6. Document the function in `FUNCTIONS.md`.
 7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.
 
@@ -111,7 +112,7 @@ Releases are published to npm by GitHub Actions when a version tag is pushed, ne
 Pushing the tag starts the [Publish workflow](.github/workflows/publish.yml), which you can follow in the Actions tab. It:
 
 - checks that the tag is `v` followed by the version in `package.json`, and that the tagged commit is on `main`. Prerelease versions, such as `1.2.0-rc.1`, are refused;
-- runs the same checks as CI: the type check, the tests with coverage, `check:package`, the smoke test and the audit of runtime dependencies;
+- runs the same checks as CI, except the examples check (the examples are not published): the type check, the tests with coverage, `check:package`, the smoke test and the audit of runtime dependencies;
 - packs the tarball, and a separate job publishes exactly that tarball with npm Trusted Publishing (OIDC, so no npm token is stored in GitHub) and a provenance statement. Only that job can request the publishing identity, and it runs no package code.
 
 If the workflow fails, fix the problem on `main` and release a new version. Don't move or reuse a tag that was already pushed. A version published to npm can never be published again, even after it is unpublished.
