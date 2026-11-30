@@ -7,6 +7,9 @@ export default defineConfig({
     // Undo every vi.spyOn (e.g. on Math.random) before each test
     restoreMocks: true,
 
+    // Put back every global a test replaced with vi.stubGlobal (e.g. crypto)
+    unstubGlobals: true,
+
     coverage: {
       provider: "v8",
       // Measure every source file, including the ones no test imports yet,

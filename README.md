@@ -14,7 +14,7 @@ Small, typed utilities for TypeScript and JavaScript: random integers, rounding,
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
 - **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 1.7 KB minified for one function.
 - **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
-- **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, with no Node.js or browser APIs. See [Runtime support](#runtime-support) for what is verified.
+- **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, plus `crypto.getRandomValues()` in `math.secureRandomInt`, which Node.js, Deno, Bun and browsers provide. It uses no Node.js-only or browser-only APIs. See [Runtime support](#runtime-support) for what is verified.
 - **Cancellable timers.** Every delay can be stopped with an `AbortSignal`, `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
 > Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
@@ -111,8 +111,9 @@ From `@thainanluiz/tssuper/math`, or as `math` from the root.
 
 | Function | What it does |
 | --- | --- |
-| [`randomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomint) | Returns a random integer from `min` to `max`, both inclusive (0 to 10 by default). It uses `Math.random()`, so it is not for passwords, tokens or keys. |
+| [`randomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomint) | Returns a random integer from `min` to `max`, both inclusive (0 to 10 by default). It uses `Math.random()`, so it is not for security: for integers that must be hard to predict, use `secureRandomInt`. |
 | [`randomFloat({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomfloat) | Returns a random number from `min` up to, but not including, `max` (0 to 1 by default, like `Math.random()`). It uses `Math.random()` too, so it is not for passwords, tokens or keys. |
+| [`secureRandomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathsecurerandomint) | Like `randomInt`, but drawn from `crypto.getRandomValues()`, for integers that must be hard to predict, such as a raffle winner or a verification code. For tokens and keys, use `crypto.randomUUID()`: one integer has too few random bits. |
 | [`round(value, { decimalPlaces? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathround) | Rounds `value` to `decimalPlaces` decimal places (0 by default), halves away from zero: `1.005` becomes `1.01` with 2 places, and `-2.5` becomes `-3`, where `Math.round` gives `-2`. |
 | [`clamp(value, { min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathclamp) | Limits `value` to the range from `min` to `max`, both inclusive. Omit a bound to limit one side only. |
 | [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | **Deprecated.** Use `round`, which rounds the same way and takes the number directly. |
@@ -129,7 +130,7 @@ From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
 
 `cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md#stopping-early-cancel-and-signal).
 
-The types are exported too: `RandomIntProps`, `RandomFloatProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
+The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
 
 ## Runtime support
 
@@ -140,10 +141,10 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `RoundOptions`
 
 "Designed for" means:
 
-- The source uses only the ECMAScript 2020 standard library and the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers. The type check fails if the source uses an API outside that set, such as `process`, `Buffer` or `window`.
+- The source uses only the ECMAScript 2020 standard library, the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers and, in `math.secureRandomInt`, `crypto.getRandomValues()`, which it reads from `globalThis` when it is called. A runtime without it can use every other function. The type check fails if the source uses any other API, such as `process`, `Buffer` or `window`.
 - The package ships an ES module build and a CommonJS build, both compiled for ES2020, with type declarations for each, and is marked as free of side effects for tree shaking.
 
-On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. The code itself only needs ES2020, so it may still run there, but such versions are not tested or supported. Raising the minimum Node.js version is a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
+On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. The code itself only needs ES2020, so it may still run there, except `math.secureRandomInt`, which needs the global `crypto` of Node.js 19 or later. Such versions are not tested or supported. Raising the minimum Node.js version is a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
 
 ## Documentation
 

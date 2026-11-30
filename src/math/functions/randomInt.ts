@@ -12,9 +12,10 @@ import { randomIndex } from "../utils/randomIndex";
  * error compares `min` and `max` and one of them was omitted, its message ends
  * with ` (max defaults to 10)` or ` (min defaults to 0)`.
  *
- * **Not for security.** The result comes from `Math.random()`, so it is not
- * suitable for passwords, tokens, keys or other security-sensitive values. Use
- * `crypto.getRandomValues()` for those.
+ * **Not for security.** The result comes from `Math.random()`, which is not
+ * designed to be unpredictable, so it is not suitable for values that must be
+ * hard to predict. Use {@link secureRandomInt} for those. See
+ * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-a-random-function | Choosing a random function}.
  *
  * **Distribution.** A range of up to 2^32 (4294967296) values uses one
  * `Math.random()` call per result, with a bias below one in a million. A wider

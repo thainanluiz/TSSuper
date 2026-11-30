@@ -1,8 +1,10 @@
 # math
 
 Random numbers, rounding and limits: [randomInt](#randomint), [randomFloat](#randomfloat),
-[round](#round) and [clamp](#clamp). [formatNumber](#formatnumber) is deprecated: use
-[round](#round), which rounds the same way.
+[secureRandomInt](#securerandomint), [round](#round) and [clamp](#clamp). Only
+[secureRandomInt](#securerandomint) is suitable for values that must be hard to predict.
+[formatNumber](#formatnumber) is deprecated: use [round](#round), which rounds the same
+way.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -308,9 +310,10 @@ be safe integers, and `max - min` must be at most 9007199254740991. When an
 error compares `min` and `max` and one of them was omitted, its message ends
 with ` (max defaults to 10)` or ` (min defaults to 0)`.
 
-**Not for security.** The result comes from `Math.random()`, so it is not
-suitable for passwords, tokens, keys or other security-sensitive values. Use
-`crypto.getRandomValues()` for those.
+**Not for security.** The result comes from `Math.random()`, which is not
+designed to be unpredictable, so it is not suitable for values that must be
+hard to predict. Use [secureRandomInt](#securerandomint) for those. See
+[Choosing a random function](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-a-random-function).
 
 **Distribution.** A range of up to 2^32 (4294967296) values uses one
 `Math.random()` call per result, with a bias below one in a million. A wider
@@ -455,6 +458,103 @@ math.round(1.2, { decimalPlaces: 2 }).toFixed(2); // "1.20"
 
 0.2.1
 
+***
+
+### secureRandomInt()
+
+> **secureRandomInt**(`props?`): `number`
+
+Generate a random integer between `min` and `max`, both inclusive, from
+`crypto.getRandomValues()`.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `props?` | [`SecureRandomIntProps`](#securerandomintprops) | The bounds, `{ min, max }`. Optional: `secureRandomInt()` is the same as `secureRandomInt({})`. |
+
+#### Returns
+
+`number`
+
+A random integer from `min` to `max`.
+
+#### Remarks
+
+The props, defaults, limits and error messages for invalid input are the
+same as in [randomInt](#randomint): an omitted bound takes its default, 0 for
+`min` and 10 for `max`, so `secureRandomInt()` is the same as
+`secureRandomInt({})`.
+
+**Source.** Each result is drawn from `crypto.getRandomValues()`, the
+runtime's cryptographically secure random number generator, instead of
+`Math.random()`. Its randomness is as good as that generator: this function
+adds none of its own. Use it where someone could gain by predicting the
+result, such as drawing the winner of a raffle or picking a verification
+code. A result has at most 53 bits of randomness, too few for a token, a
+session ID or a key: for those, use `crypto.randomUUID()` or fill a byte
+array with `crypto.getRandomValues()`. See
+[Choosing a random function](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-a-random-function).
+
+**Distribution.** Every integer in the range is equally likely. A drawn value
+that would favor some integers is discarded and drawn again (rejection
+sampling), which happens less than half of the time.
+
+**Environment notes.**
+- `crypto` is read from `globalThis` each time the function is called, so a
+  polyfill installed after the import works. Node.js 22 and later, Deno, Bun
+  and browsers, including pages served over HTTP and web workers, provide it.
+- `min` equal to `max` returns that value, but still draws once, so a
+  runtime without `crypto.getRandomValues()` always throws.
+- `-0` is accepted as a bound, and the result is never `-0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed, as in
+[randomInt](#randomint). Errors from the runtime are a plain `Error`, thrown only
+after the props are validated.
+
+#### Throws
+
+`TypeError`
+- `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+- `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is not a number, for example `"1"` or `null`.
+- `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is not a number.
+
+#### Throws
+
+`RangeError`
+- `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is a number but not a safe integer, such as `NaN`, `Infinity`, `2.5` or `2 ** 53`.
+- `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is a number but not a safe integer.
+- `min must be less than or equal to max`: `min` is greater than `max`, both given.
+- `min must be less than or equal to max (max defaults to 10)`: `max` is omitted and `min` is greater than 10.
+- `min must be less than or equal to max (min defaults to 0)`: `min` is omitted and `max` is negative.
+- `max - min must be at most 9007199254740991`: the range is too wide, both bounds given, for example `{ min: -1, max: Number.MAX_SAFE_INTEGER }`.
+- `max - min must be at most 9007199254740991 (max defaults to 10)`: `max` is omitted and `min` is below -9007199254740981.
+
+#### Throws
+
+`Error`
+- `crypto.getRandomValues is not available in this runtime`: `globalThis.crypto` is not an object, or its `getRandomValues` is not a function.
+- `crypto.getRandomValues did not return a usable value in 64 draws`: 64 values in a row were discarded, which only a broken or replaced generator does.
+
+#### Example
+
+```ts
+import { math } from "@thainanluiz/tssuper";
+
+math.secureRandomInt({ min: 1, max: 250 }); // the winning ticket, from 1 to 250
+const code = String(math.secureRandomInt({ min: 0, max: 999_999 })).padStart(6, "0");
+console.log(code.length); // 6, a code such as "048213"
+```
+
+#### See
+
+[examples/math/secureRandomInt.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/secureRandomInt.ts)
+
+#### Since
+
+0.2.1
+
 ## Type Aliases
 
 ### ClampOptions
@@ -575,3 +675,23 @@ The options of [round](#round).
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-decimalplaces-1"></a> `decimalPlaces?` | `number` | Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). Defaults to `0` when omitted or `undefined`, which rounds to an integer. **Since** 0.2.1 |
+
+***
+
+### SecureRandomIntProps
+
+> **SecureRandomIntProps** = `object`
+
+The props of [secureRandomInt](#securerandomint): the same as those of
+[randomInt](#randomint).
+
+#### Since
+
+0.2.1
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-min-3"></a> `min?` | `number` | Minimum value (inclusive), a safe integer from -9007199254740991 to 9007199254740991. Defaults to 0 when omitted or `undefined`. **Since** 0.2.1 |
+| <a id="property-max-3"></a> `max?` | `number` | Maximum value (inclusive), a safe integer not less than `min`, with `max - min` at most 9007199254740991. Defaults to 10 when omitted or `undefined`. **Since** 0.2.1 |

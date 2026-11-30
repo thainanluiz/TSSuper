@@ -13,6 +13,12 @@
  *   rounds to max in many intervals, such as [1, 2), and randomFloat would
  *   draw again until it gives up and returns min. 1 - 2^-32 still gives
  *   randomInt its maximum in every range of up to 2^32 values.
+ * - crypto.getRandomValues fills every array with zeros, in both modes, so
+ *   secureRandomInt always gives its min. No fixed value could give its max
+ *   instead: an all-ones word is rejected whenever the number of values is
+ *   not a power of 2, so it would draw until it gives up. An example
+ *   therefore prints only facts about a secure value that do not depend on
+ *   it, such as whether it is in range.
  * - console writes everything to stdout, errors and warnings included, so
  *   the runner reads every line in the order it was printed.
  *
@@ -148,6 +154,19 @@ if (!Object.hasOwn(RANDOM, mode)) {
   throw new Error(`EXAMPLE_RANDOM must be "low" or "high", got ${JSON.stringify(mode)}`);
 }
 Math.random = () => RANDOM[mode];
+
+// An own property of the crypto object shadows the method of its prototype
+Object.defineProperty(globalThis.crypto, "getRandomValues", {
+  value: function getRandomValues(array) {
+    if (!ArrayBuffer.isView(array)) {
+      throw new TypeError('The "array" argument must be a typed array');
+    }
+    new Uint8Array(array.buffer, array.byteOffset, array.byteLength).fill(0);
+    return array;
+  },
+  configurable: true,
+  writable: true,
+});
 
 globalThis.console = new Console({
   stdout: process.stdout,

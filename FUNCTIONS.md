@@ -7,9 +7,9 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
 - [Importing](#importing)
 - [Conventions](#conventions)
 - [`math`](#math)
-  - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat)
+  - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat), [`math.secureRandomInt`](#mathsecurerandomint)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
-  - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
+  - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.SecureRandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
   - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
 - [`delay`](#delay)
   - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
@@ -61,6 +61,7 @@ These rules apply to every function:
 - **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
 - **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` throw on the call; their promise never rejects because of invalid input.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements is used with both classes: `delay.fixedDelay({ ms: "1000" })` throws a `TypeError` and `delay.fixedDelay({ ms: -1 })` throws a `RangeError`, with the same message. Both classes extend `Error`.
+- **Errors from the runtime.** An error that isn't about the input, such as a runtime without `crypto.getRandomValues()` for `math.secureRandomInt`, is a plain `Error`. It is thrown only after the input is validated, so invalid input always throws a `TypeError` or a `RangeError`.
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)). The reference lists them for each function, grouped by class, with the condition that throws each one.
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
 
@@ -72,13 +73,13 @@ Import it from the root as `math`, or import its functions and types by name fro
 
 #### Choosing a random function
 
-- **`math.randomInt`** returns an integer from `min` to `max`, both included. **`math.randomFloat`** returns a number from `min` up to, but not including, `max`, as `Math.random()` does from 0 to 1.
-- **Both use `Math.random()`.** Use them where nobody gains anything by predicting the result: games, simulations, sampling, retry jitter, test data.
-- **Not for security.** The language doesn't require `Math.random()` to be unpredictable, so don't use them for passwords, tokens, keys, verification codes or draws that someone could profit from predicting. For those, use the platform's `crypto.getRandomValues()` or `crypto.randomUUID()`.
+- **`math.randomInt` and `math.randomFloat`** use `Math.random()`. `randomInt` returns an integer from `min` to `max`, both included, and `randomFloat` a number from `min` up to, but not including, `max`, as `Math.random()` does from 0 to 1. Use them where nobody gains anything by predicting the result: games, simulations, sampling, retry jitter, test data. The language doesn't require `Math.random()` to be unpredictable, so don't use them where someone could.
+- **`math.secureRandomInt`** takes the same props as `randomInt` and returns an integer from the same range, drawn from `crypto.getRandomValues()`, the runtime's cryptographically secure random number generator, with every integer equally likely. Use it where someone could gain by predicting the result, such as drawing the winner of a raffle or picking a 6-digit verification code. Its randomness is as good as the runtime's generator: TSSuper adds none of its own.
+- **Tokens, session IDs and keys** need more than one integer: a result of `secureRandomInt` has at most 53 bits of randomness, too few for them. Use `crypto.randomUUID()`, which has 122 random bits, or fill a byte array of 16 bytes or more with `crypto.getRandomValues()`.
 
 #### `math.randomInt`
 
-Returns a random integer between `min` and `max`, both inclusive. It uses `Math.random()`, so it is not suitable for passwords, tokens, keys or other security-sensitive values (see [Choosing a random function](#choosing-a-random-function)).
+Returns a random integer between `min` and `max`, both inclusive. It uses `Math.random()`, so it is not suitable for values that must be hard to predict: for those, use [`math.secureRandomInt`](#mathsecurerandomint) (see [Choosing a random function](#choosing-a-random-function)).
 
 Reference: [`randomInt`](docs/api/math.md#randomint). Full example: [`examples/math/randomInt.ts`](examples/math/randomInt.ts).
 
@@ -87,6 +88,12 @@ Reference: [`randomInt`](docs/api/math.md#randomint). Full example: [`examples/m
 Returns a random number from `min` up to, but not including, `max`: from 0 to 1 by default, so `math.randomFloat()` gives a number in the same range as `Math.random()`. It uses `Math.random()` too, so it is not for security-sensitive values either.
 
 Reference: [`randomFloat`](docs/api/math.md#randomfloat). Full example: [`examples/math/randomFloat.ts`](examples/math/randomFloat.ts).
+
+#### `math.secureRandomInt`
+
+Returns a random integer between `min` and `max`, both inclusive, like `math.randomInt`, with the same props, defaults and error messages for invalid input, but drawn from `crypto.getRandomValues()` instead of `Math.random()`, and with every integer in the range equally likely. It reads `crypto` from `globalThis` each time it is called; a runtime without `crypto.getRandomValues()` makes it throw an `Error` (see [Conventions](#conventions)).
+
+Reference: [`secureRandomInt`](docs/api/math.md#securerandomint). Full example: [`examples/math/secureRandomInt.ts`](examples/math/secureRandomInt.ts).
 
 ### Rounding and limits
 
@@ -104,9 +111,9 @@ Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clam
 
 <a id="math-types"></a>
 
-### Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.RoundOptions`, `math.ClampOptions`
+### Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.SecureRandomIntProps`, `math.RoundOptions`, `math.ClampOptions`
 
-[`RandomIntProps`](docs/api/math.md#randomintprops) and [`RandomFloatProps`](docs/api/math.md#randomfloatprops) are the types of the props of `randomInt` and `randomFloat`, and [`RoundOptions`](docs/api/math.md#roundoptions) and [`ClampOptions`](docs/api/math.md#clampoptions) are the types of the options of `round` and `clamp`. All four are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
+[`RandomIntProps`](docs/api/math.md#randomintprops), [`RandomFloatProps`](docs/api/math.md#randomfloatprops) and [`SecureRandomIntProps`](docs/api/math.md#securerandomintprops) are the types of the props of `randomInt`, `randomFloat` and `secureRandomInt`, and [`RoundOptions`](docs/api/math.md#roundoptions) and [`ClampOptions`](docs/api/math.md#clampoptions) are the types of the options of `round` and `clamp`. All five are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
 
 ### Deprecated
 

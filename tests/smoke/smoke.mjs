@@ -36,7 +36,7 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // Each module is published twice: as a namespace of the root and as a
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
-  math: ["clamp", "formatNumber", "randomFloat", "randomInt", "round"],
+  math: ["clamp", "formatNumber", "randomFloat", "randomInt", "round", "secureRandomInt"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
@@ -53,12 +53,17 @@ const DELAY = MODULES.delay;
 // - the internal helpers, by their declaration (isProps is left out: every
 //   function uses it);
 // - the top-level constants, by their text. A bundler drops an unused one
-//   only when it is a plain literal (see src/math/functions/randomInt.ts),
-//   so a constant built some other way would stay in every bundle.
+//   only when it is a plain literal (see src/math/utils/intRange.ts), so a
+//   constant built some other way would stay in every bundle;
+// - the source of randomness, by the name of what is called.
 const SHARED_MARKERS = {
-  [declaration("intRange")]: ["randomInt"],
+  [declaration("intRange")]: ["randomInt", "secureRandomInt"],
+  "between -9007199254740991": ["randomInt", "secureRandomInt"],
   [declaration("randomIndex")]: ["randomInt"],
-  "between -9007199254740991": ["randomInt"],
+  [declaration("secureRandomIndex")]: ["secureRandomInt"],
+  // Each function keeps only its own source of randomness
+  "Math.random": ["randomFloat", "randomInt"],
+  getRandomValues: ["secureRandomInt"],
   [declaration("roundDecimal")]: ["formatNumber", "round"],
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: DELAY,
@@ -191,6 +196,17 @@ async function check(tssuper) {
   assert.ok(typeof unit === "number" && unit >= 0 && unit < 1, "randomFloat() in [0, 1)");
   assert.equal(math.randomFloat({ min: 5, max: 5 }), 5);
   assert.equal(math.randomInt({ min: 4, max: 4 }), 4);
+  // secureRandomInt draws from the runtime's crypto.getRandomValues, here the
+  // real one of Node.js. Taken out of the namespace it still works: it calls
+  // getRandomValues on globalThis.crypto, not on itself
+  const code = math.secureRandomInt({ min: 100000, max: 999999 });
+  assert.ok(Number.isSafeInteger(code) && code >= 100000 && code <= 999999, "secureRandomInt in range");
+  assert.equal(math.secureRandomInt({ min: 7, max: 7 }), 7);
+  const { secureRandomInt } = math;
+  const die = secureRandomInt({ min: 1, max: 6 });
+  assert.ok(Number.isSafeInteger(die) && die >= 1 && die <= 6, "detached secureRandomInt in range");
+  const wide = secureRandomInt({ min: 0, max: Number.MAX_SAFE_INTEGER });
+  assert.ok(Number.isSafeInteger(wide) && wide >= 0, "secureRandomInt over 53 bits");
   const roll = math.randomInt();
   assert.ok(Number.isInteger(roll) && roll >= 0 && roll <= 10, "randomInt() in 0..10");
   assert.equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01);
@@ -230,6 +246,10 @@ async function check(tssuper) {
     message: "props must be an object",
   });
   assert.throws(() => math.randomInt({ min: 2.5 }), RangeError);
+  assert.throws(() => math.secureRandomInt({ min: 2.5 }), {
+    name: "RangeError",
+    message: "min must be a safe integer (between -9007199254740991 and 9007199254740991)",
+  });
   assert.throws(() => math.clamp(1, { min: 2, max: 1 }), {
     name: "RangeError",
     message: "min must be less than or equal to max",
@@ -358,10 +378,12 @@ import {
   randomFloat,
   randomInt,
   round,
+  secureRandomInt,
   type ClampOptions,
   type RandomFloatProps,
   type RandomIntProps,
   type RoundOptions,
+  type SecureRandomIntProps,
 } from "@thainanluiz/tssuper/math";
 import {
   fixedDelay,
@@ -381,6 +403,8 @@ export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces:
 export const roundedValue: number = math.round(1.005, { decimalPlaces: 2 });
 export const places: math.RoundOptions = { decimalPlaces: 2 };
 export const range: math.RandomIntProps = { min: 1 };
+export const code: number = math.secureRandomInt({ min: 100000, max: 999999 });
+export const secureRange: math.SecureRandomIntProps = { min: 1, max: 6 };
 export const elapsed: Promise<number> = delay.fixedDelay({ ms: 10, returnElapsed: true }).promise;
 export const done: Promise<void> = delay.fixedDelay({ ms: 10 }).promise;
 export const options: delay.FixedDelayProps = { ms: 10, breakAt: 5 };
@@ -398,6 +422,8 @@ math.clamp(15, 0, 10);
 math.round(1.005, 2);
 // @ts-expect-error the bounds of randomFloat go in the props
 math.randomFloat(1, 2);
+// @ts-expect-error the bounds of secureRandomInt go in the props
+math.secureRandomInt(1, 6);
 // @ts-expect-error ms is required
 delay.fixedDelay({});
 
@@ -417,6 +443,11 @@ export const subpathFloat: number = randomFloat(floatRange);
 export const subpathFloatRange: RandomFloatProps = floatRange;
 export const sameRandomFloat: typeof math.randomFloat = randomFloat;
 export const forwardedFloatRange: RandomFloatProps = { min: maybeBound, max: maybeBound };
+export const forwardedRange: RandomIntProps = { min: maybeBound, max: maybeBound };
+export const subpathCode: number = secureRandomInt(secureRange);
+export const subpathSecureRange: SecureRandomIntProps = secureRange;
+export const sameSecureRandomInt: typeof math.secureRandomInt = secureRandomInt;
+export const forwardedSecureRange: SecureRandomIntProps = { min: maybeBound, max: maybeBound };
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;

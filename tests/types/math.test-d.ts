@@ -143,3 +143,54 @@ export function randomFloatMistakes() {
   // @ts-expect-error the bounds are min and max
   math.randomFloat({ from: 0, to: 1 });
 }
+
+declare const intProps: math.RandomIntProps;
+declare const secureProps: math.SecureRandomIntProps;
+
+// The bounds of the random integers are optional (0 and 10 by default), and
+// may also be undefined. Without exactOptionalPropertyTypes (this project's
+// setting) an optional field accepts undefined anyway, so
+// environments.test.ts checks that part with the option on
+export type RandomIntPropsShape = Expect<
+  Equal<math.RandomIntProps, { min?: number | undefined; max?: number | undefined }>
+>;
+export type SecureRandomIntPropsShape = Expect<
+  Equal<math.SecureRandomIntProps, { min?: number | undefined; max?: number | undefined }>
+>;
+
+// The props are optional, like those of randomInt
+export type SecureRandomIntSignature = Expect<
+  Equal<typeof math.secureRandomInt, (props?: math.SecureRandomIntProps) => number>
+>;
+
+// Never called: it only makes the compiler check each call
+export function secureRandomIntCalls() {
+  return [
+    math.secureRandomInt(),
+    math.secureRandomInt(undefined),
+    math.secureRandomInt({}),
+    math.secureRandomInt({ min: 1 }),
+    math.secureRandomInt({ max: 6 }),
+    math.secureRandomInt({ min: 100000, max: 999999 }),
+    math.secureRandomInt({ min: maybeBound, max: maybeBound }),
+    math.secureRandomInt(secureProps),
+    // The same bounds fit both functions
+    math.secureRandomInt(intProps),
+    math.randomInt(secureProps),
+  ] as const;
+}
+
+export type SecureRandomIntGivesNumber = Expect<
+  Equal<ReturnType<typeof secureRandomIntCalls>[number], number>
+>;
+
+export function secureRandomIntMistakes() {
+  // @ts-expect-error the bounds go in the props, not as arguments
+  math.secureRandomInt(1, 6);
+  // @ts-expect-error a bound must be a number
+  math.secureRandomInt({ min: "1" });
+  // @ts-expect-error props must be an object
+  math.secureRandomInt(null);
+  // @ts-expect-error there is no secure option: the function is the choice
+  math.randomInt({ min: 1, max: 6, secure: true });
+}

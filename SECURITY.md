@@ -36,9 +36,15 @@ The maintainer will reply in the report, keep you informed while a fix is prepar
 
 ## Scope
 
-TSSuper has no runtime dependencies, and its code uses only the ECMAScript standard library and timers. These are not vulnerabilities in TSSuper:
+TSSuper has no runtime dependencies, and its code uses only the ECMAScript standard library, timers and, in `math.secureRandomInt`, the runtime's `crypto.getRandomValues()`.
 
-- **Predictable output of `math.randomInt`.** It uses `Math.random()`, which is not cryptographically secure, and the [documentation](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomint) says not to use it for passwords, tokens or keys.
+**`math.secureRandomInt` is in scope.** It must return integers drawn from `crypto.getRandomValues()`, with every integer in the range equally likely. A result that doesn't come from `crypto.getRandomValues()`, or a bias that makes some integers more likely than others, is a vulnerability: report it privately, as described above.
+
+These are not vulnerabilities in TSSuper:
+
+- **Predictable output of `math.randomInt` and `math.randomFloat`.** They use `Math.random()`, which is not cryptographically secure, and the [documentation](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-a-random-function) says not to use them where someone could gain by predicting the result.
+- **A weakness of the runtime's own random number generator.** `math.secureRandomInt` is only as good as the `crypto.getRandomValues()` of the runtime it runs on. Report such a weakness to the runtime.
+- **Too few random bits for a token or key.** One result of `math.secureRandomInt` has at most 53 bits of randomness, and the documentation says to use `crypto.randomUUID()` or `crypto.getRandomValues()` for tokens and keys.
 - **Advisories for development dependencies** (`devDependencies`). They are not installed with TSSuper. Report them only if they can change the code that gets published.
 
 ## Verifying releases

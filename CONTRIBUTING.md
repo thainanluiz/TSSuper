@@ -107,6 +107,13 @@ See the [versioning policy](docs/versioning.md) for everything that counts as pu
 Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browsers.
 
 - Use only the ECMAScript standard library (ES2020) and the four timer functions declared in `src/globals.d.ts`: `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval`.
+- The one exception is `crypto.getRandomValues()`, for functions that need secure randomness, such as `math.secureRandomInt`:
+  - read `crypto` from `globalThis` when the function is called, never when the module loads: a read at the top level counts as a side effect for bundlers, which then can't drop the module, and it would miss a polyfill installed after the import;
+  - call `getRandomValues` as a method of `crypto`, never detached from it: Bun throws a `TypeError` for a detached call;
+  - type it locally by its shape, as `src/` has no DOM or Node.js typings;
+  - if the runtime lacks it, throw an `Error`, after validating the input.
+
+  Don't add it to `src/globals.d.ts`: some runtimes lack it.
 - Don't use Node.js-only APIs (`fs`, `process`, `Buffer`, `NodeJS.*` types) or browser-only APIs (`window`, `document`).
 - Keep timer handles in local variables typed as `ReturnType<typeof setTimeout>` (or `ReturnType<typeof setInterval>`), and never expose them in the public API: their type differs between runtimes.
 - Only add a global to `src/globals.d.ts` if it exists in every one of these runtimes.

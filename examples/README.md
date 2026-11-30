@@ -6,6 +6,7 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | --- | --- |
 | [`math/randomInt.ts`](math/randomInt.ts) | `math.randomInt` |
 | [`math/randomFloat.ts`](math/randomFloat.ts) | `math.randomFloat`, including the error when only `min` is given and it is above 1 |
+| [`math/secureRandomInt.ts`](math/secureRandomInt.ts) | `math.secureRandomInt`: a verification code and a raffle winner |
 | [`math/round.ts`](math/round.ts) | `math.round`, compared with `Math.round` and `toFixed` |
 | [`math/clamp.ts`](math/clamp.ts) | `math.clamp`, including a bound that is omitted |
 | [`math/formatNumber.ts`](math/formatNumber.ts) | `math.formatNumber`, which is deprecated, next to the same call with `math.round` |
@@ -59,10 +60,11 @@ npm run test:examples
 
 This builds the package, runs every `.ts` file in `examples/` (subfolders included) and checks that it prints what its `Example output` comment says. CI runs it on Node.js 22, 24 and 26, and it needs Node.js 22.18 or later.
 
-Each example runs as described in [Running an example](#running-an-example), against the build in `dist/`, with three changes that make its output the same on every run:
+Each example runs as described in [Running an example](#running-an-example), against the build in `dist/`, with four changes that make its output the same on every run:
 
 - **A virtual clock.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`, `Date` and `performance.now` use a virtual clock. When the example has nothing left to do but wait, the clock jumps straight to the next timer, so every duration is exact and an example that waits 2 seconds finishes in a few milliseconds.
 - **A fixed `Math.random`.** Each example runs twice: once with `Math.random()` always returning 0, and once with it always returning `1 - 2 ** -32` (about 0.99999999977). With these two values, `math.randomInt` returns `min` and `max` for any range of up to 2^32 integers, and `math.randomFloat` returns `min` and, in ordinary ranges, a number just below `max`.
+- **A `crypto.getRandomValues()` that returns zeros.** In both runs it fills the array it gets with zeros, so `math.secureRandomInt` always returns `min`. A value that never changes can't be checked by range, so an example of `secureRandomInt` prints only facts that hold for any result, such as the number of digits of a code.
 - **One output stream.** `console.error` and `console.warn` print with the rest of the output, in order, so they count as output too.
 
 How the `Example output` comment is compared:
@@ -76,4 +78,4 @@ An example also fails if it has no `// Example output:` comment, throws, exits w
 
 When an example fails, the check shows each line that doesn't match and why, then what the example printed, already formatted as `//` comment lines, so you can compare it with the comment or paste it in.
 
-The virtual clock only replaces the global timers. `node:timers/promises` and `AbortSignal.timeout` still use real time, and only `Math.random` is fixed, not `crypto.getRandomValues()`, so don't make an example's output depend on them.
+The virtual clock only replaces the global timers. `node:timers/promises` and `AbortSignal.timeout` still use real time, and only `Math.random` and `crypto.getRandomValues()` are fixed, not other sources of randomness such as `crypto.randomUUID()`, so don't make an example's output depend on them.
