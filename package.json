@@ -1,7 +1,7 @@
 {
   "name": "@thainanluiz/tssuper",
-  "version": "0.0.11",
-  "description": "Simple add-on for TypeScript",
+  "version": "0.1.0",
+  "description": "Zero-dependency TypeScript utilities: random integers, rounding, cancellable delays and repeaters.",
   "type": "commonjs",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -32,12 +32,20 @@
     "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
   "keywords": [
-    "jssuper",
-    "tssuper",
-    "javascript",
     "typescript",
-    "addon",
-    "library"
+    "utilities",
+    "utils",
+    "random",
+    "random-integer",
+    "round",
+    "rounding",
+    "delay",
+    "timer",
+    "repeat",
+    "interval",
+    "zero-dependency",
+    "esm",
+    "commonjs"
   ],
   "repository": {
     "type": "git",
@@ -49,6 +57,9 @@
   "homepage": "https://github.com/thainanluiz/TSSuper#readme",
   "author": "Thainan Luiz",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@types/jest": "^29.5.12",

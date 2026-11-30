@@ -8,6 +8,8 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 This release contains breaking changes. They are marked **Breaking** below, and the [migration guide](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) shows each one with code before and after.
 
 ### Changed
@@ -118,7 +120,8 @@ The changes in this version were not recorded.
 
 - `math.randomInt`: generates a random integer within a specified range.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/c4dd5bc8b63ec3ee19c77fb1012c36d0de2d3142...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/thainanluiz/TSSuper/compare/c4dd5bc8b63ec3ee19c77fb1012c36d0de2d3142...v0.1.0
 [0.0.12]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.12
 [0.0.11]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.11
 [0.0.10]: https://www.npmjs.com/package/@thainanluiz/tssuper/v/0.0.10
