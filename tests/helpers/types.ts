@@ -1,7 +1,7 @@
 /**
  * Helpers for the type tests (`tests/types/*.test-d.ts`). Those files are
- * checked by `npm run typecheck` and not run by Jest: a failing assertion is a
- * compile error.
+ * checked by `npm run typecheck` and not run by the test runner: a failing
+ * assertion is a compile error.
  */
 
 /** True only when A and B are exactly the same type, not just assignable. */

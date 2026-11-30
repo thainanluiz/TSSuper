@@ -1,3 +1,4 @@
+import { describe, expect, test, vi } from "vitest";
 import { deferred, type Deferred } from "../helpers/deferred";
 import { expectError } from "../helpers/errors";
 import { NOT_PROPS, withAnyProps } from "../helpers/props";
@@ -36,7 +37,7 @@ describe("fixedRepeater", () => {
   useFakeTimers();
 
   test("should call the callback the specified number of times with the specified delay", async () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const { promise } = fixedRepeater({ callback, ms: 1000, times: 3 });
     advanceTime(3000);
     expect(callback).toHaveBeenCalledTimes(3);
@@ -44,7 +45,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should call the callback with the specified delay", async () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const { promise } = fixedRepeater({ callback, ms: 1000, times: 3 });
     advanceTime(1000);
     expect(callback).toHaveBeenCalledTimes(1);
@@ -56,7 +57,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should call the callback once and resolve with 1 when times is 1", async () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const state = trackPromise(
       fixedRepeater({ callback, ms: 1000, times: 1 }).promise
     );
@@ -77,7 +78,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should stop the interval after the last repetition", () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     fixedRepeater({ callback, ms: 1000, times: 2 });
     advanceTime(10000);
     expect(callback).toHaveBeenCalledTimes(2);
@@ -85,7 +86,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should resolve early if cancel is called", async () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 3 });
     advanceTime(2000);
     cancel();
@@ -97,7 +98,7 @@ describe("fixedRepeater", () => {
     "counts the current call when cancelled inside callback %i",
     async (cancelOn) => {
       let calls = 0;
-      const callback = jest.fn(() => {
+      const callback = vi.fn(() => {
         calls++;
         if (calls === cancelOn) repeater.cancel();
       });
@@ -114,7 +115,7 @@ describe("fixedRepeater", () => {
   test("should resolve with the count and not reject if a callback cancels and then throws", async () => {
     // cancel wins: the error thrown after it is ignored
     let calls = 0;
-    const callback = jest.fn(() => {
+    const callback = vi.fn(() => {
       calls++;
       if (calls === 2) {
         repeater.cancel();
@@ -133,7 +134,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should resolve with 0 if cancel is called before the first call", async () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 3 });
     advanceTime(999);
     cancel();
@@ -144,7 +145,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should not call the callback again after cancel", () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const { cancel } = fixedRepeater({ callback, ms: 1000, times: 5 });
     advanceTime(1000);
     cancel();
@@ -154,7 +155,7 @@ describe("fixedRepeater", () => {
   });
 
   test("should ignore cancel after all repetitions are done", async () => {
-    const callback = jest.fn();
+    const callback = vi.fn();
     const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 3 });
     advanceTime(3000);
     await expect(promise).resolves.toBe(3);
@@ -169,7 +170,7 @@ describe("fixedRepeater", () => {
 
   test("should reject and stop repeating if the callback throws", async () => {
     const error = new Error("boom");
-    const callback = jest.fn(() => {
+    const callback = vi.fn(() => {
       throw error;
     });
     const { promise } = fixedRepeater({ callback, ms: 1000, times: 5 });
@@ -186,7 +187,7 @@ describe("fixedRepeater", () => {
 
   test("should ignore cancel after the callback has thrown", async () => {
     const error = new Error("boom");
-    const callback = jest.fn(() => {
+    const callback = vi.fn(() => {
       throw error;
     });
     const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 5 });
@@ -207,9 +208,9 @@ describe("fixedRepeater", () => {
   });
 
   test.each([null, 42, { then: "not a function" }])(
-    "should treat a callback returning %p as synchronous",
+    "should treat a callback returning %o as synchronous",
     async (value) => {
-      const callback = jest.fn(() => value);
+      const callback = vi.fn(() => value);
       const { promise } = fixedRepeater({ callback, ms: 1000, times: 3 });
       advanceTime(3000);
       expect(callback).toHaveBeenCalledTimes(3);
@@ -220,7 +221,7 @@ describe("fixedRepeater", () => {
   test("should reject and stop repeating if reading then from the returned value throws", async () => {
     // A revoked Proxy, for example, throws on any property read
     const error = new Error("then getter");
-    const callback = jest.fn(() => ({
+    const callback = vi.fn(() => ({
       get then(): never {
         throw error;
       },
@@ -247,7 +248,7 @@ describe("fixedRepeater", () => {
       const t0 = Date.now();
       const starts: number[] = [];
       const ends: number[] = [];
-      const callback = jest.fn(() => {
+      const callback = vi.fn(() => {
         starts.push(Date.now() - t0);
         shiftClock(workMs);
         ends.push(Date.now() - t0);
@@ -260,7 +261,7 @@ describe("fixedRepeater", () => {
       const t0 = Date.now();
       const starts: number[] = [];
       const ends: number[] = [];
-      const callback = jest.fn(async () => {
+      const callback = vi.fn(async () => {
         starts.push(Date.now() - t0);
         await sleep(workMs);
         ends.push(Date.now() - t0);
@@ -334,7 +335,7 @@ describe("fixedRepeater", () => {
       // The measured time is clamped at 0: a clock going back 1000 ms must not
       // add 1000 ms to the wait
       let calls = 0;
-      const callback = jest.fn(() => {
+      const callback = vi.fn(() => {
         calls++;
         if (calls === 1) shiftClock(-1000);
       });
@@ -354,7 +355,7 @@ describe("fixedRepeater", () => {
     // asked for, not at when the call happens.
     test("should never ask setTimeout for a negative delay when a sync call takes longer than ms", () => {
       const delays = recordTimeoutDelays();
-      const callback = jest.fn(() => shiftClock(700));
+      const callback = vi.fn(() => shiftClock(700));
       fixedRepeater({ callback, ms: 500, times: 3 });
 
       advanceTime(10000);
@@ -366,7 +367,7 @@ describe("fixedRepeater", () => {
     test("should never ask setTimeout for a negative delay when an async call takes longer than ms", async () => {
       const delays = recordTimeoutDelays();
       const slow = deferred();
-      const callback = jest.fn(() => slow.promise);
+      const callback = vi.fn(() => slow.promise);
       fixedRepeater({ callback, ms: 1000, times: 2 });
 
       advanceTime(1000);
@@ -383,7 +384,7 @@ describe("fixedRepeater", () => {
     // Each call returns a promise that the test settles through call(n)
     function asyncCallback() {
       const calls: Deferred<void>[] = [];
-      const callback = jest.fn(() => {
+      const callback = vi.fn(() => {
         const pending = deferred();
         calls.push(pending);
         return pending.promise;
@@ -453,7 +454,7 @@ describe("fixedRepeater", () => {
 
     test("should reject and stop repeating if the promise rejects", async () => {
       const error = new Error("boom");
-      const callback = jest.fn(() => Promise.reject(error));
+      const callback = vi.fn(() => Promise.reject(error));
       const { promise } = fixedRepeater({ callback, ms: 1000, times: 5 });
       const state = trackPromise(promise);
 
@@ -470,7 +471,7 @@ describe("fixedRepeater", () => {
 
     test("should reject if the promise of the last call rejects", async () => {
       const error = new Error("boom");
-      const callback = jest.fn(() => Promise.reject(error));
+      const callback = vi.fn(() => Promise.reject(error));
       const { promise } = fixedRepeater({ callback, ms: 1000, times: 1 });
       const state = trackPromise(promise);
 
@@ -535,7 +536,7 @@ describe("fixedRepeater", () => {
     test("should resolve with the current count if an async callback cancels before returning", async () => {
       const late = deferred();
       let calls = 0;
-      const callback = jest.fn(() => {
+      const callback = vi.fn(() => {
         calls++;
         if (calls === 2) {
           repeater.cancel();
@@ -562,7 +563,7 @@ describe("fixedRepeater", () => {
     });
 
     test("should ignore the rejection of an async callback that cancels and then throws", async () => {
-      const callback = jest.fn(async () => {
+      const callback = vi.fn(async () => {
         repeater.cancel();
         throw new Error("after cancel");
       });
@@ -606,7 +607,7 @@ describe("fixedRepeater", () => {
 
     test("should wait for a custom thenable to settle", async () => {
       const thenables: ReturnType<typeof manualThenable>[] = [];
-      const callback = jest.fn(() => {
+      const callback = vi.fn(() => {
         const next = manualThenable();
         thenables.push(next);
         return next.thenable;
@@ -637,7 +638,7 @@ describe("fixedRepeater", () => {
     test("should reject and stop repeating with the reason of a custom thenable", async () => {
       const error = new Error("boom");
       const thenable = manualThenable();
-      const callback = jest.fn(() => thenable.thenable);
+      const callback = vi.fn(() => thenable.thenable);
       const { promise } = fixedRepeater({ callback, ms: 1000, times: 3 });
       const state = trackPromise(promise);
 
@@ -654,7 +655,7 @@ describe("fixedRepeater", () => {
     });
 
     test("should follow a custom thenable only once even if it calls back twice", async () => {
-      const callback = jest.fn(() => ({
+      const callback = vi.fn(() => ({
         then(fulfill: (value?: unknown) => void) {
           fulfill();
           fulfill();
@@ -680,7 +681,7 @@ describe("fixedRepeater", () => {
 
     test("should reject with the error a custom thenable throws from then", async () => {
       const error = new Error("then failed");
-      const callback = jest.fn(() => ({
+      const callback = vi.fn(() => ({
         then(): never {
           throw error;
         },
@@ -715,7 +716,7 @@ describe("fixedRepeater", () => {
     });
 
     test("should accept props without a prototype", async () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       const props = Object.assign(Object.create(null), {
         callback,
         ms: 1000,
@@ -728,7 +729,7 @@ describe("fixedRepeater", () => {
     });
 
     test("should read the fields from getters of a class instance", async () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       class Job {
         get callback() {
           return callback;
@@ -780,7 +781,7 @@ describe("fixedRepeater", () => {
 
     // Above 2^31 - 1, setTimeout would silently fire after 1 ms
     test.each([NaN, Infinity, -Infinity, 0, -0, -1, 2147483648])(
-      "should throw a RangeError if ms is %p",
+      "should throw a RangeError if ms is %o",
       (ms) => {
         expectError(
           () => fixedRepeater({ callback: () => {}, ms, times: 3 }),
@@ -790,7 +791,7 @@ describe("fixedRepeater", () => {
       }
     );
 
-    test.each([0.5, 1, 2147483647])("should accept ms %p", (ms) => {
+    test.each([0.5, 1, 2147483647])("should accept ms %o", (ms) => {
       expect(() => fixedRepeater({ callback: () => {}, ms, times: 3 })).not.toThrow();
     });
   });
@@ -812,7 +813,7 @@ describe("fixedRepeater", () => {
     // integer above Number.MAX_SAFE_INTEGER: the call count stops growing at
     // 2^53 (2^53 + 1 === 2^53), so it would never reach times
     test.each([NaN, Infinity, -Infinity, 2.5, 0, -0, -3, 2 ** 53, 2 ** 53 + 2, 1e300])(
-      "should throw a RangeError if times is %p",
+      "should throw a RangeError if times is %o",
       (times) => {
         expectError(
           () => fixedRepeater({ callback: () => {}, ms: 1000, times }),
@@ -822,8 +823,8 @@ describe("fixedRepeater", () => {
       }
     );
 
-    test.each([1, Number.MAX_SAFE_INTEGER])("should accept times %p", async (times) => {
-      const callback = jest.fn();
+    test.each([1, Number.MAX_SAFE_INTEGER])("should accept times %o", async (times) => {
+      const callback = vi.fn();
       const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times });
       advanceTime(1000);
       cancel();
@@ -866,7 +867,7 @@ describe("fixedRepeater", () => {
     });
 
     test("should behave as without a signal when signal is undefined", async () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       const { promise } = fixedRepeater({ callback, ms: 1000, times: 2, signal: undefined });
       advanceTime(2000);
       await expect(promise).resolves.toBe(2);
@@ -886,7 +887,7 @@ describe("fixedRepeater", () => {
     describe.each(SIGNAL_KINDS)("with %s", (_label, create) => {
       test("should resolve with the count when times is reached, and remove its listener", async () => {
         const { signal, listeners } = create();
-        const callback = jest.fn();
+        const callback = vi.fn();
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
         expect(listeners()).toBe(1);
 
@@ -899,7 +900,7 @@ describe("fixedRepeater", () => {
 
       test("should resolve with the count on cancel, remove its listener and ignore a later abort", async () => {
         const { signal, abort, listeners } = create();
-        const callback = jest.fn();
+        const callback = vi.fn();
         const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 5, signal });
         const state = trackPromise(promise);
 
@@ -915,7 +916,7 @@ describe("fixedRepeater", () => {
       test("should reject with the error when the callback throws, and remove its listener", async () => {
         const { signal, listeners } = create();
         const error = new Error("callback failed");
-        const callback = jest.fn(() => {
+        const callback = vi.fn(() => {
           throw error;
         });
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
@@ -930,7 +931,7 @@ describe("fixedRepeater", () => {
       test("should reject with the error when the callback's promise rejects, and remove its listener", async () => {
         const { signal, listeners } = create();
         const error = new Error("async callback failed");
-        const callback = jest.fn(() => Promise.reject(error));
+        const callback = vi.fn(() => Promise.reject(error));
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
 
         advanceTime(1000);
@@ -943,7 +944,7 @@ describe("fixedRepeater", () => {
       test("should reject with the reason, never calling the callback, when aborted before the first call", async () => {
         const { signal, abort, listeners } = create();
         const reason = new Error("stopped");
-        const callback = jest.fn();
+        const callback = vi.fn();
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 3, signal }).promise);
 
         advanceTime(999);
@@ -960,7 +961,7 @@ describe("fixedRepeater", () => {
       test("should reject with the reason and make no further call when aborted between calls", async () => {
         const { signal, abort, listeners } = create();
         const reason = new Error("stopped");
-        const callback = jest.fn();
+        const callback = vi.fn();
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
 
         advanceTime(2500);
@@ -978,7 +979,7 @@ describe("fixedRepeater", () => {
         const { signal, abort, listeners } = create();
         const reason = new Error("stopped inside");
         let calls = 0;
-        const callback = jest.fn(() => {
+        const callback = vi.fn(() => {
           calls++;
           if (calls === 2) abort(reason);
         });
@@ -996,7 +997,7 @@ describe("fixedRepeater", () => {
       test("should reject with the reason, not the error, when a sync callback aborts and then throws", async () => {
         const { signal, abort } = create();
         const reason = new Error("stopped inside");
-        const callback = jest.fn(() => {
+        const callback = vi.fn(() => {
           abort(reason);
           throw new Error("after abort");
         });
@@ -1012,7 +1013,7 @@ describe("fixedRepeater", () => {
         const { signal, abort, listeners } = create();
         const reason = new Error("stopped");
         const pending = deferred();
-        const callback = jest.fn(() => pending.promise);
+        const callback = vi.fn(() => pending.promise);
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
 
         advanceTime(1000);
@@ -1037,7 +1038,7 @@ describe("fixedRepeater", () => {
       test("should make no further call when the pending promise resolves after the abort", async () => {
         const { signal, abort } = create();
         const pending = deferred();
-        const callback = jest.fn(() => pending.promise);
+        const callback = vi.fn(() => pending.promise);
         const state = trackPromise(fixedRepeater({ callback, ms: 1000, times: 5, signal }).promise);
 
         advanceTime(1000);
@@ -1055,7 +1056,7 @@ describe("fixedRepeater", () => {
         const { signal, abort, listeners } = create();
         const reason = new Error("already");
         abort(reason);
-        const callback = jest.fn();
+        const callback = vi.fn();
 
         const { promise, cancel } = fixedRepeater({ callback, ms: 1000, times: 3, signal });
         const state = trackPromise(promise);

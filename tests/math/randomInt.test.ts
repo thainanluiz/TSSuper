@@ -1,3 +1,4 @@
+import { describe, expect, test } from "vitest";
 import { expectError } from "../helpers/errors";
 import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import { MAX_RANDOM, withRandom } from "../helpers/random";
@@ -128,7 +129,7 @@ describe("randomInt", () => {
     });
 
     test.each([0, 0.5, MAX_RANDOM])(
-      "should stay in range and stop when Math.random always returns %p",
+      "should stay in range and stop when Math.random always returns %o",
       (random) => {
         const min = -(2 ** 51);
         const max = 2 ** 52;
@@ -180,7 +181,7 @@ describe("randomInt", () => {
     });
 
     test.each(NOT_SAFE_INTEGERS)(
-      `should throw a RangeError if ${field} is %p`,
+      `should throw a RangeError if ${field} is %o`,
       (value) => {
         expectError(() => callRandomInt(propsWith(value)), RangeError, message);
       }

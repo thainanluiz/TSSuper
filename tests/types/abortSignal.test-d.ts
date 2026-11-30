@@ -1,7 +1,7 @@
 /**
  * Type tests of signal and sleep. They are checked by `npm run typecheck`
- * (with the DOM and the Node.js typings), not run by Jest: a failing
- * assertion is a compile error. environments.test.ts checks the same API
+ * (with the DOM and the Node.js typings), not run by the test runner: a
+ * failing assertion is a compile error. environments.test.ts checks the same API
  * without the DOM, without Node.js, and with exactOptionalPropertyTypes.
  */
 import { delay } from "../helpers/subject";

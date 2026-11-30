@@ -1,3 +1,5 @@
+import { expect } from "vitest";
+
 type ErrorClass = new (...args: any[]) => Error;
 
 /**

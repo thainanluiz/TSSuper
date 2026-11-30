@@ -1,4 +1,5 @@
 import { getEventListeners } from "node:events";
+import { expect } from "vitest";
 import type { PromiseState } from "./timers";
 
 export const SIGNAL_ERROR = "signal must be an AbortSignal if defined";

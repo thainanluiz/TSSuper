@@ -1,3 +1,4 @@
+import { describe, expect, test } from "vitest";
 import { tssuper } from "./helpers/subject";
 
 describe("package entry point", () => {

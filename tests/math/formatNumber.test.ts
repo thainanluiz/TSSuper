@@ -1,3 +1,4 @@
+import { describe, expect, test } from "vitest";
 import { expectError } from "../helpers/errors";
 import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import { math } from "../helpers/subject";
@@ -119,7 +120,7 @@ describe("formatNumber", () => {
     });
 
     test.each([Infinity, -Infinity, NaN])(
-      "should throw a RangeError if number is %p",
+      "should throw a RangeError if number is %o",
       (number) => {
         expectError(
           () => formatNumber({ number, decimalPlaces: 2 }),
@@ -151,7 +152,7 @@ describe("formatNumber", () => {
     });
 
     test.each([2.5, NaN, Infinity, -Infinity])(
-      "should throw a RangeError if decimalPlaces is %p",
+      "should throw a RangeError if decimalPlaces is %o",
       (decimalPlaces) => {
         expectError(
           () => formatNumber({ number: 3.14, decimalPlaces }),

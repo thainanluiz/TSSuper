@@ -1,3 +1,4 @@
+import { describe, expect, test } from "vitest";
 import { expectError } from "../helpers/errors";
 import { NOT_PROPS, withAnyProps } from "../helpers/props";
 import {
@@ -167,11 +168,11 @@ describe("fixedDelay", () => {
       expectError(() => callFixedDelay({ breakAt: 500 }), TypeError, MS_ERROR);
     });
 
-    test.each(OUT_OF_RANGE_DELAYS)("should throw a RangeError if ms is %p", (ms) => {
+    test.each(OUT_OF_RANGE_DELAYS)("should throw a RangeError if ms is %o", (ms) => {
       expectError(() => fixedDelay({ ms }), RangeError, MS_ERROR);
     });
 
-    test.each([0.5, 1, 2147483647])("should accept ms %p", (ms) => {
+    test.each([0.5, 1, 2147483647])("should accept ms %o", (ms) => {
       expect(() => fixedDelay({ ms })).not.toThrow();
     });
   });
@@ -189,7 +190,7 @@ describe("fixedDelay", () => {
     );
 
     test.each(OUT_OF_RANGE_DELAYS)(
-      "should throw a RangeError if breakAt is %p",
+      "should throw a RangeError if breakAt is %o",
       (breakAt) => {
         expectError(
           () => fixedDelay({ ms: 1000, breakAt }),
@@ -199,7 +200,7 @@ describe("fixedDelay", () => {
       }
     );
 
-    test.each([0.5, 1, 2147483647, undefined])("should accept breakAt %p", (breakAt) => {
+    test.each([0.5, 1, 2147483647, undefined])("should accept breakAt %o", (breakAt) => {
       expect(() => fixedDelay({ ms: 1000, breakAt })).not.toThrow();
     });
   });

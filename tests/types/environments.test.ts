@@ -7,6 +7,7 @@
  */
 import { join } from "node:path";
 import ts from "typescript";
+import { describe, expect, test } from "vitest";
 
 const root = join(__dirname, "..", "..");
 const toPosix = (path: string) => path.replace(/\\/g, "/");

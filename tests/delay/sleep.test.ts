@@ -1,3 +1,4 @@
+import { describe, expect, test } from "vitest";
 import { expectError } from "../helpers/errors";
 import { NOT_PROPS } from "../helpers/props";
 import {
@@ -79,13 +80,13 @@ describe("sleep", () => {
 
     // 0 is rejected as in fixedDelay, with the same message
     test.each([0, -0, -1, NaN, Infinity, -Infinity, 2147483648])(
-      "should throw a RangeError if ms is %p",
+      "should throw a RangeError if ms is %o",
       (ms) => {
         expectError(() => sleep(ms), RangeError, MS_ERROR);
       }
     );
 
-    test.each([0.5, 1, 2147483647])("should accept ms %p", (ms) => {
+    test.each([0.5, 1, 2147483647])("should accept ms %o", (ms) => {
       expect(() => sleep(ms)).not.toThrow();
     });
   });

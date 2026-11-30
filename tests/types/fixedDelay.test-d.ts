@@ -1,6 +1,6 @@
 /**
- * Type tests. They are checked by `npm run typecheck`, not run by Jest: a
- * failing assertion is a compile error.
+ * Type tests. They are checked by `npm run typecheck`, not run by the test
+ * runner: a failing assertion is a compile error.
  */
 import { delay } from "../helpers/subject";
 import type { Equal, Expect } from "../helpers/types";

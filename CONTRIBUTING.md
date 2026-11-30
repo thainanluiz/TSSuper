@@ -23,7 +23,7 @@ npm ci
 | Command | What it does |
 | --- | --- |
 | `npm run typecheck` | Type-checks `src/` on its own, without Node.js or DOM typings (see [Runtime-agnostic code](#runtime-agnostic-code)), then type-checks `src/`, `tests/` and `examples/` together. |
-| `npm test` | Runs the Jest test suite in `tests/`. |
+| `npm test` | Runs the test suite in `tests/` once, with Vitest. To run only some of the tests, see [Running part of the tests](#running-part-of-the-tests). |
 | `npm run build` | Builds `dist/` with tsup: CommonJS, ESM and type declarations. |
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
@@ -34,6 +34,19 @@ Before opening a pull request, see [Pull requests](#pull-requests).
 `prepublishOnly` runs automatically before `npm publish`; you don't need to call it.
 
 To run an example, see [`examples/README.md`](examples/README.md).
+
+### Running part of the tests
+
+Arguments after `--` go to Vitest:
+
+```sh
+npm test -- sleep                       # test files whose path contains "sleep"
+npm test -- tests/delay/sleep.test.ts   # one test file
+npm test -- -t "validation order"       # tests whose full name matches a regular expression
+```
+
+- The full name of a test joins the names of its `describe` blocks and its own name with ` > `, so `npm test -- -t "sleep > validation order"` runs only that group of `sleep` tests.
+- Coverage is measured over all of `src/`, so `--coverage` with only part of the tests fails the 100% thresholds. Check coverage with the whole suite: `npm test -- --coverage`.
 
 ## Project structure
 
@@ -84,7 +97,7 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 - Keep timer handles in local variables typed as `ReturnType<typeof setTimeout>` (or `ReturnType<typeof setInterval>`), and never expose them in the public API: their type differs between runtimes.
 - Only add a global to `src/globals.d.ts` if it exists in every one of these runtimes.
 
-`npm run typecheck` enforces this: `src/tsconfig.json` checks `src/` with no Node.js or DOM typings, so any API outside that set fails to compile. Tests and examples run on Node.js and may use Node.js and Jest APIs.
+`npm run typecheck` enforces this: `src/tsconfig.json` checks `src/` with no Node.js or DOM typings, so any API outside that set fails to compile. Tests and examples run on Node.js and may use Node.js and Vitest APIs.
 
 ## Pull requests
 

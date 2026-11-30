@@ -2,16 +2,19 @@
  * Fake timer helpers. Every timer call to the test runner lives here, so the
  * tests do not depend on one runner's timer API.
  */
+import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
 
-let timeoutSpy: jest.SpyInstance | undefined;
+let timeoutSpy: MockInstance | undefined;
 
 /**
  * Use fake timers (including a fake `Date.now`) in every test of the
  * enclosing `describe` block, and drop any timer a test leaves behind.
+ * The runner's defaults apply: timers, `Date` and `performance` are fake,
+ * while `queueMicrotask`, `process.nextTick` and promise callbacks stay real.
  */
 export function useFakeTimers(): void {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
@@ -19,8 +22,8 @@ export function useFakeTimers(): void {
     // timers come back; restored later, it would put the fake one back
     timeoutSpy?.mockRestore();
     timeoutSpy = undefined;
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
   });
 }
 
@@ -31,14 +34,14 @@ export function useFakeTimers(): void {
  * Use only inside `useFakeTimers()`.
  */
 export function recordTimeoutDelays(): () => unknown[] {
-  const spy = jest.spyOn(globalThis, "setTimeout");
+  const spy = vi.spyOn(globalThis, "setTimeout");
   timeoutSpy = spy;
   return () => spy.mock.calls.map((call) => call[1]);
 }
 
 /** Move the fake clock forward, running every timer due in that time. */
 export function advanceTime(ms: number): void {
-  jest.advanceTimersByTime(ms);
+  vi.advanceTimersByTime(ms);
 }
 
 /**
@@ -46,7 +49,7 @@ export function advanceTime(ms: number): void {
  * timer that settles a promise can schedule new timers within the same move.
  */
 export async function advanceTimeAsync(ms: number): Promise<void> {
-  await jest.advanceTimersByTimeAsync(ms);
+  await vi.advanceTimersByTimeAsync(ms);
 }
 
 /**
@@ -56,7 +59,7 @@ export async function advanceTimeAsync(ms: number): Promise<void> {
  * keep their remaining delay.
  */
 export function shiftClock(ms: number): void {
-  jest.setSystemTime(Date.now() + ms);
+  vi.setSystemTime(Date.now() + ms);
 }
 
 /** A promise that resolves after `ms` on the fake clock. */
@@ -69,7 +72,7 @@ export function sleep(ms: number): Promise<void> {
  * alive, so a finished or cancelled operation must leave none.
  */
 export function pendingTimers(): number {
-  return jest.getTimerCount();
+  return vi.getTimerCount();
 }
 
 export type PromiseState<T> =
