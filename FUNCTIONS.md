@@ -4,20 +4,20 @@
 
 - [fixedRepeater](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeater.ts) ({ callback: Function, ms: number, times: number })
 
-  Calls a function a fixed number of times, with a fixed delay between each call.
+  Calls a function a fixed number of times at a fixed interval, without overlapping calls.
 
   ### Parameters
 
-  - `callback`: Function to be repeated.
-  - `ms`: Delay in milliseconds between each call (positive, at most `2147483647`).
+  - `callback`: Function to be repeated. It can be async: if it returns a promise (or another thenable), the repeater waits for it to settle before the next call, so calls never overlap. If that promise never settles, the repeater waits forever; call `cancel` to stop it.
+  - `ms`: Time in milliseconds from the start of one call to the start of the next; the first call happens `ms` after `fixedRepeater` is called (positive, at most `2147483647`). If the previous call's promise has not settled by then, the next call starts as soon as it settles.
   - `times`: Number of times to call the function (positive integer).
 
   ### Returns
 
   Returns an object `{ promise, cancel }`:
 
-  - `promise`: resolves with the number of calls made once all repetitions are done (or when `cancel` is called). If the callback throws, the repetitions stop and the promise rejects with that error.
-  - `cancel`: stops the repetitions and resolves the promise immediately.
+  - `promise`: resolves with the number of calls made once all repetitions are done, including the promise of the last call (or when `cancel` is called). If the callback throws or its promise rejects, the repetitions stop and the promise rejects with that error.
+  - `cancel`: stops the repetitions and resolves the promise immediately with the number of calls made so far, counting a call still in progress. Nothing that call does afterwards changes the result: a promise it returned is not awaited and is ignored even if it rejects, and an error it throws after calling `cancel` is ignored.
 
   <br>
 

@@ -21,6 +21,13 @@ This release contains breaking changes. They are marked **Breaking** below.
   - `ms must be a positive number` is now `ms must be a positive number (at most 2147483647)` (`fixedDelay` and `fixedRepeater`).
   - `breakAt must be a positive number if defined` is now `breakAt must be a positive number if defined (at most 2147483647)` (`fixedDelay`).
   - `times must be a positive number` is now `times must be a positive integer` (`fixedRepeater`).
+- **Breaking:** `delay.fixedRepeater` waits for callbacks that return a promise, so calls no longer overlap:
+  - Calls keep a fixed rhythm: each one starts `ms` after the previous one started. If the previous call returned a promise or another thenable (an object with a `then` method) that has not settled by then, the next call starts as soon as it settles. The timing changes only when a callback's promise takes longer than `ms`; synchronous callbacks keep the same timing. With `ms: 500` and a promise that takes 700 ms, calls now start at about 500, 1200 and 1900 ms instead of 500, 1000 and 1500 ms.
+  - The returned promise resolves once the promise of the last call settles; it used to resolve as soon as the last call returned. If a callback promise never settles, the repeater waits forever; call `cancel()` to stop it.
+  - A rejected callback promise stops the repetitions and rejects the returned promise. It used to be an unhandled rejection, which crashes Node.js by default; where the process survived, the repetitions went on and the returned promise resolved as if every call had succeeded.
+  - The `then` method of a returned thenable is now called. A lazy thenable returned without `await`, such as a query builder, used to be discarded without running and now runs.
+  - `cancel()` still resolves the returned promise right away. A callback promise still pending is not awaited, and its result is ignored, even if it rejects.
+  - To upgrade, handle rejections of the returned promise. If calls need to overlap as before, start the work without returning its promise and handle its errors in the callback, for example `callback: () => { work().catch(handleError); }` (with braces, the callback returns nothing).
 - The license changed from GPL-3.0-only to MIT. Versions 0.0.12 and earlier were released under GPL-3.0-only.
 - `delay.fixedRepeater` types its promise as `Promise<number>` (previously `Promise<number | void>`).
 - The package contents are now declared with the `files` field: the `dist` folder plus the files npm always includes, such as `README.md` and `LICENSE`.
@@ -33,7 +40,7 @@ This release contains breaking changes. They are marked **Breaking** below.
 
 - `math.randomInt`: the documented default range `{ min: 0, max: 10 }` now works. `randomInt()` and `randomInt({})` used to throw; `min` and `max` are now optional in `RandomIntProps`.
 - `delay.fixedDelay`: the pending `breakAt` timer is cleared when the delay ends, so it no longer keeps a Node.js process running.
-- `delay.fixedRepeater`: if the callback throws, the repetitions stop and the promise rejects with that error. Previously the interval kept running and the promise never settled.
+- `delay.fixedRepeater`: if the callback throws, the repetitions stop and the promise rejects with that error. Previously the error escaped as an uncaught exception, which crashes Node.js by default; where the process survived, the interval kept running without counting the failed call, so a callback that always threw never let the promise settle. If the callback calls `cancel()` and then throws, `cancel()` wins: the promise resolves and the error is ignored (it used to escape as an uncaught exception).
 - `delay.fixedRepeater`: when `cancel()` is called from inside the callback, the promise resolves with the number of calls made, including the current one. It used to resolve with one less (`0` when cancelled during the first call).
 
 ## [0.0.12] - 2024-07-10

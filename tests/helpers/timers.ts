@@ -3,6 +3,8 @@
  * tests do not depend on one runner's timer API.
  */
 
+let timeoutSpy: jest.SpyInstance | undefined;
+
 /**
  * Use fake timers (including a fake `Date.now`) in every test of the
  * enclosing `describe` block, and drop any timer a test leaves behind.
@@ -13,14 +15,53 @@ export function useFakeTimers(): void {
   });
 
   afterEach(() => {
+    // The spy wraps the fake setTimeout, so it has to go before the real
+    // timers come back; restored later, it would put the fake one back
+    timeoutSpy?.mockRestore();
+    timeoutSpy = undefined;
     jest.clearAllTimers();
     jest.useRealTimers();
   });
 }
 
+/**
+ * Record the delay passed to every `setTimeout` call from now on, until the
+ * end of the test (the timers still run on the fake clock). The fake clock
+ * runs a negative delay as 0, so this is how a test sees the delay asked for.
+ * Use only inside `useFakeTimers()`.
+ */
+export function recordTimeoutDelays(): () => unknown[] {
+  const spy = jest.spyOn(globalThis, "setTimeout");
+  timeoutSpy = spy;
+  return () => spy.mock.calls.map((call) => call[1]);
+}
+
 /** Move the fake clock forward, running every timer due in that time. */
 export function advanceTime(ms: number): void {
   jest.advanceTimersByTime(ms);
+}
+
+/**
+ * Like `advanceTime`, but lets promise callbacks run between timers, so a
+ * timer that settles a promise can schedule new timers within the same move.
+ */
+export async function advanceTimeAsync(ms: number): Promise<void> {
+  await jest.advanceTimersByTimeAsync(ms);
+}
+
+/**
+ * Jump the clock seen by `Date.now()` by `ms` (negative goes back) without
+ * running any timer. Inside a callback, it simulates `ms` of synchronous work
+ * for code that measures time with `Date.now()`. Timers already scheduled
+ * keep their remaining delay.
+ */
+export function shiftClock(ms: number): void {
+  jest.setSystemTime(Date.now() + ms);
+}
+
+/** A promise that resolves after `ms` on the fake clock. */
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
