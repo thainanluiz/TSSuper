@@ -20,6 +20,7 @@ npm ci
 | `npm test` | Runs the Jest test suite in `tests/`. |
 | `npm run build` | Builds `dist/` with tsup: CommonJS, ESM and type declarations. |
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
+| `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
 
@@ -80,7 +81,7 @@ These steps apply to every change, from a one-line fix to a new function:
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the JSDoc, `FUNCTIONS.md`, the README and the examples where they describe it.
 3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Fixed or Removed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`. CI runs the same checks on Node.js 22, 24 and 26, plus test coverage and an audit of runtime dependencies.
+4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
 
 ## Checklist for a new function
 
@@ -91,6 +92,25 @@ These steps apply to every change, from a one-line fix to a new function:
 5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper`. Run it and make sure its `Example output` comment matches what it prints.
 6. Document the function in `FUNCTIONS.md`.
 7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.
+
+## Releasing
+
+Releases are published to npm by GitHub Actions when a version tag is pushed, never from a local machine. For maintainers:
+
+1. Make sure `main` is up to date and its CI run is green.
+2. In `CHANGELOG.md`, rename `[Unreleased]` to the new version and today's date, add an empty `[Unreleased]` section above it, and update the comparison links at the bottom. Commit this on `main`.
+3. Pick the bump with the [versioning policy](docs/versioning.md) and run `npm version patch` or `npm version minor` (`npm version major` only from 1.0.0 on). With a clean working tree, it updates the version in `package.json` and `package-lock.json`, commits, and creates the tag `vX.Y.Z`.
+4. Push the commit and the tag with `git push --follow-tags`.
+
+Pushing the tag starts the [Publish workflow](.github/workflows/publish.yml), which you can follow in the Actions tab. It:
+
+- checks that the tag is `v` followed by the version in `package.json`, and that the tagged commit is on `main`. Prerelease versions, such as `1.2.0-rc.1`, are refused;
+- runs the same checks as CI: the type check, the tests with coverage, `check:package`, the smoke test and the audit of runtime dependencies;
+- packs the tarball, and a separate job publishes exactly that tarball with npm Trusted Publishing (OIDC, so no npm token is stored in GitHub) and a provenance statement. Only that job can request the publishing identity, and it runs no package code.
+
+If the workflow fails, fix the problem on `main` and release a new version. Don't move or reuse a tag that was already pushed. A version published to npm can never be published again, even after it is unpublished.
+
+Publishing depends on the package's trusted publisher settings on npmjs.com (workflow `publish.yml`, environment `npm`), which the maintainer configures once.
 
 ## License
 
