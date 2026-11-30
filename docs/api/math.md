@@ -1,10 +1,10 @@
 # math
 
 Random numbers, rounding, limits and statistics: [randomInt](#randomint),
-[randomFloat](#randomfloat), [secureRandomInt](#securerandomint), [round](#round), [clamp](#clamp)
-and [sum](#sum). Only [secureRandomInt](#securerandomint) is suitable for values that
-must be hard to predict. [formatNumber](#formatnumber) is deprecated: use
-[round](#round), which rounds the same way.
+[randomFloat](#randomfloat), [secureRandomInt](#securerandomint), [round](#round), [clamp](#clamp),
+[sum](#sum), [mean](#mean) and [median](#median). Only [secureRandomInt](#securerandomint)
+is suitable for values that must be hard to predict. [formatNumber](#formatnumber) is
+deprecated: use [round](#round), which rounds the same way.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -186,6 +186,172 @@ math.round(-2.5); // -3
 #### Since
 
 0.0.7
+
+***
+
+### mean()
+
+> **mean**(`values`): `number`
+
+The arithmetic mean of an array of numbers: the exact mean, rounded once to
+the nearest number.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers to average, a non-empty array of finite numbers. |
+
+#### Returns
+
+`number`
+
+The mean. It is never `-0`.
+
+#### Remarks
+
+**One rounding.** Adding the numbers one by one and dividing by the length
+rounds at every step: `[0.1, 0.2, 0.3]` gives `0.20000000000000004`, and
+dividing the exact [sum](#sum) still rounds twice and gives
+`0.19999999999999998`. `mean` returns the exact mean rounded once (to the
+nearest number, ties to even), so it returns `0.2`, and the mean of any
+number of copies of a value is that value. The order of the values doesn't
+change the result.
+
+**Always finite.** The mean of finite numbers is finite, even when their sum
+is too large for a number: `mean([Number.MAX_VALUE, Number.MAX_VALUE])`
+returns `Number.MAX_VALUE`.
+
+**Input.** It accepts the same input as [sum](#sum), except an empty array,
+which has no mean: only an array whose elements are all finite numbers.
+Typed arrays, sets and other iterables throw a `TypeError` without being
+read, so spread them into an array first, as in `mean([...set])`. A hole of
+a sparse array counts as `undefined`. The array is not changed. Keeping the
+mean exact takes about as long as [sum](#sum), several times as long as a
+plain `reduce`, and a few times longer than that when the values add up
+beyond `Number.MAX_VALUE`.
+
+The result is never `-0`: `mean([-0])` and `mean([-0, 0])` return `0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values must be a non-empty array`: `values` is an empty array.
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { math } from "@thainanluiz/tssuper";
+
+math.mean([4, 5, 3, 5, 4]); // 4.2
+math.mean([0.1, 0.2, 0.3]); // 0.2, where reduce and dividing give 0.20000000000000004
+math.mean([Number.MAX_VALUE, Number.MAX_VALUE]); // Number.MAX_VALUE
+
+try {
+  math.mean([]);
+} catch (error) {
+  console.log(error instanceof RangeError); // true
+  console.log((error as Error).message); // values must be a non-empty array
+}
+```
+
+#### See
+
+[examples/math/mean.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/mean.ts)
+
+#### Since
+
+0.2.1
+
+***
+
+### median()
+
+> **median**(`values`): `number`
+
+The median of an array of numbers: the middle value in numeric order or,
+for an even length, the exact midpoint of the two middle values, rounded
+once.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers, a non-empty array of finite numbers. It is not changed. |
+
+#### Returns
+
+`number`
+
+The median. It is never `-0`.
+
+#### Remarks
+
+**Sorted by value, on a copy.** The values are copied and sorted
+numerically, so the array passed in is not changed. This avoids two
+pitfalls of `sort()`: it changes the array, and without a comparator it
+sorts numbers as text, so `[10, 9, 1, 2].sort()` gives `[1, 10, 2, 9]`.
+
+**Even length.** The median is the midpoint of the two middle values,
+rounded once to the nearest number (ties to even). It never overflows:
+`median([Number.MAX_VALUE, Number.MAX_VALUE])` returns `Number.MAX_VALUE`.
+
+**Input.** It accepts the same input as [sum](#sum), except an empty array,
+which has no median: only an array whose elements are all finite numbers.
+Typed arrays, sets and other iterables throw a `TypeError` without being
+read, so spread them into an array first, as in `median([...set])`. A hole
+of a sparse array counts as `undefined`. The values are checked before they
+are copied, so a value that is not a number is never converted. The copy
+takes 8 bytes per value, and sorting it takes time proportional to
+`n log n`.
+
+The result is never `-0`: `median([-0])` and `median([-0, 0])` return `0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values must be a non-empty array`: `values` is an empty array.
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { math } from "@thainanluiz/tssuper";
+
+math.median([3, 1, 2]); // 2
+math.median([120, 95, 3000, 110]); // 115, the midpoint of 110 and 120
+
+const times = [10, 9, 1, 2];
+math.median(times); // 5.5
+console.log(times); // [10, 9, 1, 2], not changed
+```
+
+#### See
+
+[examples/math/median.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/median.ts)
+
+#### Since
+
+0.2.1
 
 ***
 

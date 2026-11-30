@@ -5,3 +5,5 @@ export { round } from "./round";
 export { randomFloat } from "./randomFloat";
 export { secureRandomInt } from "./secureRandomInt";
 export { sum } from "./sum";
+export { mean } from "./mean";
+export { median } from "./median";

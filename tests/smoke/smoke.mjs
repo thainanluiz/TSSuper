@@ -36,7 +36,17 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // Each module is published twice: as a namespace of the root and as a
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
-  math: ["clamp", "formatNumber", "randomFloat", "randomInt", "round", "secureRandomInt", "sum"],
+  math: [
+    "clamp",
+    "formatNumber",
+    "mean",
+    "median",
+    "randomFloat",
+    "randomInt",
+    "round",
+    "secureRandomInt",
+    "sum",
+  ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
@@ -64,8 +74,13 @@ const SHARED_MARKERS = {
   // Each function keeps only its own source of randomness
   "Math.random": ["randomFloat", "randomInt"],
   getRandomValues: ["secureRandomInt"],
+  [declaration("exactAdd")]: ["mean", "sum"],
+  [declaration("exactRound")]: ["mean", "sum"],
   [declaration("exactSum")]: ["sum"],
-  [declaration("checkValues")]: ["sum"],
+  [declaration("exactMean")]: ["mean"],
+  [declaration("nextNumber")]: ["mean"],
+  [declaration("subtractProduct")]: ["mean"],
+  [declaration("checkValues")]: ["mean", "median", "sum"],
   [declaration("roundDecimal")]: ["formatNumber", "round"],
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: DELAY,
@@ -218,6 +233,12 @@ async function check(tssuper) {
   assert.equal(math.sum([0.1, 0.2, 0.3]), 0.6);
   assert.equal(math.sum([1e308, 1e308, -1e308]), 1e308);
   assert.equal(math.sum([]), 0);
+  // The exact mean, rounded once, and the median of a sorted copy
+  assert.equal(math.mean([0.1, 0.2, 0.3]), 0.2);
+  assert.equal(math.mean([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE);
+  const unsorted = [10, 9, 1, 2];
+  assert.equal(math.median(unsorted), 5.5);
+  assert.deepEqual(unsorted, [10, 9, 1, 2]);
 
   const elapsed = await delay.fixedDelay({ ms: 5, returnElapsed: true }).promise;
   assert.equal(typeof elapsed, "number");
@@ -267,6 +288,14 @@ async function check(tssuper) {
   assert.throws(() => math.sum([1, , 3]), {
     name: "TypeError",
     message: "values[1] must be a finite number",
+  });
+  assert.throws(() => math.mean([]), {
+    name: "RangeError",
+    message: "values must be a non-empty array",
+  });
+  assert.throws(() => math.median(["3"]), {
+    name: "TypeError",
+    message: "values[0] must be a finite number",
   });
   assert.throws(() => math.round(1.5, { decimalPlaces: 101 }), {
     name: "RangeError",
@@ -385,6 +414,8 @@ const TYPES_CONSUMER = String.raw`import { delay, math } from "@thainanluiz/tssu
 import {
   clamp,
   formatNumber,
+  mean,
+  median,
   randomFloat,
   randomInt,
   round,
@@ -466,6 +497,13 @@ declare const readonlyValues: readonly number[];
 export const subpathTotal: number = sum(readonlyValues);
 export const tupleTotal: number = sum([1, 2, 3] as const);
 export const sameSum: typeof math.sum = sum;
+export const average: number = math.mean([0.1, 0.2, 0.3]);
+export const middle: number = math.median([10, 9, 1] as const);
+export const subpathAverage: number = mean(readonlyValues);
+export const subpathMiddle: number = median(readonlyValues);
+export const sameStatistics: [typeof math.mean, typeof math.median] = [mean, median];
+// @ts-expect-error median takes an array, not a Set
+median(new Set([1]));
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;

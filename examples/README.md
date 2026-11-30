@@ -10,6 +10,8 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | [`math/round.ts`](math/round.ts) | `math.round`, compared with `Math.round` and `toFixed` |
 | [`math/clamp.ts`](math/clamp.ts) | `math.clamp`, including a bound that is omitted |
 | [`math/sum.ts`](math/sum.ts) | `math.sum`, compared with adding the numbers one by one |
+| [`math/mean.ts`](math/mean.ts) | `math.mean`, compared with dividing the sum by the length, and the error for an empty array |
+| [`math/median.ts`](math/median.ts) | `math.median` next to `math.mean` with an outlier, and `sort()` without a comparator |
 | [`math/formatNumber.ts`](math/formatNumber.ts) | `math.formatNumber`, which is deprecated, next to the same call with `math.round` |
 | [`delay/fixedDelay.ts`](delay/fixedDelay.ts) | `delay.fixedDelay` |
 | [`delay/fixedRepeater.ts`](delay/fixedRepeater.ts) | `delay.fixedRepeater` |

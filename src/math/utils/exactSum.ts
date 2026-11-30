@@ -8,58 +8,58 @@ const MAX_VALUE = 1.7976931348623157e308;
 const HALF_MAX_ULP = 9.9792015476736e291;
 
 /**
- * The exact sum of finite numbers, rounded once to the nearest number (ties
- * to even): the result of `Math.sumPrecise` for finite input. The values must
- * already be validated as finite numbers.
- *
- * Shewchuk's algorithm, as in Python's `math.fsum`, with the overflow handling
- * of the `Math.sumPrecise` proposal. The running sum is kept exactly as a list
- * of partials: non-overlapping numbers, from the smallest magnitude to the
- * largest, plus a count of 2^1024 that the partials can't hold. So a step that
- * overflows doesn't lose anything, and the result is ±Infinity only when the
- * rounded exact sum is beyond Number.MAX_VALUE.
- *
- * Zeros are never kept as partials, and the result starts from +0, so it is
- * never -0.
+ * A sum kept exactly, as in Shewchuk's algorithm (the one of Python's
+ * `math.fsum`), with the overflow handling of the `Math.sumPrecise` proposal:
+ * `overflow * 2^1024` plus the sum of `partials`, which are non-overlapping
+ * nonzero numbers, from the smallest magnitude to the largest. A step that
+ * overflows moves 2^1024 into `overflow`, so nothing is lost.
  */
-export function exactSum(values: readonly number[]): number {
-  // The exact sum is overflow * 2^1024 + the sum of the partials
-  const partials: number[] = [];
-  let overflow = 0;
+export type PartialSums = { partials: number[]; overflow: number };
 
-  for (let i = 0; i < values.length; i++) {
-    let x = values[i]!;
-    let used = 0;
-    for (let j = 0; j < partials.length; j++) {
-      let y = partials[j]!;
+/** Add a finite number to `sums`, exactly. */
+export function exactAdd(sums: PartialSums, value: number): void {
+  const partials = sums.partials;
+  let x = value;
+  let used = 0;
+  for (let j = 0; j < partials.length; j++) {
+    let y = partials[j]!;
+    if (Math.abs(x) < Math.abs(y)) {
+      const swap = x;
+      x = y;
+      y = swap;
+    }
+    let hi = x + y;
+    if (hi === Infinity || hi === -Infinity) {
+      // Move 2^1024 out of x into overflow. |x| >= 2^1023 here, so both
+      // subtractions are exact, and x + y can't overflow afterwards.
+      const sign = hi > 0 ? 1 : -1;
+      sums.overflow += sign;
+      x = x - sign * TWO_POW_1023 - sign * TWO_POW_1023;
       if (Math.abs(x) < Math.abs(y)) {
         const swap = x;
         x = y;
         y = swap;
       }
-      let hi = x + y;
-      if (hi === Infinity || hi === -Infinity) {
-        // Move 2^1024 out of x into overflow. |x| >= 2^1023 here, so both
-        // subtractions are exact, and x + y can't overflow afterwards.
-        const sign = hi > 0 ? 1 : -1;
-        overflow += sign;
-        x = x - sign * TWO_POW_1023 - sign * TWO_POW_1023;
-        if (Math.abs(x) < Math.abs(y)) {
-          const swap = x;
-          x = y;
-          y = swap;
-        }
-        hi = x + y;
-      }
-      // Two-sum: hi + lo is exactly x + y, since |x| >= |y|
-      const lo = y - (hi - x);
-      if (lo !== 0) partials[used++] = lo;
-      x = hi;
+      hi = x + y;
     }
-    partials.length = used;
-    if (x !== 0) partials.push(x);
+    // Two-sum: hi + lo is exactly x + y, since |x| >= |y|
+    const lo = y - (hi - x);
+    if (lo !== 0) partials[used++] = lo;
+    x = hi;
   }
+  partials.length = used;
+  if (x !== 0) partials.push(x);
+}
 
+/**
+ * The exact value of `sums`, rounded once to the nearest number (ties to
+ * even). It is ±Infinity only when that rounded value is beyond
+ * Number.MAX_VALUE, and never -0: zeros are never kept as partials, and the
+ * result starts from +0. `sums` is not changed.
+ */
+export function exactRound(sums: PartialSums): number {
+  let partials = sums.partials;
+  const overflow = sums.overflow;
   let n = partials.length - 1;
   let hi = 0;
   let lo = 0;
@@ -93,6 +93,8 @@ export function exactSum(values: readonly number[]): number {
         : -Infinity;
     }
     if (lo !== 0) {
+      // Put lo back where next was, in a copy, so sums stays unchanged
+      partials = partials.slice();
       partials[++n] = lo;
       lo = 0;
     }
@@ -118,4 +120,15 @@ export function exactSum(values: readonly number[]): number {
   }
 
   return hi;
+}
+
+/**
+ * The exact sum of finite numbers, rounded once to the nearest number (ties
+ * to even): the result of `Math.sumPrecise` for finite input, but never -0.
+ * The values must already be validated as finite numbers.
+ */
+export function exactSum(values: readonly number[]): number {
+  const sums: PartialSums = { partials: [], overflow: 0 };
+  for (let i = 0; i < values.length; i++) exactAdd(sums, values[i]!);
+  return exactRound(sums);
 }

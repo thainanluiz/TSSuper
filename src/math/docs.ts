@@ -1,9 +1,9 @@
 /**
  * Random numbers, rounding, limits and statistics: {@link randomInt},
- * {@link randomFloat}, {@link secureRandomInt}, {@link round}, {@link clamp}
- * and {@link sum}. Only {@link secureRandomInt} is suitable for values that
- * must be hard to predict. {@link formatNumber} is deprecated: use
- * {@link round}, which rounds the same way.
+ * {@link randomFloat}, {@link secureRandomInt}, {@link round}, {@link clamp},
+ * {@link sum}, {@link mean} and {@link median}. Only {@link secureRandomInt}
+ * is suitable for values that must be hard to predict. {@link formatNumber} is
+ * deprecated: use {@link round}, which rounds the same way.
  *
  * Import the functions and types by name from `@thainanluiz/tssuper/math`,
  * added in 0.2.0, or use the `math` namespace of the package root, added in

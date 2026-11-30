@@ -10,6 +10,8 @@ describe("package entry point", () => {
     expect(Object.keys(tssuper.math).sort()).toEqual([
       "clamp",
       "formatNumber",
+      "mean",
+      "median",
       "randomFloat",
       "randomInt",
       "round",
@@ -27,6 +29,8 @@ describe("package entry point", () => {
     expect(typeof tssuper.math.round).toBe("function");
     expect(typeof tssuper.math.secureRandomInt).toBe("function");
     expect(typeof tssuper.math.sum).toBe("function");
+    expect(typeof tssuper.math.mean).toBe("function");
+    expect(typeof tssuper.math.median).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");
     expect(typeof tssuper.delay.fixedRepeater).toBe("function");

@@ -8,11 +8,11 @@
 [![Types included](https://img.shields.io/npm/types/@thainanluiz/tssuper)](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/thainanluiz/TSSuper/blob/main/package.json)
 
-Small, typed utilities for TypeScript and JavaScript: random integers, rounding, delays and repeated tasks.
+Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and clamping, sums and averages, delays and repeated tasks.
 
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
-- **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 1.7 KB minified for one function.
+- **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 2.4 KB minified for one function.
 - **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
 - **Portable by design.** The code uses only the ECMAScript 2020 standard library and timers, plus `crypto.getRandomValues()` in `math.secureRandomInt`, which Node.js, Deno, Bun and browsers provide. It uses no Node.js-only or browser-only APIs. See [Runtime support](#runtime-support) for what is verified.
 - **Cancellable timers.** Every delay can be stopped with an `AbortSignal`, `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
@@ -117,6 +117,8 @@ From `@thainanluiz/tssuper/math`, or as `math` from the root.
 | [`round(value, { decimalPlaces? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathround) | Rounds `value` to `decimalPlaces` decimal places (0 by default), halves away from zero: `1.005` becomes `1.01` with 2 places, and `-2.5` becomes `-3`, where `Math.round` gives `-2`. |
 | [`clamp(value, { min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathclamp) | Limits `value` to the range from `min` to `max`, both inclusive. Omit a bound to limit one side only. |
 | [`sum(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathsum) | Returns the sum of an array of numbers, exact and rounded once: `[0.1, 0.2, 0.3]` sums to `0.6`, where adding the numbers one by one gives `0.6000000000000001`. |
+| [`mean(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathmean) | Returns the arithmetic mean of an array of numbers, exact and rounded once: `[0.1, 0.2, 0.3]` gives `0.2`. An empty array throws. |
+| [`median(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathmedian) | Returns the middle value of an array of numbers, in numeric order, or the midpoint of the two middle values. The array passed in is not changed. An empty array throws. |
 | [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | **Deprecated.** Use `round`, which rounds the same way and takes the number directly. |
 
 ### `delay`

@@ -228,3 +228,40 @@ export function sumMistakes() {
   // @ts-expect-error sum takes the array, not props
   math.sum({ values: [1, 2] });
 }
+
+// mean and median take the array itself too, and promise not to change it
+export type StatisticsSignatures = [
+  Expect<Equal<typeof math.mean, (values: readonly number[]) => number>>,
+  Expect<Equal<typeof math.median, (values: readonly number[]) => number>>,
+];
+
+// Never called: it only makes the compiler check each call
+export function statisticsCalls() {
+  return [
+    math.mean([1, 2, 3]),
+    math.mean(numbers),
+    math.mean(readonlyNumbers),
+    math.mean([0.1, 0.2, 0.3] as const),
+    math.median([10, 9, 1]),
+    math.median(numbers),
+    math.median(readonlyNumbers),
+    math.median([10, 9, 1] as const),
+  ] as const;
+}
+
+export type StatisticsGiveNumber = Expect<Equal<ReturnType<typeof statisticsCalls>[number], number>>;
+
+export function statisticsMistakes() {
+  // @ts-expect-error only arrays: spread a typed array first
+  math.mean(new Float64Array(2));
+  // @ts-expect-error only arrays: spread a Set first
+  math.median(new Set([1, 2]));
+  // @ts-expect-error every element must be a number
+  math.mean([1, "2"] as (number | string)[]);
+  // @ts-expect-error every element must be a number
+  math.median(["3"]);
+  // @ts-expect-error the values are required
+  math.median();
+  // @ts-expect-error the values go in one array
+  math.mean(1, 2);
+}

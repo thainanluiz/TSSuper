@@ -9,7 +9,7 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
 - [`math`](#math)
   - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat), [`math.secureRandomInt`](#mathsecurerandomint)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
-  - [Statistics](#statistics): [`math.sum`](#mathsum)
+  - [Statistics](#statistics): [`math.sum`](#mathsum), [`math.mean`](#mathmean), [`math.median`](#mathmedian)
   - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.SecureRandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
   - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
 - [`delay`](#delay)
@@ -47,7 +47,7 @@ const { math, delay } = require("@thainanluiz/tssuper");
 
 Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
 
-**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild and Rollup, one function takes 0.7 to 1.7 KB minified (0.4 to 0.8 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use (1.8 to 3.0 KB minified, 0.85 to 1.2 KB gzipped, for one module). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
+**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes 0.5 to 2.4 KB minified (0.3 to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 7.2 KB minified for `math` and 3.0 KB for `delay` (2.6 and 1.2 KB gzipped). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
 
 Notes:
 
@@ -117,6 +117,20 @@ Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clam
 Returns the sum of an array of numbers: the exact sum, rounded once, so `math.sum([0.1, 0.2, 0.3])` returns `0.6`, where adding the numbers one by one gives `0.6000000000000001`. An empty array sums to `0`. It takes only arrays, so spread a `Set` or a typed array into one first, as in `math.sum([...set])`.
 
 Reference: [`sum`](docs/api/math.md#sum). Full example: [`examples/math/sum.ts`](examples/math/sum.ts).
+
+#### `math.mean`
+
+Returns the arithmetic mean of an array of numbers: the exact mean, rounded once, so `math.mean([0.1, 0.2, 0.3])` returns `0.2`. The mean of finite numbers is always finite, even when their sum is too large for a number. An empty array has no mean and throws a `RangeError`.
+
+Reference: [`mean`](docs/api/math.md#mean). Full example: [`examples/math/mean.ts`](examples/math/mean.ts).
+
+#### `math.median`
+
+Returns the middle value of an array of numbers, in numeric order, or the exact midpoint of the two middle values when the array has an even length. It sorts a copy, so the array passed in doesn't change. An empty array has no median and throws a `RangeError`.
+
+Reference: [`median`](docs/api/math.md#median). Full example: [`examples/math/median.ts`](examples/math/median.ts).
+
+`math.sum`, `math.mean` and `math.median` take the same input: an array whose elements are all finite numbers. The error for an invalid element gives its index.
 
 <a id="math-types"></a>
 
