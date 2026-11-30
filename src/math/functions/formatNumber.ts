@@ -14,23 +14,33 @@ function shiftDecimalPoint(value: number, places: number): number {
 }
 
 /**
- * Round a number to a given number of decimal places. Halves are rounded away
- * from zero based on the decimal value, so 1.005 becomes 1.01, and the result
- * is never -0.
+ * Round a number to a given number of decimal places.
+ *
+ * @remarks
+ * Halves are rounded away from zero based on the decimal value, so 1.005
+ * becomes 1.01, and the result is never -0.
  *
  * Invalid input throws a `TypeError` for a value of the wrong type and a
  * `RangeError` for a value of the right type that is not allowed.
  *
- * @param {FormatNumberProps} props { number, decimalPlaces }
+ * @param props - The number and the decimal places, `{ number, decimalPlaces }`.
  *
- * @returns {number} The rounded number.
+ * @returns The rounded number.
  *
- * @throws {TypeError} props must be an object
- * @throws {TypeError} number must be a number
- * @throws {RangeError} number must be a finite number
- * @throws {TypeError | RangeError} decimalPlaces must be an integer
- * @throws {RangeError} decimalPlaces must be non-negative
- * @throws {RangeError} decimalPlaces must be at most 100
+ * @throws `TypeError`
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `number must be a number`: `number` is not a number.
+ * - `decimalPlaces must be an integer`: `decimalPlaces` is not a number.
+ *
+ * @throws `RangeError`
+ * - `number must be a finite number`: `number` is `NaN`, `Infinity` or `-Infinity`.
+ * - `decimalPlaces must be an integer`: `decimalPlaces` is a number but not an integer, such as `NaN`, `Infinity` or `2.5`.
+ * - `decimalPlaces must be non-negative`: `decimalPlaces` is negative.
+ * - `decimalPlaces must be at most 100`: `decimalPlaces` is greater than 100.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/formatNumber.ts | examples/math/formatNumber.ts}
+ *
+ * @since 0.0.7
  */
 export function formatNumber(props: FormatNumberProps): number {
   // Validate props before reading it: destructuring null or undefined would

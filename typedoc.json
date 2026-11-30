@@ -1,0 +1,27 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/math/docs.ts", "src/delay/docs.ts"],
+  "tsconfig": "src/tsconfig.json",
+  "name": "@thainanluiz/tssuper",
+  "readme": "none",
+  "plugin": ["typedoc-plugin-markdown"],
+  "out": "docs/api",
+  "router": "module",
+  "hidePageHeader": true,
+  "hideBreadcrumbs": true,
+  "disableSources": true,
+  "groupOrder": ["Functions", "Type Aliases", "Interfaces", "*"],
+  "parametersFormat": "table",
+  "interfacePropertiesFormat": "table",
+  "typeAliasPropertiesFormat": "table",
+  "tableColumnSettings": { "hideDefaults": true },
+  "treatWarningsAsErrors": true,
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "invalidPath": true,
+    "rewrittenLink": true,
+    "notDocumented": true,
+    "unusedMergeModuleWith": true
+  }
+}

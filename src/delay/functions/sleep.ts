@@ -7,6 +7,7 @@ import { startDelay } from "../utils/startDelay";
 /**
  * Wait `ms` milliseconds, or until `signal` aborts.
  *
+ * @remarks
  * The promise resolves with undefined after `ms`. If `signal` aborts during
  * the wait, the timer is cleared and the promise rejects right away with the
  * signal's reason, or with an Error named "AbortError" and the message "This
@@ -19,15 +20,23 @@ import { startDelay } from "../utils/startDelay";
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {number} ms Delay in milliseconds (positive, at most 2147483647)
- * @param {SleepOptions} [options] { signal }
+ * @param ms - Delay in milliseconds (positive, at most 2147483647).
+ * @param options - The options, `{ signal }`. Optional.
  *
- * @returns {Promise<void>} A promise that resolves with undefined after `ms`,
- * or rejects with the signal's reason if `signal` aborts first.
+ * @returns A promise that resolves with undefined after `ms`, or rejects with
+ * the signal's reason if `signal` aborts first.
  *
- * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
- * @throws {TypeError} options must be an object if defined
- * @throws {TypeError} signal must be an AbortSignal if defined
+ * @throws `TypeError`
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
+ * - `options must be an object if defined`: `options` is `null`, a primitive, an array or a function.
+ * - `signal must be an AbortSignal if defined`: `options.signal` is defined but is not an abort signal.
+ *
+ * @throws `RangeError`
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/sleep.ts | examples/delay/sleep.ts}
+ *
+ * @since 0.2.0
  */
 export function sleep(ms: number, options?: SleepOptions): Promise<void> {
   // Validate that ms is a positive number within the timer limit: a value of

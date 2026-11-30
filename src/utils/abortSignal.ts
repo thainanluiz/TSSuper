@@ -6,6 +6,8 @@
  *
  * TSSuper declares this type instead of using the global `AbortSignal`, so its
  * type declarations compile without the DOM or the Node.js typings.
+ *
+ * @since 0.2.0
  */
 export interface AbortSignalLike {
   /** `true` once the signal has been aborted. */

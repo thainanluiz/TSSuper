@@ -63,6 +63,7 @@
     "check:package": "npm run build && publint && attw --pack .",
     "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
     "test:examples": "npm run build && node tests/examples/run.mjs",
+    "docs": "typedoc",
     "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
   "keywords": [
@@ -100,6 +101,8 @@
     "@vitest/coverage-v8": "5.1.0",
     "publint": "^0.3.25",
     "tsup": "^8.1.0",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
     "typescript": "^5.4.5",
     "vitest": "5.1.0"
   }

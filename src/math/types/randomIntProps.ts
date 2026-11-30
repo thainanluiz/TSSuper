@@ -1,3 +1,8 @@
+/**
+ * The props of {@link randomInt}.
+ *
+ * @since 0.0.1
+ */
 export type RandomIntProps = {
   /**
    * Minimum value (inclusive), a safe integer from -9007199254740991 to

@@ -13,6 +13,7 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * Call a function a fixed number of times at a fixed interval, without
  * overlapping calls.
  *
+ * @remarks
  * The first call happens `ms` after `fixedRepeater` is called, and each
  * following call starts `ms` after the previous one started. A call that takes
  * longer than `ms` delays the next one, which then starts as soon as it
@@ -32,9 +33,9 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedRepeaterProps} props { callback, ms, times, signal }
+ * @param props - The callback and its timing, `{ callback, ms, times, signal }`.
  *
- * @returns {object} An object containing the promise and a cancel function.
+ * @returns An object containing the promise and a cancel function.
  * The promise resolves with the number of calls made once the last call has
  * finished (including its promise). If the callback throws or its promise
  * rejects, the repetitions stop and the promise rejects with that error; if
@@ -45,14 +46,29 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * not awaited and is ignored even if it rejects, and an error it throws
  * afterwards is ignored.
  *
- * @throws {TypeError} props must be an object
- * @throws {TypeError} callback must be a function
- * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
- * @throws {TypeError | RangeError} times must be a positive integer (at most 9007199254740991)
- * @throws {TypeError} signal must be an AbortSignal if defined
+ * @throws `TypeError`
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `callback must be a function`: `callback` is not a function.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
+ * - `times must be a positive integer (at most 9007199254740991)`: `times` is not a number.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ *
+ * @throws `RangeError`
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ * - `times must be a positive integer (at most 9007199254740991)`: `times` is `0`, negative, a fraction, `NaN`, `Infinity` or above 9007199254740991.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeater.ts | examples/delay/fixedRepeater.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeaterAsync.ts | examples/delay/fixedRepeaterAsync.ts}, with an async callback
+ *
+ * @since 0.0.12
  */
 export function fixedRepeater(props: FixedRepeaterProps): {
+  /**
+   * Resolves with the number of calls made once the last call has finished,
+   * or rejects with the callback's error or the signal's reason.
+   */
   promise: Promise<number>;
+  /** Stops the repetitions and resolves the promise with the number of calls made so far. */
   cancel: () => void;
 } {
   // Validate props before reading it: destructuring null or undefined would

@@ -1,5 +1,10 @@
 import type { AbortSignalLike } from "../../utils/abortSignal";
 
+/**
+ * The props of {@link fixedRepeater}.
+ *
+ * @since 0.0.12
+ */
 export type FixedRepeaterProps = {
   /**
    * Function called on every repetition. It can be async: if it returns a
@@ -26,6 +31,8 @@ export type FixedRepeaterProps = {
    * when it is already aborted, the callback is never called and the promise
    * is rejected from the start. `cancel` resolves the promise with the number
    * of calls made instead.
+   *
+   * @since 0.2.0
    */
   signal?: AbortSignalLike | undefined;
 };

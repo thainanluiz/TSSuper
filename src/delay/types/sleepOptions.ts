@@ -1,5 +1,10 @@
 import type { AbortSignalLike } from "../../utils/abortSignal";
 
+/**
+ * The options of {@link sleep}.
+ *
+ * @since 0.2.0
+ */
 export type SleepOptions = {
   /**
    * Optional abort signal, such as `controller.signal`. When it aborts during

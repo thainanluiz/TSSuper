@@ -13,6 +13,7 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or
  * until `cancel` is called or `signal` aborts.
  *
+ * @remarks
  * If `signal` aborts, the timers are cleared and the promise rejects with the
  * signal's reason, or with an Error named "AbortError" and the message "This
  * operation was aborted" if the signal has no reason. If the signal is already
@@ -23,26 +24,38 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedDelayProps} props { ms, breakAt, signal } with returnElapsed omitted or false
+ * @param props - The delay, `{ ms, breakAt, signal }`, with `returnElapsed` omitted or `false`.
  *
- * @returns {object} An object containing the promise, which resolves with
+ * @returns An object containing the promise, which resolves with
  * undefined when the delay ends (or rejects with the signal's reason if
  * `signal` aborts), and a cancel function that ends it immediately.
  *
- * @throws {TypeError} props must be an object
- * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
- * @throws {TypeError | RangeError} breakAt must be a positive number if defined (at most 2147483647)
- * @throws {TypeError} returnElapsed must be a boolean if defined
- * @throws {TypeError} signal must be an AbortSignal if defined
+ * @throws `TypeError`
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number.
+ * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ *
+ * @throws `RangeError`
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
+ *
+ * @since 0.0.10
  */
 export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): {
+  /** Resolves with undefined when the delay ends, or rejects with the signal's reason if `signal` aborts. */
   promise: Promise<void>;
+  /** Ends the delay immediately and resolves the promise. */
   cancel: () => void;
 };
 /**
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or
  * until `cancel` is called or `signal` aborts.
  *
+ * @remarks
  * If `signal` aborts, the timers are cleared and the promise rejects with the
  * signal's reason, or with an Error named "AbortError" and the message "This
  * operation was aborted" if the signal has no reason. If the signal is already
@@ -53,27 +66,39 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedDelayProps} props { ms, breakAt, signal } with returnElapsed: true
+ * @param props - The delay, `{ ms, breakAt, signal }`, with `returnElapsed: true`.
  *
- * @returns {object} An object containing the promise, which resolves with the
+ * @returns An object containing the promise, which resolves with the
  * elapsed time in milliseconds when the delay ends (or rejects with the
  * signal's reason if `signal` aborts), and a cancel function that ends it
  * immediately.
  *
- * @throws {TypeError} props must be an object
- * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
- * @throws {TypeError | RangeError} breakAt must be a positive number if defined (at most 2147483647)
- * @throws {TypeError} returnElapsed must be a boolean if defined
- * @throws {TypeError} signal must be an AbortSignal if defined
+ * @throws `TypeError`
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number.
+ * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ *
+ * @throws `RangeError`
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
+ *
+ * @since 0.0.10
  */
 export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
+  /** Resolves with the elapsed time in milliseconds when the delay ends, or rejects with the signal's reason if `signal` aborts. */
   promise: Promise<number>;
+  /** Ends the delay immediately and resolves the promise. */
   cancel: () => void;
 };
 /**
  * Wait `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or
  * until `cancel` is called or `signal` aborts.
  *
+ * @remarks
  * If `signal` aborts, the timers are cleared and the promise rejects with the
  * signal's reason, or with an Error named "AbortError" and the message "This
  * operation was aborted" if the signal has no reason. If the signal is already
@@ -84,21 +109,32 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
  * for a value of the wrong type and a `RangeError` for a value of the right
  * type that is not allowed.
  *
- * @param {FixedDelayProps} props { ms, breakAt, returnElapsed, signal }
+ * @param props - The delay, `{ ms, breakAt, returnElapsed, signal }`.
  *
- * @returns {object} An object containing the promise, which resolves when the
+ * @returns An object containing the promise, which resolves when the
  * delay ends with the elapsed time in milliseconds if returnElapsed is true
  * (undefined otherwise) or rejects with the signal's reason if `signal`
  * aborts, and a cancel function that ends it immediately.
  *
- * @throws {TypeError} props must be an object
- * @throws {TypeError | RangeError} ms must be a positive number (at most 2147483647)
- * @throws {TypeError | RangeError} breakAt must be a positive number if defined (at most 2147483647)
- * @throws {TypeError} returnElapsed must be a boolean if defined
- * @throws {TypeError} signal must be an AbortSignal if defined
+ * @throws `TypeError`
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is defined but is not a number.
+ * - `returnElapsed must be a boolean if defined`: `returnElapsed` is defined but is not a boolean.
+ * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal.
+ *
+ * @throws `RangeError`
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ * - `breakAt must be a positive number if defined (at most 2147483647)`: `breakAt` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
+ *
+ * @since 0.0.10
  */
 export function fixedDelay(props: FixedDelayProps): {
+  /** Resolves when the delay ends, with the elapsed time in milliseconds if `returnElapsed` is true (undefined otherwise), or rejects with the signal's reason if `signal` aborts. */
   promise: Promise<number | void>;
+  /** Ends the delay immediately and resolves the promise. */
   cancel: () => void;
 };
 export function fixedDelay(props: FixedDelayProps): {

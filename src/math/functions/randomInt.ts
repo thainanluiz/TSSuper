@@ -14,6 +14,7 @@ const SAFE_RANGE = "between -9007199254740991 and 9007199254740991";
 /**
  * Generate a random integer between `min` and `max`, both inclusive.
  *
+ * @remarks
  * An omitted bound (absent or `undefined`) takes its default: 0 for `min`, 10
  * for `max`. Both bounds must be safe integers, and `max - min` must be at
  * most 9007199254740991. When an error compares `min` and `max` and one of
@@ -29,15 +30,24 @@ const SAFE_RANGE = "between -9007199254740991 and 9007199254740991";
  * Invalid input throws a `TypeError` for a value of the wrong type and a
  * `RangeError` for a value of the right type that is not allowed.
  *
- * @param {RandomIntProps} [props] { min = 0, max = 10 }
+ * @param props - The bounds, `{ min = 0, max = 10 }`. Optional.
  *
- * @returns {number} A random integer from `min` to `max`.
+ * @returns A random integer from `min` to `max`.
  *
- * @throws {TypeError} props must be an object if defined
- * @throws {TypeError | RangeError} min must be a safe integer (between -9007199254740991 and 9007199254740991)
- * @throws {TypeError | RangeError} max must be a safe integer (between -9007199254740991 and 9007199254740991)
- * @throws {RangeError} min must be less than or equal to max
- * @throws {RangeError} max - min must be at most 9007199254740991
+ * @throws `TypeError`
+ * - `props must be an object if defined`: `props` is `null`, a primitive, an array or a function.
+ * - `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is not a number.
+ * - `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is not a number.
+ *
+ * @throws `RangeError`
+ * - `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is a number but not a safe integer.
+ * - `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is a number but not a safe integer.
+ * - `min must be less than or equal to max`: `min` is greater than `max`.
+ * - `max - min must be at most 9007199254740991`: the range is too wide.
+ *
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomInt.ts | examples/math/randomInt.ts}
+ *
+ * @since 0.0.1
  */
 export function randomInt(props: RandomIntProps = {}): number {
   // Validate props before reading it: destructuring null would throw the
