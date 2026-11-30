@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/thainanluiz/TSSuper/blob/main/SECURITY.md
+    about: Don't open a public issue. The security policy explains how to report a vulnerability privately.
+  - name: API reference
+    url: https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md
+    about: The parameters, limits, error messages and edge cases of every function.

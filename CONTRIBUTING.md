@@ -2,6 +2,12 @@
 
 Thanks for helping improve TSSuper. This guide covers the local setup, the project layout, the conventions every function follows and what every pull request needs.
 
+Everyone who takes part in the project follows the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security vulnerability, don't open an issue: follow the [security policy](SECURITY.md).
+
+## Reporting bugs and suggesting features
+
+[Open an issue](https://github.com/thainanluiz/TSSuper/issues/new/choose) and choose the bug report or the feature request form. For a new function or a change to an existing one, open a feature request before writing the code, so the API can be agreed first.
+
 ## Setup
 
 You need npm and Node.js 22, 24 or 26 (the versions CI tests).
@@ -76,7 +82,7 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 
 ## Pull requests
 
-These steps apply to every change, from a one-line fix to a new function:
+These steps apply to every change, from a one-line fix to a new function, and the pull request template lists them as a checklist:
 
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the JSDoc, `FUNCTIONS.md`, the README and the examples where they describe it.

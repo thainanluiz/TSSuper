@@ -1,0 +1,43 @@
+name: Feature request
+description: Suggest a new function or a change to an existing one.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement.
+
+        TSSuper stays small on purpose: it has no runtime dependencies, its code runs on any JavaScript runtime (Node.js, Bun, Deno and browsers), and each function takes a single object argument. The [API conventions](https://github.com/thainanluiz/TSSuper/blob/main/CONTRIBUTING.md#api-conventions) describe what every function follows.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and why is it hard with the current functions?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API
+      description: If you have an idea of how it could look, show the call, its props and what it returns or throws. It is formatted as TypeScript, so you don't need backticks.
+      render: typescript
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: How do you solve this today, and what other options did you consider?
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - Yes, I'd like to open a pull request
+        - Maybe, with some guidance
+        - No
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the [existing issues](https://github.com/thainanluiz/TSSuper/issues?q=is%3Aissue) and this hasn't been suggested yet.
+          required: true

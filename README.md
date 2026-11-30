@@ -121,7 +121,8 @@ Older Node.js versions may work, but they are not tested.
 - [Changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md)
 - [Migration guide from 0.0.12 to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md)
 - [Versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md): while the version is below 1.0.0, a breaking change bumps the minor version.
-- [Contributing](https://github.com/thainanluiz/TSSuper/blob/main/CONTRIBUTING.md)
+- [Contributing](https://github.com/thainanluiz/TSSuper/blob/main/CONTRIBUTING.md) and the [Code of Conduct](https://github.com/thainanluiz/TSSuper/blob/main/CODE_OF_CONDUCT.md)
+- [Security policy](https://github.com/thainanluiz/TSSuper/blob/main/SECURITY.md): supported versions and how to report a vulnerability privately.
 
 ## License
 

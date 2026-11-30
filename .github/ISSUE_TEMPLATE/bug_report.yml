@@ -1,0 +1,85 @@
+name: Bug report
+description: A function throws, returns a wrong result or does something its documentation doesn't say.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        - To report a security vulnerability, don't open an issue: follow the [security policy](https://github.com/thainanluiz/TSSuper/blob/main/SECURITY.md).
+        - The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) documents the limits, error messages and edge cases of every function.
+  - type: input
+    id: version
+    attributes:
+      label: TSSuper version
+      description: Run `npm ls @thainanluiz/tssuper` to see the installed version.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Node.js
+        - Bun
+        - Deno
+        - Browser
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: runtime-version
+    attributes:
+      label: Runtime version
+      description: For example the output of `node --version`, or the browser name and version.
+      placeholder: "Node.js 22.11.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: module-format
+    attributes:
+      label: How do you load TSSuper?
+      options:
+        - ES modules (import)
+        - CommonJS (require)
+        - Through a bundler
+        - Not sure
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Code to reproduce
+      description: The smallest code that shows the bug. It is formatted as TypeScript, so you don't need backticks.
+      render: typescript
+      placeholder: |
+        import { math, delay } from "@thainanluiz/tssuper";
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen. If the API reference documents it, link to the section.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead, with the full error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that helps, such as your TypeScript version and `tsconfig.json` options for a type error.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the [existing issues](https://github.com/thainanluiz/TSSuper/issues?q=is%3Aissue) and this bug hasn't been reported yet.
+          required: true
+        - label: The bug happens with the latest version of TSSuper.
