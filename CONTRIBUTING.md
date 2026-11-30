@@ -1,6 +1,6 @@
 # Contributing to TSSuper
 
-Thanks for helping improve TSSuper. This guide covers the local setup, the project layout and the conventions every function follows.
+Thanks for helping improve TSSuper. This guide covers the local setup, the project layout, the conventions every function follows and what every pull request needs.
 
 ## Setup
 
@@ -21,7 +21,7 @@ npm ci
 | `npm run build` | Builds `dist/` with tsup: CommonJS, ESM and type declarations. |
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 
-Before opening a pull request, run `npm run typecheck`, `npm test` and `npm run check:package`. CI runs the same checks on Node.js 22, 24 and 26, plus test coverage and an audit of runtime dependencies.
+Before opening a pull request, see [Pull requests](#pull-requests).
 
 `prepublishOnly` runs automatically before `npm publish`; you don't need to call it.
 
@@ -46,7 +46,8 @@ tests/
   <module>/<fn>.test.ts     tests for each function
   helpers/                  shared test utilities
 examples/
-  <module>/<fn>.ts          one runnable example per function
+  <module>/<fn>.ts          one runnable example per function (some have more,
+                            such as delay/fixedRepeaterAsync.ts)
 docs/                       guides and policies
 ```
 
@@ -72,6 +73,15 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 
 `npm run typecheck` enforces this: `src/tsconfig.json` checks `src/` with no Node.js or DOM typings, so any API outside that set fails to compile. Tests and examples run on Node.js and may use Node.js and Jest APIs.
 
+## Pull requests
+
+These steps apply to every change, from a one-line fix to a new function:
+
+1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
+2. **Documentation.** If the change affects what users see, update the JSDoc, `FUNCTIONS.md`, the README and the examples where they describe it.
+3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Fixed or Removed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
+4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`. CI runs the same checks on Node.js 22, 24 and 26, plus test coverage and an audit of runtime dependencies.
+
 ## Checklist for a new function
 
 1. Implement it in `src/<module>/functions/<fn>.ts`, with input validation and JSDoc (`@throws` for every error message).
@@ -80,8 +90,7 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
 5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper`. Run it and make sure its `Example output` comment matches what it prints.
 6. Document the function in `FUNCTIONS.md`.
-7. Add an entry under `[Unreleased]` in `CHANGELOG.md`. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Entries for changes from outside contributors end by crediting the author and the pull request: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-8. Run `npm run typecheck`, `npm test` and `npm run check:package`.
+7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.
 
 ## License
 

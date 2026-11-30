@@ -46,7 +46,7 @@ Any change that can make existing code stop compiling, throw where it did not, o
 - Removing or renaming an exported namespace, function or type.
 - Adding a required parameter, or changing the type of an existing one in an incompatible way.
 - Changing the return type or the shape of a returned object in an incompatible way.
-- Changing the value returned for an accepted input, even when the change fixes a bug. Example: `math.formatNumber` returning `1.01` instead of `1` for `{ number: 1.005, decimalPlaces: 2 }`.
+- Changing the value returned for an accepted input, even when the change fixes a bug, unless the documentation already promised the new value (see [Bug fixes](#bug-fixes)). Example: `math.formatNumber` returning `1.01` instead of `1` for `{ number: 1.005, decimalPlaces: 2 }`.
 - Changing the class of a thrown error or the text of its message.
 - Stricter validation: rejecting an input that used to be accepted. Example: `delay.fixedRepeater` throwing for `times: 2.5`, which used to run 3 times.
 
@@ -54,7 +54,17 @@ These changes are not breaking:
 
 - Adding a new namespace, function, exported type or optional parameter.
 - Accepting an input that used to throw.
+- Fixing a function so that it does what its documentation already says (see [Bug fixes](#bug-fixes)).
 - Changes to internal code that keep the public API intact.
+
+### Bug fixes
+
+Every bug fix changes behavior, so each one is classified by what the documentation (the README, `FUNCTIONS.md` and the JSDoc) said before the fix:
+
+- **Not breaking:** the old behavior contradicted the documentation, and the fix makes the function do what it already promised. Code that depended on the old behavior depended on a bug. Example: `delay.fixedRepeater` documents that its promise resolves with the number of calls made, but when `cancel()` was called from inside the callback it resolved with one call less. That fix is listed under Fixed in the changelog, without the **Breaking** mark.
+- **Breaking:** the documentation did not specify the old behavior, or was ambiguous about it, so code could reasonably depend on it. Example: `math.formatNumber` was documented to round to a number of decimal places, without saying how halves are rounded, and returned `1` for `{ number: 1.005, decimalPlaces: 2 }`. Returning `1.01` fixes a bug, but it changes a result that nothing in the documentation ruled out, so it is breaking.
+
+A fix that rejects an input the function used to accept is always breaking, even when the documentation already excluded that input: calls that used to work would start to throw. When it is not clear which case applies, the fix is treated as breaking.
 
 ## How changes are announced
 

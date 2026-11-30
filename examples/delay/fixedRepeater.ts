@@ -37,3 +37,4 @@ setTimeout(() => {
 // Canceling the fixed repeater...
 // The callback was called 3 times.
 // (Without the cancel call, it would print "Hello, world!" 5 times)
+// For an async callback, see fixedRepeaterAsync.ts
