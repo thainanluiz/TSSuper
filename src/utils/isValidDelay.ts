@@ -5,7 +5,7 @@
  */
 export const MAX_DELAY_MS = 2147483647;
 
-/** Error message for an invalid `ms`, shared by fixedDelay and fixedRepeater. */
+/** Error message for an invalid `ms`, shared by every function that takes one. */
 export const MS_MESSAGE = `ms must be a positive number (at most ${MAX_DELAY_MS})`;
 
 /**

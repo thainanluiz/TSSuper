@@ -1,7 +1,7 @@
 import { SIGNAL_MESSAGE, isAbortSignal } from "../../utils/abortSignal";
 import { isProps } from "../../utils/isProps";
 import type { SleepOptions } from "../types/sleepOptions";
-import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
+import { MS_MESSAGE, isValidDelay } from "../../utils/isValidDelay";
 import { startDelay } from "../utils/startDelay";
 
 /**

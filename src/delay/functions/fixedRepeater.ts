@@ -2,7 +2,7 @@ import { SIGNAL_MESSAGE, abortReason, isAbortSignal } from "../../utils/abortSig
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FixedRepeaterProps } from "../types/fixedRepeaterProps";
 import { isPromiseLike } from "../utils/isPromiseLike";
-import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
+import { MS_MESSAGE, isValidDelay } from "../../utils/isValidDelay";
 
 // A plain literal (9007199254740991 is Number.MAX_SAFE_INTEGER): bundlers can
 // drop it from an app that imports only another function of the module, but

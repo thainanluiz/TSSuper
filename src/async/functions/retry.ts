@@ -4,7 +4,10 @@ import type { RetryOptions } from "../types/retryOptions";
 import type { TaskSignal } from "../types/taskSignal";
 
 const DEFAULT_ATTEMPTS = 3;
-// The largest delay setTimeout accepts, as in delay
+// The largest delay setTimeout accepts, MAX_DELAY_MS of src/utils/isValidDelay.ts.
+// Kept as a local plain literal on purpose: importing the shared constant was
+// measured to cost bytes in every bundle (a template built from it, MS_MESSAGE,
+// can't be dropped, and a file of its own adds an import to each module).
 const MAX_DELAY_MS = 2147483647;
 const ATTEMPTS_MESSAGE = "attempts must be a positive integer (at most 9007199254740991)";
 const DELAY_MESSAGE = "delay must be a number from 0 to 2147483647 or a function";

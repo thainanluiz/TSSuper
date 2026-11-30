@@ -1,7 +1,7 @@
 import { SIGNAL_MESSAGE, isAbortSignal } from "../../utils/abortSignal";
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FixedDelayProps } from "../types/fixedDelayProps";
-import { MS_MESSAGE, isValidDelay } from "../utils/isValidDelay";
+import { MS_MESSAGE, isValidDelay } from "../../utils/isValidDelay";
 import { startDelay } from "../utils/startDelay";
 
 // A plain literal (2147483647 is MAX_DELAY_MS): bundlers can drop it from an
