@@ -11,6 +11,7 @@ describe("package entry point", () => {
       "clamp",
       "formatNumber",
       "randomInt",
+      "round",
     ]);
     expect(Object.keys(tssuper.delay).sort()).toEqual([
       "fixedDelay",
@@ -19,6 +20,7 @@ describe("package entry point", () => {
     ]);
     expect(typeof tssuper.math.clamp).toBe("function");
     expect(typeof tssuper.math.randomInt).toBe("function");
+    expect(typeof tssuper.math.round).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");
     expect(typeof tssuper.delay.fixedRepeater).toBe("function");

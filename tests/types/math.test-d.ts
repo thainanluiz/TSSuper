@@ -53,3 +53,52 @@ export function mistakes() {
   // @ts-expect-error clamp has no decimalPlaces
   math.clamp(value, { max: 10, decimalPlaces: 2 });
 }
+
+declare const maybePlaces: number | undefined;
+declare const roundOptions: math.RoundOptions;
+
+// decimalPlaces is optional (0 by default), and may also be undefined
+export type RoundOptionsShape = Expect<
+  Equal<math.RoundOptions, { decimalPlaces?: number | undefined }>
+>;
+
+// The value comes first, the decimal places go in the optional options
+export type RoundSignature = Expect<
+  Equal<typeof math.round, (value: number, options?: math.RoundOptions) => number>
+>;
+
+// The deprecated formatNumber keeps its signature until it is removed
+export type FormatNumberSignature = Expect<
+  Equal<typeof math.formatNumber, (props: math.FormatNumberProps) => number>
+>;
+
+// Never called: it only makes the compiler check each call
+export function roundCalls() {
+  return [
+    math.round(value),
+    math.round(value, undefined),
+    math.round(value, {}),
+    math.round(value, { decimalPlaces: 2 }),
+    math.round(value, { decimalPlaces: maybePlaces }),
+    math.round(value, roundOptions),
+  ] as const;
+}
+
+export type RoundGivesNumber = Expect<Equal<ReturnType<typeof roundCalls>[number], number>>;
+
+export function roundMistakes() {
+  // @ts-expect-error the value is required
+  math.round();
+  // @ts-expect-error the value must be a number
+  math.round("1.5");
+  // @ts-expect-error decimalPlaces goes in the options, not as an argument
+  math.round(value, 2);
+  // @ts-expect-error round takes the value, not formatNumber's props
+  math.round({ number: value, decimalPlaces: 2 });
+  // @ts-expect-error decimalPlaces must be a number
+  math.round(value, { decimalPlaces: "2" });
+  // @ts-expect-error options must be an object
+  math.round(value, null);
+  // @ts-expect-error the option is decimalPlaces
+  math.round(value, { places: 2 });
+}

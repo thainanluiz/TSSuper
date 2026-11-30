@@ -92,7 +92,8 @@ docs/                       guides and policies
   - one `@throws` per error class, with the class in a code span, followed by one line per message, ``- `message`: when it is thrown``, in the order the function checks them;
   - the meaning, limits and default of each property in its own comment, with the default in words ("Defaults to `10`."), not with `@defaultValue`;
   - an `@example` with a short snippet that shows the results in comments, and an `@see` that links to the runnable example in `examples/`;
-  - `@since` with the version that adds the export, and on a property added after its type.
+  - `@since` with the version that adds the export, and on a property added after its type;
+  - on an export that is being replaced, `@deprecated` with the replacement and how long it stays at least, following the [deprecation policy](docs/versioning.md#deprecation). It keeps its `@since`.
 
   `npm test` fails if a type in braces follows `@param`, `@returns` or `@throws` (TypeDoc drops it without a warning, and with it the error class), or if an export has no `@since`.
 - **Work that waits can be stopped.** Functions that schedule work, like `delay.fixedDelay` and `delay.fixedRepeater`, return `{ promise, cancel }`: calling `cancel()` clears every pending timer and resolves the promise right away. A function that only waits, like `delay.sleep`, returns the promise itself.
@@ -118,7 +119,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
 
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the TSDoc comments in `src/`, run `npm run docs` and commit the regenerated `docs/api/`, and update `FUNCTIONS.md`, the README and the examples where they describe it.
-3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Fixed or Removed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
+3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Deprecated, Removed or Fixed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
 4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/` or `examples/`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
 
 ## Checklist for a new function

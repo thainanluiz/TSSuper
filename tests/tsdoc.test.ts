@@ -2,7 +2,7 @@
  * Guards for the TSDoc in src/ that the API reference generator does not
  * enforce: a JSDoc type in braces after `@param`, `@returns` or `@throws`
  * (dropped without a warning, and with it the error class of a `@throws`),
- * and a public export without `@since`.
+ * a public export without `@since`, and the `@deprecated` marks.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -26,6 +26,11 @@ const MODULES = { math: "src/math/index.ts", delay: "src/delay/index.ts" };
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 
+// The exports marked @deprecated, as module.name. Deprecating an export is a
+// decision of its own (docs/versioning.md), so the list is explicit: a mark
+// lost by accident fails here, and so does a new one until it is listed
+const DEPRECATED = ["math.FormatNumberProps", "math.formatNumber"];
+
 /**
  * The declarations a user sees: the overload signatures of a function that
  * has them (its implementation is not part of the API), or else every
@@ -38,6 +43,80 @@ function publicDeclarations(symbol: ts.Symbol): ts.Declaration[] {
       ts.isFunctionDeclaration(declaration) && declaration.body === undefined
   );
   return overloads.length > 0 ? overloads : declarations;
+}
+
+/** The text of each `@<name>` tag of a declaration. */
+function tagTexts(declaration: ts.Declaration, name: string): string[] {
+  return ts
+    .getJSDocTags(declaration)
+    .filter((tag) => tag.tagName.text === name)
+    .map((tag) => ts.getTextOfJSDocComment(tag.comment)?.trim() ?? "");
+}
+
+/** Where a declaration starts, as `path:line`. */
+function locate(declaration: ts.Declaration): string {
+  const file = declaration.getSourceFile();
+  const { line } = file.getLineAndCharacterOfPosition(declaration.getStart(file));
+  return where(file.fileName, line + 1);
+}
+
+type PublicExport = {
+  module: string;
+  name: string;
+  isValue: boolean;
+  declarations: ts.Declaration[];
+};
+
+let publicApi: PublicExport[] | undefined;
+
+/**
+ * Every export of the modules, with the declarations a user sees. A
+ * re-export is resolved to the declaration it comes from. Built once, with
+ * the compiler settings of src/tsconfig.json.
+ */
+function exportsOfModules(): PublicExport[] {
+  if (publicApi !== undefined) return publicApi;
+
+  const config = ts.getParsedCommandLineOfConfigFile(
+    join(src, "tsconfig.json"),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+      },
+    }
+  );
+  if (config === undefined) throw new Error("src/tsconfig.json could not be read");
+
+  const program = ts.createProgram(
+    Object.values(MODULES).map((file) => join(root, file)),
+    config.options
+  );
+  const checker = program.getTypeChecker();
+  const found: PublicExport[] = [];
+
+  for (const [module, file] of Object.entries(MODULES)) {
+    const sourceFile = program.getSourceFile(join(root, file));
+    const moduleSymbol = sourceFile && checker.getSymbolAtLocation(sourceFile);
+    if (!moduleSymbol) throw new Error(`${file} is not a module`);
+
+    for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+      const symbol =
+        exported.flags & ts.SymbolFlags.Alias
+          ? checker.getAliasedSymbol(exported)
+          : exported;
+      found.push({
+        module,
+        name: exported.name,
+        isValue: (symbol.flags & ts.SymbolFlags.Value) !== 0,
+        declarations: publicDeclarations(symbol),
+      });
+    }
+  }
+
+  publicApi = found;
+  return found;
 }
 
 describe("TSDoc in src", () => {
@@ -62,61 +141,20 @@ describe("TSDoc in src", () => {
   });
 
   test("should give every export of math and delay one @since version", () => {
-    const config = ts.getParsedCommandLineOfConfigFile(
-      join(src, "tsconfig.json"),
-      {},
-      {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-          throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
-        },
-      }
-    );
-    if (config === undefined) throw new Error("src/tsconfig.json could not be read");
-
-    const program = ts.createProgram(
-      Object.values(MODULES).map((file) => join(root, file)),
-      config.options
-    );
-    const checker = program.getTypeChecker();
-    const values: Record<string, string[]> = {};
+    const values: Record<string, string[]> = { math: [], delay: [] };
     const missing: string[] = [];
 
-    for (const [name, file] of Object.entries(MODULES)) {
-      const sourceFile = program.getSourceFile(join(root, file));
-      const moduleSymbol = sourceFile && checker.getSymbolAtLocation(sourceFile);
-      if (!moduleSymbol) throw new Error(`${file} is not a module`);
+    for (const { module, name, isValue, declarations } of exportsOfModules()) {
+      if (isValue) values[module]?.push(name);
+      if (declarations.length === 0) {
+        missing.push(`${MODULES[module as keyof typeof MODULES]} ${name} has no declaration to check`);
+      }
+      for (const declaration of declarations) {
+        const versions = tagTexts(declaration, "since");
+        if (versions.length === 1 && VERSION.test(versions[0] ?? "")) continue;
 
-      const moduleValues: string[] = [];
-      values[name] = moduleValues;
-      for (const exported of checker.getExportsOfModule(moduleSymbol)) {
-        // A re-export is checked at the declaration it comes from
-        const symbol =
-          exported.flags & ts.SymbolFlags.Alias
-            ? checker.getAliasedSymbol(exported)
-            : exported;
-        if (symbol.flags & ts.SymbolFlags.Value) moduleValues.push(exported.name);
-
-        const declarations = publicDeclarations(symbol);
-        if (declarations.length === 0) {
-          missing.push(`${file} ${exported.name} has no declaration to check`);
-        }
-        for (const declaration of declarations) {
-          const versions = ts
-            .getJSDocTags(declaration)
-            .filter((tag) => tag.tagName.text === "since")
-            .map((tag) => ts.getTextOfJSDocComment(tag.comment)?.trim() ?? "");
-          if (versions.length === 1 && VERSION.test(versions[0] ?? "")) continue;
-
-          const declarationFile = declaration.getSourceFile();
-          const { line } = declarationFile.getLineAndCharacterOfPosition(
-            declaration.getStart(declarationFile)
-          );
-          const foundText = versions.length === 0 ? "none" : versions.map((v) => `"${v}"`).join(", ");
-          missing.push(
-            `${where(declarationFile.fileName, line + 1)} ${name}.${exported.name} needs one @since <version>, found ${foundText}`
-          );
-        }
+        const foundText = versions.length === 0 ? "none" : versions.map((v) => `"${v}"`).join(", ");
+        missing.push(`${locate(declaration)} ${module}.${name} needs one @since <version>, found ${foundText}`);
       }
     }
 
@@ -126,5 +164,28 @@ describe("TSDoc in src", () => {
     expect(values["delay"]?.sort()).toEqual(Object.keys(tssuper.delay).sort());
 
     expect(missing).toEqual([]);
+  }, 30_000);
+
+  test("should keep @deprecated, with a link to what to use instead, on the deprecated exports only", () => {
+    const deprecated: string[] = [];
+    const problems: string[] = [];
+
+    for (const { module, name, declarations } of exportsOfModules()) {
+      const marks = declarations.map((declaration) => tagTexts(declaration, "deprecated"));
+      if (marks.every((texts) => texts.length === 0)) continue;
+
+      deprecated.push(`${module}.${name}`);
+      // Every declaration (every overload) carries one mark, and the mark
+      // says what replaces the export
+      declarations.forEach((declaration, index) => {
+        const texts = marks[index] ?? [];
+        if (texts.length !== 1 || !texts[0]?.includes("{@link ")) {
+          problems.push(`${locate(declaration)} ${module}.${name} needs one @deprecated with a {@link} to its replacement`);
+        }
+      });
+    }
+
+    expect(deprecated.sort()).toEqual([...DEPRECATED].sort());
+    expect(problems).toEqual([]);
   }, 30_000);
 });

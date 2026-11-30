@@ -50,7 +50,7 @@ import { math, delay } from "@thainanluiz/tssuper";
 console.log(math.randomInt({ min: 1, max: 6 })); // for example 4
 
 // Round to 2 decimal places, halves away from zero
-console.log(math.formatNumber({ number: 1.005, decimalPlaces: 2 })); // 1.01
+console.log(math.round(1.005, { decimalPlaces: 2 })); // 1.01
 
 // Wait half a second
 await delay.sleep(500);
@@ -92,7 +92,7 @@ Each module has its own subpath, which exports its functions and types by name. 
 
 ```ts
 // From a subpath
-import { randomInt, formatNumber } from "@thainanluiz/tssuper/math";
+import { randomInt, round } from "@thainanluiz/tssuper/math";
 import { fixedDelay, fixedRepeater, sleep } from "@thainanluiz/tssuper/delay";
 
 // From the root
@@ -112,8 +112,9 @@ From `@thainanluiz/tssuper/math`, or as `math` from the root.
 | Function | What it does |
 | --- | --- |
 | [`randomInt({ min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathrandomint) | Returns a random integer from `min` to `max`, both inclusive (0 to 10 by default). It uses `Math.random()`, so it is not for passwords, tokens or keys. |
-| [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | Rounds a number to a number of decimal places, halves away from zero, so `1.005` becomes `1.01`. |
+| [`round(value, { decimalPlaces? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathround) | Rounds `value` to `decimalPlaces` decimal places (0 by default), halves away from zero: `1.005` becomes `1.01` with 2 places, and `-2.5` becomes `-3`, where `Math.round` gives `-2`. |
 | [`clamp(value, { min?, max? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathclamp) | Limits `value` to the range from `min` to `max`, both inclusive. Omit a bound to limit one side only. |
+| [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | **Deprecated.** Use `round`, which rounds the same way and takes the number directly. |
 
 ### `delay`
 
@@ -127,7 +128,7 @@ From `@thainanluiz/tssuper/delay`, or as `delay` from the root.
 
 `cancel()` resolves the promise, while aborting `signal` rejects it with the signal's reason, as `fetch` does. See [Stopping early](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md#stopping-early-cancel-and-signal).
 
-The types are exported too: `RandomIntProps`, `FormatNumberProps` and `ClampOptions` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
+The types are exported too: `RandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on.
 
 ## Runtime support
 

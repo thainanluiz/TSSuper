@@ -32,6 +32,8 @@ export const withMinimal = delay.sleep(100, { signal: minimal });
 // An optional bound may be undefined too, so it can be forwarded as it is
 declare const maybeBound: number | undefined;
 export const clamped: number = math.clamp(5, { min: maybeBound, max: maybeBound });
+declare const maybePlaces: number | undefined;
+export const rounded: number = math.round(1.005, { decimalPlaces: maybePlaces });
 
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;

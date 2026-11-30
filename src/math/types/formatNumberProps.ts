@@ -1,6 +1,9 @@
 /**
  * The props of {@link formatNumber}.
  *
+ * @deprecated Use {@link round} with {@link RoundOptions} instead:
+ * `round(number, { decimalPlaces })`. This type won't be removed before 1.0.0.
+ *
  * @since 0.0.7
  */
 export type FormatNumberProps = {

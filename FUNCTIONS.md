@@ -8,8 +8,9 @@ TSSuper has two modules, `math` and `delay`. This page explains how to import th
 - [Conventions](#conventions)
 - [`math`](#math)
   - [Random numbers](#random-numbers): [`math.randomInt`](#mathrandomint)
-  - [Rounding and limits](#rounding-and-limits): [`math.formatNumber`](#mathformatnumber), [`math.clamp`](#mathclamp)
-  - [Types: `math.RandomIntProps`, `math.FormatNumberProps`, `math.ClampOptions`](#math-types)
+  - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
+  - [Types: `math.RandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
+  - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
 - [`delay`](#delay)
   - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
   - [`delay.fixedDelay`](#delayfixeddelay)
@@ -25,11 +26,11 @@ From its subpath, which exports the module's functions and types by name (added 
 
 ```ts
 // ES modules and TypeScript
-import { randomInt, formatNumber, type RandomIntProps } from "@thainanluiz/tssuper/math";
+import { randomInt, round, type RandomIntProps } from "@thainanluiz/tssuper/math";
 import { fixedDelay, fixedRepeater, sleep, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
 
 // CommonJS
-const { randomInt, formatNumber } = require("@thainanluiz/tssuper/math");
+const { randomInt, round } = require("@thainanluiz/tssuper/math");
 const { fixedDelay, fixedRepeater, sleep } = require("@thainanluiz/tssuper/delay");
 ```
 
@@ -77,11 +78,11 @@ Reference: [`randomInt`](docs/api/math.md#randomint). Full example: [`examples/m
 
 ### Rounding and limits
 
-#### `math.formatNumber`
+#### `math.round`
 
-Rounds a number to a given number of decimal places. Halves are rounded away from zero, based on the decimal value of the number rather than its binary value.
+Rounds a number to a given number of decimal places, 0 by default. Halves are rounded away from zero, so `-2.5` becomes `-3`, where `Math.round` gives `-2`. Rounding is based on the decimal value of the number rather than its binary value, so `1.005` with 2 decimal places becomes `1.01`.
 
-Reference: [`formatNumber`](docs/api/math.md#formatnumber). Full example: [`examples/math/formatNumber.ts`](examples/math/formatNumber.ts).
+Reference: [`round`](docs/api/math.md#round). Full example: [`examples/math/round.ts`](examples/math/round.ts).
 
 #### `math.clamp`
 
@@ -91,9 +92,19 @@ Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clam
 
 <a id="math-types"></a>
 
-### Types: `math.RandomIntProps`, `math.FormatNumberProps`, `math.ClampOptions`
+### Types: `math.RandomIntProps`, `math.RoundOptions`, `math.ClampOptions`
 
-[`RandomIntProps`](docs/api/math.md#randomintprops) and [`FormatNumberProps`](docs/api/math.md#formatnumberprops) are the props of `randomInt` and `formatNumber`, and [`ClampOptions`](docs/api/math.md#clampoptions) is the type of the options of `clamp`. All three are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
+[`RandomIntProps`](docs/api/math.md#randomintprops) is the type of the props of `randomInt`, and [`RoundOptions`](docs/api/math.md#roundoptions) and [`ClampOptions`](docs/api/math.md#clampoptions) are the types of the options of `round` and `clamp`. All three are exported as types of the `math` namespace, and by name from `@thainanluiz/tssuper/math`.
+
+### Deprecated
+
+A deprecated function still works as documented, with the same results and error messages, until a breaking release removes it. The [deprecation policy](docs/versioning.md#deprecation) explains the rules.
+
+#### `math.formatNumber`
+
+**Deprecated** since 0.2.1. Use [`math.round`](#mathround), which rounds the same way and takes the number directly: `math.formatNumber({ number, decimalPlaces })` returns the same result as `math.round(number, { decimalPlaces })` for every input `formatNumber` accepts. The error messages of the two functions differ. The type of its props, [`math.FormatNumberProps`](docs/api/math.md#formatnumberprops), is deprecated with it. Neither will be removed before 1.0.0.
+
+Reference: [`formatNumber`](docs/api/math.md#formatnumber). Full example, next to the same call with `math.round`: [`examples/math/formatNumber.ts`](examples/math/formatNumber.ts).
 
 ## `delay`
 

@@ -1,6 +1,7 @@
 /**
- * Random integers, rounding and limits: {@link randomInt}, {@link formatNumber}
- * and {@link clamp}.
+ * Random integers, rounding and limits: {@link randomInt}, {@link round} and
+ * {@link clamp}. {@link formatNumber} is deprecated: use {@link round}, which
+ * rounds the same way.
  *
  * Import the functions and types by name from `@thainanluiz/tssuper/math`,
  * added in 0.2.0, or use the `math` namespace of the package root, added in

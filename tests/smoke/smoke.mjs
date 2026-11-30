@@ -36,7 +36,7 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // Each module is published twice: as a namespace of the root and as a
 // subpath, @thainanluiz/tssuper/<module>. A new module or function goes here.
 const MODULES = {
-  math: ["clamp", "formatNumber", "randomInt"],
+  math: ["clamp", "formatNumber", "randomInt", "round"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
 };
 
@@ -58,8 +58,8 @@ const DELAY = MODULES.delay;
 const SHARED_MARKERS = {
   [declaration("randomIndex")]: ["randomInt"],
   "between -9007199254740991": ["randomInt"],
-  [declaration("roundDecimal")]: ["formatNumber"],
-  [declaration("shiftDecimalPoint")]: ["formatNumber"],
+  [declaration("roundDecimal")]: ["formatNumber", "round"],
+  [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: DELAY,
   "ms must be a positive number": DELAY,
   [declaration("isAbortSignal")]: DELAY,
@@ -190,6 +190,8 @@ async function check(tssuper) {
   const roll = math.randomInt();
   assert.ok(Number.isInteger(roll) && roll >= 0 && roll <= 10, "randomInt() in 0..10");
   assert.equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01);
+  assert.equal(math.round(1.005, { decimalPlaces: 2 }), 1.01);
+  assert.equal(math.round(-2.5), -3);
 
   const elapsed = await delay.fixedDelay({ ms: 5, returnElapsed: true }).promise;
   assert.equal(typeof elapsed, "number");
@@ -227,6 +229,10 @@ async function check(tssuper) {
   assert.throws(() => math.clamp(1, { min: 2, max: 1 }), {
     name: "RangeError",
     message: "min must be less than or equal to max",
+  });
+  assert.throws(() => math.round(1.5, { decimalPlaces: 101 }), {
+    name: "RangeError",
+    message: "decimalPlaces must be an integer (between 0 and 100)",
   });
   assert.throws(() => delay.fixedDelay({ ms: -1 }), RangeError);
   assert.throws(() => delay.sleep(0), RangeError);
@@ -342,8 +348,10 @@ import {
   clamp,
   formatNumber,
   randomInt,
+  round,
   type ClampOptions,
   type RandomIntProps,
+  type RoundOptions,
 } from "@thainanluiz/tssuper/math";
 import {
   fixedDelay,
@@ -358,6 +366,8 @@ export const clamped: number = math.clamp(15, { min: 0, max: 10 });
 export const bounds: math.ClampOptions = { min: 0 };
 export const roll: number = math.randomInt({ min: 1, max: 6 });
 export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces: 2 });
+export const roundedValue: number = math.round(1.005, { decimalPlaces: 2 });
+export const places: math.RoundOptions = { decimalPlaces: 2 };
 export const range: math.RandomIntProps = { min: 1 };
 export const elapsed: Promise<number> = delay.fixedDelay({ ms: 10, returnElapsed: true }).promise;
 export const done: Promise<void> = delay.fixedDelay({ ms: 10 }).promise;
@@ -372,6 +382,8 @@ export const count: Promise<number> = delay.fixedRepeater({
 math.randomInt({ min: "1" });
 // @ts-expect-error the bounds of clamp go in the options
 math.clamp(15, 0, 10);
+// @ts-expect-error decimalPlaces goes in the options of round
+math.round(1.005, 2);
 // @ts-expect-error ms is required
 delay.fixedDelay({});
 
@@ -382,6 +394,11 @@ export const sameClamp: typeof math.clamp = clamp;
 // An optional bound may be undefined (exactOptionalPropertyTypes is on)
 declare const maybeBound: number | undefined;
 export const forwardedBounds: ClampOptions = { min: maybeBound, max: maybeBound };
+export const subpathRoundedValue: number = round(1.005, places);
+export const subpathPlaces: RoundOptions = places;
+export const sameRound: typeof math.round = round;
+declare const maybePlaces: number | undefined;
+export const forwardedPlaces: RoundOptions = { decimalPlaces: maybePlaces };
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;

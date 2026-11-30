@@ -1,3 +1,6 @@
+/** Most decimal places that round and formatNumber accept. */
+export const MAX_DECIMAL_PLACES = 100;
+
 /**
  * Move the decimal point of a number by editing its exponent in decimal
  * notation, avoiding the binary floating-point error of multiplying by a

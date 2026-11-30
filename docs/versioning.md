@@ -60,6 +60,7 @@ Any change that can make existing code stop compiling, throw where it did not or
 These changes are not breaking:
 
 - Adding a new import path, namespace, function, exported type or optional parameter.
+- Deprecating a function, type or option (see [Deprecation](#deprecation)).
 - Accepting an input that used to throw.
 - Fixing a function so that it does what its documentation already says (see [Bug fixes](#bug-fixes)).
 - Changes to internal code that keep the public API intact.
@@ -73,6 +74,18 @@ Every bug fix changes behavior, so each one is classified by what the documentat
 
 A fix that rejects an input the function used to accept is always breaking, even when the documentation already excluded that input: calls that used to work would start to throw. When it is not clear which case applies, the fix is treated as breaking.
 
+## Deprecation
+
+A deprecated function, type or option still works exactly as documented, including its error messages, and still gets bug fixes, but a better replacement exists and it will be removed in a future release. Deprecation is announced in three places, and each one names the replacement:
+
+- under **Deprecated** in the changelog;
+- in the `@deprecated` tag of its documentation comment: editors then show its name struck through, and the reference of its module marks it;
+- in `FUNCTIONS.md`.
+
+Deprecating something is not a breaking change: code that uses it keeps compiling and running with the same results. TSSuper never prints a warning at run time. Linters can be set to report deprecated APIs; that is a choice of the project that uses them.
+
+Removing a deprecated function, type or option is a breaking change. It is made only in a breaking release, never in the release that deprecated it, and listed under **Removed** in the changelog, marked **Breaking**. The changelog entry that deprecates something says how long it stays at least, for example "not before 1.0.0".
+
 ## How changes are announced
 
-Every release is listed in [`CHANGELOG.md`](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md), following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Breaking changes are marked **Breaking** and describe what changed and what to do about it.
+Every release is listed in [`CHANGELOG.md`](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md), following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Breaking changes are marked **Breaking** and describe what changed and what to do about it. Deprecations are listed under **Deprecated**, with the replacement.

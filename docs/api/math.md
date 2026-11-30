@@ -1,7 +1,8 @@
 # math
 
-Random integers, rounding and limits: [randomInt](#randomint), [formatNumber](#formatnumber)
-and [clamp](#clamp).
+Random integers, rounding and limits: [randomInt](#randomint), [round](#round) and
+[clamp](#clamp). [formatNumber](#formatnumber) is deprecated: use [round](#round), which
+rounds the same way.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -99,7 +100,7 @@ try {
 
 ***
 
-### formatNumber()
+### ~~formatNumber()~~
 
 > **formatNumber**(`props`): `number`
 
@@ -119,6 +120,13 @@ from zero.
 The rounded number. It is a `number`, not a string, so trailing
 zeros are not kept: `{ number: 1.2, decimalPlaces: 2 }` returns `1.2`. To
 display a fixed number of digits, call `toFixed` on the result.
+
+#### Deprecated
+
+Use [round](#round) instead: `round(number, { decimalPlaces })`
+returns the same result for every input this function accepts. This function
+keeps working, with the same results and error messages, and won't be removed
+before 1.0.0.
 
 #### Remarks
 
@@ -154,13 +162,19 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 
 #### Example
 
+Each call to `formatNumber` and the call to `round` that replaces it:
+
 ```ts
 import { math } from "@thainanluiz/tssuper";
 
-console.log(math.formatNumber({ number: 3.14159, decimalPlaces: 2 })); // 3.14
-console.log(math.formatNumber({ number: 1.005, decimalPlaces: 2 })); // 1.01
-console.log(math.formatNumber({ number: -2.5, decimalPlaces: 0 })); // -3
-console.log(math.formatNumber({ number: 1.2, decimalPlaces: 2 }).toFixed(2)); // 1.20
+math.formatNumber({ number: 3.14159, decimalPlaces: 2 }); // 3.14
+math.round(3.14159, { decimalPlaces: 2 }); // 3.14
+
+math.formatNumber({ number: 1.005, decimalPlaces: 2 }); // 1.01
+math.round(1.005, { decimalPlaces: 2 }); // 1.01
+
+math.formatNumber({ number: -2.5, decimalPlaces: 0 }); // -3
+math.round(-2.5); // -3
 ```
 
 #### See
@@ -260,6 +274,92 @@ try {
 
 0.0.1
 
+***
+
+### round()
+
+> **round**(`value`, `options?`): `number`
+
+Round a number to a number of decimal places. Halves are rounded away from
+zero.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `value` | `number` | The number to round, a finite number. |
+| `options?` | [`RoundOptions`](#roundoptions) | The options, `{ decimalPlaces }`. Optional: `round(value)` rounds to an integer. |
+
+#### Returns
+
+`number`
+
+The rounded number. It is a `number`, not a string, so trailing
+zeros are not kept: `round(1.2, { decimalPlaces: 2 })` returns `1.2`. To
+display a fixed number of digits, call `toFixed` on the result.
+
+#### Remarks
+
+**Halves away from zero.** A number exactly halfway between two results is
+rounded away from zero, also below zero: `round(2.5)` returns `3` and
+`round(-2.5)` returns `-3`, where `Math.round(-2.5)` returns `-2`. Without
+`decimalPlaces`, the number is rounded to an integer.
+
+**Rounding uses the decimal value.** The number is rounded as JavaScript
+prints it (`String(value)`), not by its binary value, so `1.005` with 2
+decimal places gives `1.01`, where `(1.005).toFixed(2)` gives `"1.00"`.
+Other examples: `-1.005` gives `-1.01`, and `0.1 + 0.2` with 2 decimal
+places gives `0.3`.
+
+- Integers are returned unchanged. This includes every number of `2 ** 53`
+  or more in absolute value, such as `1e21`.
+- Numbers in exponential notation work: `1.5e-7` with 7 decimal places gives
+  `2e-7`, and `1e-7` with 2 decimal places gives `0`.
+- The result is never `-0`: `round(-0.4)` and `round(-0)` return `0`.
+- `NaN`, `Infinity` and `-Infinity` throw a `RangeError`, where `Math.round`
+  returns them.
+
+`round` replaces `formatNumber` and rounds the same way:
+`round(number, { decimalPlaces })` returns the same result as
+`formatNumber({ number, decimalPlaces })` for every input `formatNumber`
+accepts. Their error messages differ.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `value must be a finite number`: `value` is not a number, for example `"1.5"`, `null` or missing (`round()`).
+- `options must be an object if defined`: `options` is defined but is `null`, a primitive, an array or a function.
+- `decimalPlaces must be an integer (between 0 and 100)`: `decimalPlaces` is defined but is not a number, for example `"2"` or `null`.
+
+#### Throws
+
+`RangeError`
+- `value must be a finite number`: `value` is `NaN`, `Infinity` or `-Infinity`.
+- `decimalPlaces must be an integer (between 0 and 100)`: `decimalPlaces` is `NaN`, `Infinity`, `-Infinity`, a fraction such as `2.5`, negative or greater than 100.
+
+#### Example
+
+```ts
+import { math } from "@thainanluiz/tssuper";
+
+math.round(3.14159, { decimalPlaces: 2 }); // 3.14
+math.round(1.005, { decimalPlaces: 2 }); // 1.01
+math.round(2.5); // 3
+math.round(-2.5); // -3, where Math.round(-2.5) is -2
+math.round(1.2, { decimalPlaces: 2 }).toFixed(2); // "1.20"
+```
+
+#### See
+
+[examples/math/round.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/round.ts)
+
+#### Since
+
+0.2.1
+
 ## Type Aliases
 
 ### ClampOptions
@@ -281,11 +381,16 @@ The options of [clamp](#clamp).
 
 ***
 
-### FormatNumberProps
+### ~~FormatNumberProps~~
 
 > **FormatNumberProps** = `object`
 
 The props of [formatNumber](#formatnumber).
+
+#### Deprecated
+
+Use [round](#round) with [RoundOptions](#roundoptions) instead:
+`round(number, { decimalPlaces })`. This type won't be removed before 1.0.0.
 
 #### Since
 
@@ -295,8 +400,8 @@ The props of [formatNumber](#formatnumber).
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-number"></a> `number` | `number` | The number to round, a finite number. |
-| <a id="property-decimalplaces"></a> `decimalPlaces` | `number` | Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). |
+| <a id="property-number"></a> ~~`number`~~ | `number` | The number to round, a finite number. |
+| <a id="property-decimalplaces"></a> ~~`decimalPlaces`~~ | `number` | Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). |
 
 ***
 
@@ -327,3 +432,21 @@ console.log(randomInt(dice)); // an integer from 1 to 6
 | ------ | ------ | ------ |
 | <a id="property-min-1"></a> `min?` | `number` | Minimum value (inclusive), a safe integer from -9007199254740991 to 9007199254740991. Defaults to 0 when omitted or `undefined`. |
 | <a id="property-max-1"></a> `max?` | `number` | Maximum value (inclusive), a safe integer not less than `min`, with `max - min` at most 9007199254740991. Defaults to 10 when omitted or `undefined`. |
+
+***
+
+### RoundOptions
+
+> **RoundOptions** = `object`
+
+The options of [round](#round).
+
+#### Since
+
+0.2.1
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-decimalplaces-1"></a> `decimalPlaces?` | `number` | Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). Defaults to `0` when omitted or `undefined`, which rounds to an integer. **Since** 0.2.1 |

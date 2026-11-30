@@ -1,12 +1,15 @@
 import { PROPS_MESSAGE, isProps } from "../../utils/isProps";
 import type { FormatNumberProps } from "../types/formatNumberProps";
-import { roundDecimal } from "../utils/roundDecimal";
-
-const MAX_DECIMAL_PLACES = 100;
+import { MAX_DECIMAL_PLACES, roundDecimal } from "../utils/roundDecimal";
 
 /**
  * Round a number to a given number of decimal places. Halves are rounded away
  * from zero.
+ *
+ * @deprecated Use {@link round} instead: `round(number, { decimalPlaces })`
+ * returns the same result for every input this function accepts. This function
+ * keeps working, with the same results and error messages, and won't be removed
+ * before 1.0.0.
  *
  * @remarks
  * **Rounding uses the decimal value.** The number is rounded as JavaScript
@@ -42,13 +45,19 @@ const MAX_DECIMAL_PLACES = 100;
  * - `decimalPlaces must be at most 100`: `decimalPlaces` is greater than 100.
  *
  * @example
+ * Each call to `formatNumber` and the call to `round` that replaces it:
+ *
  * ```ts
  * import { math } from "@thainanluiz/tssuper";
  *
- * console.log(math.formatNumber({ number: 3.14159, decimalPlaces: 2 })); // 3.14
- * console.log(math.formatNumber({ number: 1.005, decimalPlaces: 2 })); // 1.01
- * console.log(math.formatNumber({ number: -2.5, decimalPlaces: 0 })); // -3
- * console.log(math.formatNumber({ number: 1.2, decimalPlaces: 2 }).toFixed(2)); // 1.20
+ * math.formatNumber({ number: 3.14159, decimalPlaces: 2 }); // 3.14
+ * math.round(3.14159, { decimalPlaces: 2 }); // 3.14
+ *
+ * math.formatNumber({ number: 1.005, decimalPlaces: 2 }); // 1.01
+ * math.round(1.005, { decimalPlaces: 2 }); // 1.01
+ *
+ * math.formatNumber({ number: -2.5, decimalPlaces: 0 }); // -3
+ * math.round(-2.5); // -3
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/formatNumber.ts | examples/math/formatNumber.ts}

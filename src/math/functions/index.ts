@@ -1,3 +1,4 @@
 export { randomInt } from "./randomInt";
 export { formatNumber } from "./formatNumber";
 export { clamp } from "./clamp";
+export { round } from "./round";
