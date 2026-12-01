@@ -43,14 +43,10 @@ import { checkValues } from "../utils/checkValues";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { median } from "@thainanluiz/tssuper/math";
  *
- * math.median([3, 1, 2]); // 2
- * math.median([120, 95, 3000, 110]); // 115, the midpoint of 110 and 120
- *
- * const times = [10, 9, 1, 2];
- * math.median(times); // 5.5
- * console.log(times); // [10, 9, 1, 2], not changed
+ * console.log(median([3, 1, 2])); // => 2
+ * console.log(median([10, 9, 1, 2])); // => 5.5
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/median.ts | examples/math/median.ts}

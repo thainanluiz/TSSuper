@@ -80,28 +80,14 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  *
  * @example
  * ```ts
- * import { delay } from "@thainanluiz/tssuper";
+ * import { fixedRepeater } from "@thainanluiz/tssuper/delay";
  *
- * // Synchronous callback: 3 calls, one every 200 ms
- * const count = await delay.fixedRepeater({
- *   callback: () => console.log("tick"),
- *   ms: 200,
+ * const { promise } = fixedRepeater({
+ *   callback: () => console.log("tick"), // => tick
+ *   ms: 1000,
  *   times: 3,
- * }).promise;
- * console.log(count); // 3
- *
- * // Async callback: poll until the work is done, at most 10 times
- * let attempts = 0;
- * const { promise, cancel } = delay.fixedRepeater({
- *   callback: async () => {
- *     attempts++;
- *     const done = attempts === 2; // stands for an async check, such as a fetch() call
- *     if (done) cancel();
- *   },
- *   ms: 500,
- *   times: 10,
  * });
- * console.log(await promise); // 2
+ * console.log(await promise); // => 3
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeater.ts | examples/delay/fixedRepeater.ts}

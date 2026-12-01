@@ -57,15 +57,12 @@ import { startDelay } from "../utils/startDelay";
  * ```ts
  * import { sleep } from "@thainanluiz/tssuper/delay";
  *
- * // Wait half a second
- * await sleep(500);
+ * await sleep(500); // wait half a second
  *
- * // Wait at most 1 second: AbortSignal.timeout aborts with a TimeoutError
- * try {
- *   await sleep(5000, { signal: AbortSignal.timeout(1000) });
- * } catch (error) {
- *   console.log((error as Error).name); // TimeoutError
- * }
+ * // A signal stops the wait early: AbortSignal.timeout rejects with a TimeoutError
+ * await sleep(5000, { signal: AbortSignal.timeout(1000) }).catch((error) => {
+ *   console.log(error.name); // => TimeoutError
+ * });
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/sleep.ts | examples/delay/sleep.ts}

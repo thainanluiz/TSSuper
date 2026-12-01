@@ -60,18 +60,11 @@ const MAX_ATTEMPTS = 64;
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { randomFloat } from "@thainanluiz/tssuper/math";
  *
- * math.randomFloat(); // a number from 0 up to, but not including, 1
- * math.randomFloat({ min: 18, max: 26 }); // from 18 up to, but not including, 26
- * math.randomFloat({ min: -1 }); // from -1 up to 1, because max defaults to 1
- *
- * try {
- *   math.randomFloat({ min: 5 });
- * } catch (error) {
- *   console.log(error instanceof RangeError); // true
- *   console.log((error as Error).message); // min must be less than or equal to max (max defaults to 1)
- * }
+ * // From min up to, but not including, max: 0 and 1 by default
+ * console.log(randomFloat()); // => 0.42 (0 to 1)
+ * console.log(randomFloat({ min: 18, max: 26 })); // => 21.8 (18 to 26)
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomFloat.ts | examples/math/randomFloat.ts}

@@ -61,16 +61,12 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  *
  * @example
  * ```ts
- * import { delay } from "@thainanluiz/tssuper";
+ * import { fixedDelay } from "@thainanluiz/tssuper/delay";
  *
- * // Wait half a second
- * await delay.fixedDelay({ ms: 500 }).promise;
- *
- * // Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
- * const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
- * console.log(await promise); // ~1000
- *
- * cancel(); // does nothing: the delay has already ended
+ * // Wait up to 5 seconds; cancel() ends the wait early, and the promise resolves
+ * const { promise, cancel } = fixedDelay({ ms: 5000 });
+ * setTimeout(cancel, 1000);
+ * console.log(await promise); // => undefined
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
@@ -135,16 +131,12 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
  *
  * @example
  * ```ts
- * import { delay } from "@thainanluiz/tssuper";
+ * import { fixedDelay } from "@thainanluiz/tssuper/delay";
  *
- * // Wait half a second
- * await delay.fixedDelay({ ms: 500 }).promise;
- *
- * // Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
- * const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
- * console.log(await promise); // ~1000
- *
- * cancel(); // does nothing: the delay has already ended
+ * // Wait up to 5 seconds; cancel() ends the wait early, and the promise resolves
+ * const { promise, cancel } = fixedDelay({ ms: 5000 });
+ * setTimeout(cancel, 1000);
+ * console.log(await promise); // => undefined
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
@@ -212,16 +204,12 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
  *
  * @example
  * ```ts
- * import { delay } from "@thainanluiz/tssuper";
+ * import { fixedDelay } from "@thainanluiz/tssuper/delay";
  *
- * // Wait half a second
- * await delay.fixedDelay({ ms: 500 }).promise;
- *
- * // Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
- * const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
- * console.log(await promise); // ~1000
- *
- * cancel(); // does nothing: the delay has already ended
+ * // Wait up to 5 seconds; cancel() ends the wait early, and the promise resolves
+ * const { promise, cancel } = fixedDelay({ ms: 5000 });
+ * setTimeout(cancel, 1000);
+ * console.log(await promise); // => undefined
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}

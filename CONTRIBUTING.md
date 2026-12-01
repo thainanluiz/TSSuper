@@ -27,7 +27,7 @@ npm ci
 | `npm run build` | Builds `dist/` with tsup: CommonJS, ESM and type declarations. |
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
-| `npm run test:examples` | Builds the package, runs every example and recipe in `examples/` and checks that it prints what it documents, with `// =>` comments or an `Example output` block (see [Checking the output](examples/README.md#checking-the-output)). It also runs the fixtures of the checker itself. |
+| `npm run test:examples` | Builds the package, runs every example and recipe in `examples/` and checks that it prints what it documents, with `// =>` comments or an `Example output` block (see [Checking the output](examples/README.md#checking-the-output)). It also runs, with the same rules, the code blocks with `// =>` in the TSDoc comments of `src/`, the README and `FUNCTIONS.md`, and the fixtures of the checker itself. |
 | `npm run docs` | Generates the reference of each module in `docs/api/` from the TSDoc comments in `src/`, with TypeDoc. It fails on any warning, such as an export or a property without documentation, an unknown tag or a broken link. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
@@ -92,7 +92,7 @@ docs/                       guides and policies
   - `@param name - description`, without a type in braces, and `@returns`, which also describes each member of a returned object, such as `promise` and `cancel`;
   - one `@throws` per error class, with the class in a code span, followed by one line per message, ``- `message`: when it is thrown``, in the order the function checks them;
   - the meaning, limits and default of each property in its own comment, with the default in words ("Defaults to `10`."), not with `@defaultValue`;
-  - an `@example` with the call and its result, in at most 8 lines and without a scenario, such as `console.log(round(2.5)); // => 3`, and an `@see` that links to the runnable example in `examples/`. Edge cases and error messages go in `@remarks` and `@throws`, not in the example. A block that calls `fetch` can't run, so it uses plain comments instead of `// =>`;
+  - an `@example` with the call and its result, in at most 8 lines and without a scenario, such as `console.log(round(2.5)); // => 3`, and an `@see` that links to the runnable example in `examples/`. Edge cases and error messages go in `@remarks` and `@throws`, not in the example. `npm run test:examples` runs every block with `// =>` and checks each result. A block that calls `fetch` can't run, so it uses plain comments instead of `// =>`;
   - `@since` with the version that adds the export, and on a property added after its type;
   - on an export that is being replaced, `@deprecated` with the replacement and how long it stays at least, following the [deprecation policy](docs/versioning.md#deprecation). It keeps its `@since`.
 
@@ -128,7 +128,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the TSDoc comments in `src/`, run `npm run docs` and commit the regenerated `docs/api/`, and update `FUNCTIONS.md`, the README and the examples where they describe it.
 3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Deprecated, Removed or Fixed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/` or `examples/`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
+4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/`, `examples/` or a code block of the README or `FUNCTIONS.md`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
 
 ## Checklist for a new function
 

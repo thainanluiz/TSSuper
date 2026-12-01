@@ -47,19 +47,10 @@ import { exactSum } from "../utils/exactSum";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { sum } from "@thainanluiz/tssuper/math";
  *
- * math.sum([0.1, 0.2, 0.3]); // 0.6, where reduce gives 0.6000000000000001
- * math.sum([1e308, 1e308, -1e308]); // 1e308, where reduce gives Infinity
- * math.sum([]); // 0
- * math.sum([...new Set([1, 2, 2, 3])]); // 6
- *
- * try {
- *   math.sum([1, 2, Number("n/a")]);
- * } catch (error) {
- *   console.log(error instanceof RangeError); // true
- *   console.log((error as Error).message); // values[2] must be a finite number
- * }
+ * console.log(sum([0.1, 0.2, 0.3])); // => 0.6
+ * console.log(sum([])); // => 0
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/sum.ts | examples/math/sum.ts}

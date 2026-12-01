@@ -52,13 +52,11 @@ import { MAX_DECIMAL_PLACES, roundDecimal } from "../utils/roundDecimal";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { round } from "@thainanluiz/tssuper/math";
  *
- * math.round(3.14159, { decimalPlaces: 2 }); // 3.14
- * math.round(1.005, { decimalPlaces: 2 }); // 1.01
- * math.round(2.5); // 3
- * math.round(-2.5); // -3, where Math.round(-2.5) is -2
- * math.round(1.2, { decimalPlaces: 2 }).toFixed(2); // "1.20"
+ * console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
+ * console.log(round(2.5)); // => 3
+ * console.log(round(-2.5)); // => -3
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/round.ts | examples/math/round.ts}

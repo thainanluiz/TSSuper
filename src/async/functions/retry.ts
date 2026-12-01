@@ -87,12 +87,12 @@ function isRetryDelay(value: unknown): value is number {
  * ```ts
  * import { retry } from "@thainanluiz/tssuper/async";
  *
- * // Up to 3 calls, half a second apart; fetch stops if the signal aborts
- * const response = await retry((attempt, signal) => fetch("https://example.com", { signal }), {
- *   attempts: 3,
- *   delay: 500,
+ * // The first call fails, so retry calls it again
+ * const result = await retry((attempt) => {
+ *   if (attempt === 1) throw new Error("Not yet");
+ *   return "ok";
  * });
- * console.log(response.ok); // true
+ * console.log(result); // => ok
  * ```
  *
  * @example
@@ -102,11 +102,10 @@ function isRetryDelay(value: unknown): value is number {
  * ```ts
  * import { retry } from "@thainanluiz/tssuper/async";
  *
- * const response = await retry((attempt, signal) => fetch("https://example.com", { signal }), {
+ * const response = await retry((attempt, signal) => fetch("https://example.com/data.json", { signal }), {
  *   attempts: 5,
  *   delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** attempt, 5000),
  * });
- * console.log(response.status); // 200
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/async/retry.ts | examples/async/retry.ts}

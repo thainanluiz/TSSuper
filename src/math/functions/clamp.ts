@@ -49,19 +49,11 @@ import type { ClampOptions } from "../types/clampOptions";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { clamp } from "@thainanluiz/tssuper/math";
  *
- * math.clamp(150, { min: 0, max: 100 }); // 100
- * math.clamp(-20, { min: 0, max: 100 }); // 0
- * math.clamp(42, { min: 0, max: 100 }); // 42
- * math.clamp(-3, { min: 0 }); // 0, with no upper bound
- *
- * try {
- *   math.clamp(Number("loud"), { min: 0, max: 100 });
- * } catch (error) {
- *   console.log(error instanceof RangeError); // true
- *   console.log((error as Error).message); // value must be a number (not NaN)
- * }
+ * console.log(clamp(150, { min: 0, max: 100 })); // => 100
+ * console.log(clamp(42, { min: 0, max: 100 })); // => 42
+ * console.log(clamp(-3, { min: 0 })); // => 0
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/clamp.ts | examples/math/clamp.ts}

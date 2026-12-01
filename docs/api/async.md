@@ -114,15 +114,9 @@ type that is not allowed.
 ```ts
 import { mapLimit } from "@thainanluiz/tssuper/async";
 
-const urls = ["https://example.com/a", "https://example.com/b", "https://example.com/c"];
-
-// At most 2 requests at a time; the first failure aborts the others
-const statuses = await mapLimit({
-  items: urls,
-  concurrency: 2,
-  callback: async (url, index, signal) => (await fetch(url, { signal })).status,
-});
-console.log(statuses); // [200, 200, 200], in the order of urls
+// At most 2 calls at a time; the results keep the order of the items
+const doubled = await mapLimit({ items: [1, 2, 3], concurrency: 2, callback: async (n) => n * 2 });
+console.log(doubled); // => [2, 4, 6]
 ```
 
 #### See
@@ -228,12 +222,12 @@ type that is not allowed.
 ```ts
 import { retry } from "@thainanluiz/tssuper/async";
 
-// Up to 3 calls, half a second apart; fetch stops if the signal aborts
-const response = await retry((attempt, signal) => fetch("https://example.com", { signal }), {
-  attempts: 3,
-  delay: 500,
+// The first call fails, so retry calls it again
+const result = await retry((attempt) => {
+  if (attempt === 1) throw new Error("Not yet");
+  return "ok";
 });
-console.log(response.ok); // true
+console.log(result); // => ok
 ```
 
 Exponential backoff with full jitter: a random wait of up to 100, 200, 400…
@@ -242,11 +236,10 @@ milliseconds, never more than 5 seconds.
 ```ts
 import { retry } from "@thainanluiz/tssuper/async";
 
-const response = await retry((attempt, signal) => fetch("https://example.com", { signal }), {
+const response = await retry((attempt, signal) => fetch("https://example.com/data.json", { signal }), {
   attempts: 5,
   delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** attempt, 5000),
 });
-console.log(response.status); // 200
 ```
 
 #### See
@@ -339,14 +332,12 @@ type that is not allowed.
 
 ```ts
 import { timeout } from "@thainanluiz/tssuper/async";
+import { sleep } from "@thainanluiz/tssuper/delay";
 
-// fetch gets the signal, so the request stops when the 5 seconds run out
-try {
-  const response = await timeout({ task: (signal) => fetch("https://example.com", { signal }), ms: 5000 });
-  console.log(response.ok); // true
-} catch (error) {
-  console.log((error as Error).name); // TimeoutError, if it took too long
-}
+// A task that takes 5 seconds, given 1: the promise rejects, and the task's signal aborts
+await timeout({ task: (signal) => sleep(5000, { signal }), ms: 1000 }).catch((error) => {
+  console.log(error.name); // => TimeoutError
+});
 ```
 
 With [retry](#retry), each attempt gets its own time limit:
@@ -354,14 +345,11 @@ With [retry](#retry), each attempt gets its own time limit:
 ```ts
 import { retry, timeout } from "@thainanluiz/tssuper/async";
 
-const url = "https://example.com/data.json";
-
 // Up to 3 requests, each with 5 seconds to answer, 1 second apart
-const response = await retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), {
-  attempts: 3,
-  delay: 1000,
-});
-console.log(response.ok); // true
+const response = await retry(
+  () => timeout({ task: (signal) => fetch("https://example.com/data.json", { signal }), ms: 5000 }),
+  { attempts: 3, delay: 1000 },
+);
 ```
 
 #### See
@@ -466,13 +454,11 @@ the work stops too, not only the wait for it.
 ```ts
 import { retry, type TaskSignal } from "@thainanluiz/tssuper/async";
 
-// With the DOM or the Node.js typings, TaskSignal is AbortSignal
+// With the DOM or the Node.js typings, TaskSignal is AbortSignal, so fetch accepts it
 function load(attempt: number, signal: TaskSignal) {
   return fetch(`https://example.com/page/${attempt}`, { signal });
 }
-
 const response = await retry(load);
-console.log(response.ok); // true
 ```
 
 #### Since
@@ -528,12 +514,11 @@ is the same type as `delay.AbortSignalLike`.
 ```ts
 import { retry, type AbortSignalLike } from "@thainanluiz/tssuper/async";
 
-async function loadText(url: string, signal?: AbortSignalLike): Promise<string> {
-  // `signal` is typed `AbortSignalLike | undefined`, so this compiles
-  // even with exactOptionalPropertyTypes
-  const response = await retry((attempt, taskSignal) => fetch(url, { signal: taskSignal }), { signal });
-  return response.text();
+// Pass an optional signal on, even with exactOptionalPropertyTypes
+async function load(signal?: AbortSignalLike) {
+  return retry(() => "loaded", { signal });
 }
+console.log(await load()); // => loaded
 ```
 
 #### Since

@@ -31,8 +31,9 @@
  *
  * Timers keep the Node.js rules: a delay below 1 ms (0, negative, NaN) or
  * above 2^31 - 1 ms becomes 1 ms, and timers left only unref()'d do not keep
- * the process running. node:timers/promises and AbortSignal.timeout still
- * use real time.
+ * the process running. AbortSignal.timeout uses the virtual clock too: like
+ * the real one, it aborts with a TimeoutError, and its timer does not keep
+ * the process running. node:timers/promises still uses real time.
  */
 import { Console } from "node:console";
 import { writeSync } from "node:fs";
@@ -109,6 +110,13 @@ globalThis.setTimeout = (callback, delay, ...args) => new Timeout(callback, dela
 globalThis.setInterval = (callback, delay, ...args) => new Timeout(callback, delay, args, true);
 globalThis.clearTimeout = clear;
 globalThis.clearInterval = clear;
+
+AbortSignal.timeout = function timeout(delay) {
+  const controller = new AbortController();
+  const reason = () => new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  new Timeout(() => controller.abort(reason()), delay, [], false).unref();
+  return controller.signal;
+};
 
 // Date() and new Date() read the virtual clock; new Date(value) is unchanged
 function VirtualDate(...args) {

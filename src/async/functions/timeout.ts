@@ -60,14 +60,12 @@ import type { TimeoutProps } from "../types/timeoutProps";
  * @example
  * ```ts
  * import { timeout } from "@thainanluiz/tssuper/async";
+ * import { sleep } from "@thainanluiz/tssuper/delay";
  *
- * // fetch gets the signal, so the request stops when the 5 seconds run out
- * try {
- *   const response = await timeout({ task: (signal) => fetch("https://example.com", { signal }), ms: 5000 });
- *   console.log(response.ok); // true
- * } catch (error) {
- *   console.log((error as Error).name); // TimeoutError, if it took too long
- * }
+ * // A task that takes 5 seconds, given 1: the promise rejects, and the task's signal aborts
+ * await timeout({ task: (signal) => sleep(5000, { signal }), ms: 1000 }).catch((error) => {
+ *   console.log(error.name); // => TimeoutError
+ * });
  * ```
  *
  * @example
@@ -76,14 +74,11 @@ import type { TimeoutProps } from "../types/timeoutProps";
  * ```ts
  * import { retry, timeout } from "@thainanluiz/tssuper/async";
  *
- * const url = "https://example.com/data.json";
- *
  * // Up to 3 requests, each with 5 seconds to answer, 1 second apart
- * const response = await retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), {
- *   attempts: 3,
- *   delay: 1000,
- * });
- * console.log(response.ok); // true
+ * const response = await retry(
+ *   () => timeout({ task: (signal) => fetch("https://example.com/data.json", { signal }), ms: 5000 }),
+ *   { attempts: 3, delay: 1000 },
+ * );
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/async/timeout.ts | examples/async/timeout.ts}

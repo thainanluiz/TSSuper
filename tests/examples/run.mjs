@@ -49,6 +49,11 @@
  * exits with an error, rejects a promise nobody handles or does not finish
  * within 30 seconds.
  *
+ * The code blocks of the documentation with a `// =>` comment (README.md,
+ * FUNCTIONS.md and the comments of src/, as docBlocks.mjs finds them) run the
+ * same way and follow the same rules, with each problem at file:line. The
+ * blocks without one are only compiled, by tests/docBlocks.test.ts.
+ *
  * The fixtures are small examples for the rules above. Each one in
  * fixtures/pass must pass. Each one in fixtures/fail must fail with exactly
  * the problems its `// Fails: text` comments list, one comment per problem:
@@ -59,6 +64,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { docBlocks, lineInFile } from "./docBlocks.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -181,12 +187,16 @@ function runExample(source, random) {
   };
 }
 
+// How a problem names a line of an example (a doc block names its file and
+// line instead)
+const lineOfExample = (line) => `line ${line}`;
+
 // Why a run went wrong, apart from its output
-function runProblems(run) {
+function runProblems(run, where) {
   const problems = [];
   if (run.fetches.length > 0) {
-    const where = run.fetches[0] === null ? "" : `line ${run.fetches[0]} `;
-    problems.push(`${where}calls fetch: examples run offline, so use a stand-in function instead`);
+    const at = run.fetches[0] === null ? "" : `${where(run.fetches[0])} `;
+    problems.push(`${at}calls fetch: examples run offline, so use a stand-in function instead`);
   }
   if (run.failure !== null) problems.push(run.failure);
   return problems;
@@ -284,7 +294,7 @@ function normalize(text) {
 const printed = (write) => JSON.stringify(write.text.replace(/\r?\n$/, ""));
 
 // The problems found by comparing the `// =>` comments with the runs
-function compareArrows(arrows, low, high) {
+function compareArrows(arrows, low, high, where) {
   const problems = [];
 
   // Every line that prints must be documented
@@ -296,12 +306,12 @@ function compareArrows(arrows, low, high) {
     problems.push(
       line === null
         ? `printed ${printed(write)} outside the code of the example`
-        : `line ${line} prints ${printed(write)} without a // => comment`
+        : `${where(line)} prints ${printed(write)} without a // => comment`
     );
   }
 
   for (const [line, comment] of [...arrows].sort(([a], [b]) => a - b)) {
-    const label = `line ${line}: documented ${JSON.stringify(comment.written)}`;
+    const label = `${where(line)}: documented ${JSON.stringify(comment.written)}`;
     const at = (writes) => writes.filter((write) => write.line === line).map((write) => normalize(write.text));
     const [lows, highs] = [at(low), at(high)];
     if (lows.length === 0 && highs.length === 0) {
@@ -326,21 +336,25 @@ function compareArrows(arrows, low, high) {
   return problems;
 }
 
-// The problems of an example, and its runs when it ran to the end
-function checkExample(source) {
+// The problems of an example, and its runs when it ran to the end. where
+// names a line of the source in a problem.
+function checkExample(source, where = lineOfExample) {
   try {
     const low = runExample(source, "low");
-    if (runProblems(low).length > 0) return { problems: runProblems(low) };
+    if (runProblems(low, where).length > 0) return { problems: runProblems(low, where) };
     const high = runExample(source, "high");
-    if (runProblems(high).length > 0) return { problems: runProblems(high) };
+    if (runProblems(high, where).length > 0) return { problems: runProblems(high, where) };
 
     const block = documentedOutput(source);
     const arrows = arrowComments(source);
     if (block !== null && arrows.size > 0) {
-      return { problems: ["has both // => comments and an // Example output: block: use one of them"], low, high, block };
+      return { problems: ["has both // => comments and an // Example output: block: use one of them"], low, high, block, where };
     }
-    const problems = block !== null ? compareBlock(block, low.lines, high.lines) : compareArrows(arrows, low.writes, high.writes);
-    return { problems, low, high, block };
+    const problems =
+      block !== null
+        ? compareBlock(block, low.lines, high.lines)
+        : compareArrows(arrows, low.writes, high.writes, where);
+    return { problems, low, high, block, where };
   } catch (error) {
     return { problems: [error instanceof Error ? error.message : String(error)] };
   }
@@ -352,15 +366,15 @@ function asComment(lines) {
 }
 
 // The output with the line of the example that printed each text
-function byLine(writes) {
+function byLine(writes, where) {
   return writes
-    .map((write) => `    line ${write.line ?? "?"}: ${write.text.replace(/\r?\n$/, "")}`.trimEnd())
+    .map((write) => `    ${write.line === null ? "?" : where(write.line)}: ${write.text.replace(/\r?\n$/, "")}`.trimEnd())
     .join("\n");
 }
 
-function showOutput({ low, high, block }) {
+function showOutput({ low, high, block, where }) {
   if (!low || !high) return;
-  const show = block ? (run) => asComment(run.lines) : (run) => byLine(run.writes);
+  const show = block ? (run) => asComment(run.lines) : (run) => byLine(run.writes, where);
   console.log(`  Printed with Math.random always ${RANDOM_LABEL.low}:`);
   console.log(show(low));
   if (show(high) !== show(low)) {
@@ -408,6 +422,27 @@ for (const example of examples) {
 const passed = examples.length - failed;
 console.log(failed === 0 ? `examples: ${passed} passed` : `examples: ${failed} failed, ${passed} passed`);
 
+// The code blocks of the documentation that document a result
+const blocks = docBlocks(root).filter((block) => arrowComments(block.lines.join("\n")).size > 0);
+if (blocks.length === 0) fail("doc blocks: no code block with a // => comment found");
+let blocksFailed = 0;
+for (const block of blocks) {
+  const name = `${block.file}:${block.line}`;
+  const result = checkExample(block.lines.join("\n"), (line) => `${block.file}:${lineInFile(block, line)}`);
+  if (result.problems.length === 0) {
+    console.log(`  ok  ${name}`);
+    continue;
+  }
+  blocksFailed++;
+  console.log(`  FAIL ${name}`);
+  for (const problem of result.problems) console.log(`  ${problem}`);
+  showOutput(result);
+}
+const blocksPassed = blocks.length - blocksFailed;
+console.log(
+  blocksFailed === 0 ? `doc blocks: ${blocksPassed} passed` : `doc blocks: ${blocksFailed} failed, ${blocksPassed} passed`
+);
+
 // A fixture with a problem it doesn't list must fail, or no fixture in
 // fixtures/pass could ever fail. No fixture can show that, so it is checked here
 if (
@@ -439,4 +474,4 @@ console.log(
     : `checker fixtures: ${fixturesFailed} failed, ${fixturesPassed} passed`
 );
 
-process.exitCode = failed === 0 && fixturesFailed === 0 && fixtures.length > 0 ? 0 : 1;
+process.exitCode = failed === 0 && blocksFailed === 0 && fixturesFailed === 0 && fixtures.length > 0 ? 0 : 1;

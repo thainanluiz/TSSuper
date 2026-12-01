@@ -8,7 +8,7 @@
  * import { randomFloat, type RandomFloatProps } from "@thainanluiz/tssuper/math";
  *
  * const temperature: RandomFloatProps = { min: 18, max: 26 };
- * console.log(randomFloat(temperature)); // a number from 18 up to, but not including, 26
+ * console.log(randomFloat(temperature)); // => 21.8 (18 to 26)
  * ```
  *
  * @since 0.2.1

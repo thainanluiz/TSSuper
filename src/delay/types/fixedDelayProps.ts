@@ -10,11 +10,12 @@ import type { AbortSignalLike } from "./abortSignalLike";
  *
  * @example
  * ```ts
- * import { delay } from "@thainanluiz/tssuper";
+ * import { fixedDelay, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
  *
- * const options: delay.FixedDelayProps = { ms: 100, returnElapsed: true };
- * const elapsed = await delay.fixedDelay(options).promise; // number | void
- * console.log(typeof elapsed); // number
+ * // Typed as FixedDelayProps, the promise is Promise<number | void>
+ * const props: FixedDelayProps = { ms: 100, returnElapsed: true };
+ * const elapsed = await fixedDelay(props).promise;
+ * console.log(typeof elapsed); // => number
  * ```
  *
  * @since 0.0.10

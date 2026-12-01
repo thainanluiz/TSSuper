@@ -67,15 +67,9 @@ const CONCURRENCY_MESSAGE = "concurrency must be a positive integer (at most 900
  * ```ts
  * import { mapLimit } from "@thainanluiz/tssuper/async";
  *
- * const urls = ["https://example.com/a", "https://example.com/b", "https://example.com/c"];
- *
- * // At most 2 requests at a time; the first failure aborts the others
- * const statuses = await mapLimit({
- *   items: urls,
- *   concurrency: 2,
- *   callback: async (url, index, signal) => (await fetch(url, { signal })).status,
- * });
- * console.log(statuses); // [200, 200, 200], in the order of urls
+ * // At most 2 calls at a time; the results keep the order of the items
+ * const doubled = await mapLimit({ items: [1, 2, 3], concurrency: 2, callback: async (n) => n * 2 });
+ * console.log(doubled); // => [2, 4, 6]
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/async/mapLimit.ts | examples/async/mapLimit.ts}

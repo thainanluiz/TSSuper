@@ -46,18 +46,10 @@ import { exactMean } from "../utils/exactMean";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { mean } from "@thainanluiz/tssuper/math";
  *
- * math.mean([4, 5, 3, 5, 4]); // 4.2
- * math.mean([0.1, 0.2, 0.3]); // 0.2, where reduce and dividing give 0.20000000000000004
- * math.mean([Number.MAX_VALUE, Number.MAX_VALUE]); // Number.MAX_VALUE
- *
- * try {
- *   math.mean([]);
- * } catch (error) {
- *   console.log(error instanceof RangeError); // true
- *   console.log((error as Error).message); // values must be a non-empty array
- * }
+ * console.log(mean([4, 5, 3, 5, 4])); // => 4.2
+ * console.log(mean([0.1, 0.2, 0.3])); // => 0.2
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/mean.ts | examples/math/mean.ts}

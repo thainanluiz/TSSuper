@@ -102,6 +102,8 @@ npm run test:examples
 
 This builds the package, runs every `.ts` file in `examples/` (subfolders included) and checks that it prints what it documents. CI runs it on Node.js 22, 24 and 26, and it needs Node.js 22.18 or later. It also runs the checker's own fixtures, examples that must pass and examples that must fail.
 
+The same check runs the code blocks of the documentation that have a `// =>`: each `@example` in the TSDoc comments of `src/`, and the ```` ```ts ```` blocks of the README and of [`FUNCTIONS.md`](../FUNCTIONS.md), such as the Quick start. They follow the same rules and run in the same environment as the examples, and a problem points to the file and line of the block, such as `src/math/functions/round.ts:54`. A block without `// =>`, such as one that calls `fetch`, doesn't run: `npm test` only compiles it, like every other block.
+
 ### Three ways to document the output
 
 Each example uses exactly one of them:
@@ -120,13 +122,13 @@ Rules for `// =>`:
 
 Each example runs as described in [Running an example](#running-an-example), against the build in `dist/`, with these changes:
 
-- **A virtual clock.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`, `Date` and `performance.now` use a virtual clock. When the example has nothing left to do but wait, the clock jumps straight to the next timer, so an example that waits 5 seconds finishes in a few milliseconds.
+- **A virtual clock.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`, `Date`, `performance.now` and `AbortSignal.timeout` use a virtual clock. When the example has nothing left to do but wait, the clock jumps straight to the next timer, so an example that waits 5 seconds finishes in a few milliseconds. `AbortSignal.timeout(ms)` aborts with a `TimeoutError` after `ms` virtual milliseconds and, like the real one, doesn't keep the process running.
 - **A fixed `Math.random`.** Each example runs twice: once with `Math.random()` always returning 0, and once with it always returning `1 - 2 ** -32` (about 0.99999999977). `math.randomInt` then returns `min` and `max`, and `math.randomFloat` returns `min` and a number just below `max`.
 - **A `crypto.getRandomValues()` that returns zeros.** `math.secureRandomInt` then always returns `min`.
 - **No `fetch`.** Calling it fails the example, even if the example handles the error. Use a stand-in function instead.
 - **One output stream.** `console.error` and `console.warn` print with the rest of the output, so they need their `// =>` too.
 
-`node:timers/promises` and `AbortSignal.timeout` still use real time, and only `Math.random` and `crypto.getRandomValues()` are fixed, not other sources of randomness such as `crypto.randomUUID()`, so don't make an example's output depend on them.
+`node:timers/promises` still uses real time, and only `Math.random` and `crypto.getRandomValues()` are fixed, not other sources of randomness such as `crypto.randomUUID()`, so don't make an example's output depend on them.
 
 ### Random values
 

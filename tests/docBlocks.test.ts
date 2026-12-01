@@ -3,63 +3,31 @@
  * them: the blocks in the comments of src/ (each `@example` and the other
  * blocks the API reference shows), README.md and FUNCTIONS.md. The package's
  * import paths point to src/, so no build is needed. Lines with `require()`
- * are left out (the smoke test checks CommonJS). Running the blocks and
- * comparing their output is not done here.
+ * are left out (the smoke test checks CommonJS). The blocks with a `// =>`
+ * comment also run, with their output checked, in `npm run test:examples`
+ * (examples/run.mjs), which needs the build.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, test } from "vitest";
+import {
+  MARKDOWN,
+  blocksIn,
+  commentsIn,
+  docBlocks,
+  lineInFile,
+  opensBlock,
+  sourceFiles,
+  type Block,
+} from "./examples/docBlocks.mjs";
 
 const root = join(__dirname, "..");
 const toPosix = (path: string) => path.replace(/\\/g, "/");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
-const MARKDOWN = ["README.md", "FUNCTIONS.md"];
-const SOURCES = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
-  .filter((file) => file.endsWith(".ts"))
-  .map((file) => toPosix(join("src", file)))
-  .sort();
-
-const FENCE_OPEN = /^\s*```(?:ts|typescript)\s*$/;
-const FENCE_CLOSE = /^\s*```\s*$/;
-
-/** A code block; `line` is the line of its first code line in `file`. */
-type Block = { file: string; line: number; lines: string[] };
-
-/** The ```ts blocks among `lines`, where `lines[0]` is line `firstLine` of `file`. */
-function blocksIn(file: string, lines: string[], firstLine: number): Block[] {
-  const blocks: Block[] = [];
-  let open: Block | undefined;
-  lines.forEach((text, index) => {
-    if (open === undefined) {
-      if (FENCE_OPEN.test(text)) open = { file, line: firstLine + index + 1, lines: [] };
-    } else if (FENCE_CLOSE.test(text)) {
-      blocks.push(open);
-      open = undefined;
-    } else {
-      open.lines.push(text);
-    }
-  });
-  if (open !== undefined) throw new Error(`${file}:${open.line - 1} the code block is never closed`);
-  return blocks;
-}
-
-/** Each `/** *\/` comment of a source file, as lines without the leading `*`. */
-function comments(file: string): { firstLine: number; lines: string[] }[] {
-  const text = read(file);
-  return [...text.matchAll(/\/\*\*[\s\S]*?\*\//g)].map((match) => ({
-    firstLine: text.slice(0, match.index ?? 0).split("\n").length,
-    lines: match[0].split(/\r?\n/).map((line) => line.replace(/^\s*\/?\*+\/?\s?/, "")),
-  }));
-}
-
-const BLOCKS: Block[] = [
-  ...MARKDOWN.flatMap((file) => blocksIn(file, read(file).split(/\r?\n/), 1)),
-  ...SOURCES.flatMap((file) =>
-    comments(file).flatMap(({ firstLine, lines }) => blocksIn(file, lines, firstLine))
-  ),
-];
+const SOURCES = sourceFiles(root);
+const BLOCKS: Block[] = docBlocks(root);
 
 // The public import paths, as package.json exports them
 const PATHS = {
@@ -152,19 +120,48 @@ describe("code blocks in the docs", () => {
     // block may follow a caption; the section ends at the next tag
     const unchecked: string[] = [];
     for (const file of SOURCES) {
-      for (const { firstLine, lines } of comments(file)) {
+      for (const { firstLine, lines } of commentsIn(read(file))) {
         lines.forEach((text, index) => {
           if (!/^\s*@example\b/.test(text)) return;
           const rest = lines.slice(index + 1);
           const end = rest.findIndex((line) => /^\s*@\w+/.test(line));
           const section = end === -1 ? rest : rest.slice(0, end);
-          if (!section.some((line) => FENCE_OPEN.test(line))) {
+          if (!section.some(opensBlock)) {
             unchecked.push(`${file}:${firstLine + index} @example without a \`\`\`ts block`);
           }
         });
       }
     }
     expect(unchecked).toEqual([]);
+  });
+
+  // run.mjs reports a problem of a block at file:line, from these lines
+  test("should give each block the line of its first code line", () => {
+    const source = [
+      'import { x } from "y";',
+      "",
+      "/**",
+      " * Text",
+      " *",
+      " * @example",
+      " * ```ts",
+      " * one();",
+      " * two();",
+      " * ```",
+      " */",
+    ].join("\n");
+    const blocks = commentsIn(source).flatMap(({ firstLine, lines }) => blocksIn("x.ts", lines, firstLine));
+    expect(blocks).toEqual([{ file: "x.ts", line: 8, lines: ["one();", "two();"] }]);
+    // two(); is line 2 of the block's code, and line 9 of the file
+    expect(blocks.map((block) => [lineInFile(block, 1), lineInFile(block, 2)])).toEqual([[8, 9]]);
+
+    const markdown = ["# Title", "", "```ts", "three();", "```"];
+    expect(blocksIn("X.md", markdown, 1)).toEqual([{ file: "X.md", line: 4, lines: ["three();"] }]);
+    expect(MARKDOWN).toEqual(["README.md", "FUNCTIONS.md"]);
+  });
+
+  test("should throw for a code block that is never closed", () => {
+    expect(() => blocksIn("X.md", ["", "```ts", "four();"], 1)).toThrow("X.md:2 the code block is never closed");
   });
 
   test.each(ENVIRONMENTS)(

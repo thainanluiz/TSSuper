@@ -8,7 +8,7 @@
  * import { randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
  *
  * const dice: RandomIntProps = { min: 1, max: 6 };
- * console.log(randomInt(dice)); // an integer from 1 to 6
+ * console.log(randomInt(dice)); // => 4 (1 to 6)
  * ```
  *
  * @since 0.0.1

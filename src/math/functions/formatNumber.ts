@@ -45,19 +45,13 @@ import { MAX_DECIMAL_PLACES, roundDecimal } from "../utils/roundDecimal";
  * - `decimalPlaces must be at most 100`: `decimalPlaces` is greater than 100.
  *
  * @example
- * Each call to `formatNumber` and the call to `round` that replaces it:
+ * The same call with `round`, which replaces it:
  *
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { formatNumber, round } from "@thainanluiz/tssuper/math";
  *
- * math.formatNumber({ number: 3.14159, decimalPlaces: 2 }); // 3.14
- * math.round(3.14159, { decimalPlaces: 2 }); // 3.14
- *
- * math.formatNumber({ number: 1.005, decimalPlaces: 2 }); // 1.01
- * math.round(1.005, { decimalPlaces: 2 }); // 1.01
- *
- * math.formatNumber({ number: -2.5, decimalPlaces: 0 }); // -3
- * math.round(-2.5); // -3
+ * console.log(formatNumber({ number: 1.005, decimalPlaces: 2 })); // => 1.01
+ * console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/formatNumber.ts | examples/math/formatNumber.ts}

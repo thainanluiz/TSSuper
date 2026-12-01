@@ -77,19 +77,11 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { clamp } from "@thainanluiz/tssuper/math";
 
-math.clamp(150, { min: 0, max: 100 }); // 100
-math.clamp(-20, { min: 0, max: 100 }); // 0
-math.clamp(42, { min: 0, max: 100 }); // 42
-math.clamp(-3, { min: 0 }); // 0, with no upper bound
-
-try {
-  math.clamp(Number("loud"), { min: 0, max: 100 });
-} catch (error) {
-  console.log(error instanceof RangeError); // true
-  console.log((error as Error).message); // value must be a number (not NaN)
-}
+console.log(clamp(150, { min: 0, max: 100 })); // => 100
+console.log(clamp(42, { min: 0, max: 100 })); // => 42
+console.log(clamp(-3, { min: 0 })); // => 0
 ```
 
 #### See
@@ -164,19 +156,13 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 
 #### Example
 
-Each call to `formatNumber` and the call to `round` that replaces it:
+The same call with `round`, which replaces it:
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { formatNumber, round } from "@thainanluiz/tssuper/math";
 
-math.formatNumber({ number: 3.14159, decimalPlaces: 2 }); // 3.14
-math.round(3.14159, { decimalPlaces: 2 }); // 3.14
-
-math.formatNumber({ number: 1.005, decimalPlaces: 2 }); // 1.01
-math.round(1.005, { decimalPlaces: 2 }); // 1.01
-
-math.formatNumber({ number: -2.5, decimalPlaces: 0 }); // -3
-math.round(-2.5); // -3
+console.log(formatNumber({ number: 1.005, decimalPlaces: 2 })); // => 1.01
+console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
 ```
 
 #### See
@@ -251,18 +237,10 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { mean } from "@thainanluiz/tssuper/math";
 
-math.mean([4, 5, 3, 5, 4]); // 4.2
-math.mean([0.1, 0.2, 0.3]); // 0.2, where reduce and dividing give 0.20000000000000004
-math.mean([Number.MAX_VALUE, Number.MAX_VALUE]); // Number.MAX_VALUE
-
-try {
-  math.mean([]);
-} catch (error) {
-  console.log(error instanceof RangeError); // true
-  console.log((error as Error).message); // values must be a non-empty array
-}
+console.log(mean([4, 5, 3, 5, 4])); // => 4.2
+console.log(mean([0.1, 0.2, 0.3])); // => 0.2
 ```
 
 #### See
@@ -335,14 +313,10 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { median } from "@thainanluiz/tssuper/math";
 
-math.median([3, 1, 2]); // 2
-math.median([120, 95, 3000, 110]); // 115, the midpoint of 110 and 120
-
-const times = [10, 9, 1, 2];
-math.median(times); // 5.5
-console.log(times); // [10, 9, 1, 2], not changed
+console.log(median([3, 1, 2])); // => 2
+console.log(median([10, 9, 1, 2])); // => 5.5
 ```
 
 #### See
@@ -426,18 +400,11 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { randomFloat } from "@thainanluiz/tssuper/math";
 
-math.randomFloat(); // a number from 0 up to, but not including, 1
-math.randomFloat({ min: 18, max: 26 }); // from 18 up to, but not including, 26
-math.randomFloat({ min: -1 }); // from -1 up to 1, because max defaults to 1
-
-try {
-  math.randomFloat({ min: 5 });
-} catch (error) {
-  console.log(error instanceof RangeError); // true
-  console.log((error as Error).message); // min must be less than or equal to max (max defaults to 1)
-}
+// From min up to, but not including, max: 0 and 1 by default
+console.log(randomFloat()); // => 0.42 (0 to 1)
+console.log(randomFloat({ min: 18, max: 26 })); // => 21.8 (18 to 26)
 ```
 
 #### See
@@ -516,18 +483,10 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { randomInt } from "@thainanluiz/tssuper/math";
 
-math.randomInt(); // an integer from 0 to 10
-math.randomInt({ min: 1, max: 6 }); // a die roll, from 1 to 6
-math.randomInt({ min: -5 }); // from -5 to 10, because max defaults to 10
-
-try {
-  math.randomInt({ min: 15 });
-} catch (error) {
-  console.log(error instanceof RangeError); // true
-  console.log((error as Error).message); // min must be less than or equal to max (max defaults to 10)
-}
+console.log(randomInt({ min: 1, max: 6 })); // => 4 (1 to 6)
+console.log(randomInt()); // => 7 (0 to 10)
 ```
 
 #### See
@@ -607,13 +566,11 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { round } from "@thainanluiz/tssuper/math";
 
-math.round(3.14159, { decimalPlaces: 2 }); // 3.14
-math.round(1.005, { decimalPlaces: 2 }); // 1.01
-math.round(2.5); // 3
-math.round(-2.5); // -3, where Math.round(-2.5) is -2
-math.round(1.2, { decimalPlaces: 2 }).toFixed(2); // "1.20"
+console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
+console.log(round(2.5)); // => 3
+console.log(round(-2.5)); // => -3
 ```
 
 #### See
@@ -706,11 +663,13 @@ after the props are validated.
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { secureRandomInt } from "@thainanluiz/tssuper/math";
 
-math.secureRandomInt({ min: 1, max: 250 }); // the winning ticket, from 1 to 250
-const code = String(math.secureRandomInt({ min: 0, max: 999_999 })).padStart(6, "0");
-console.log(code.length); // 6, a code such as "048213"
+console.log(secureRandomInt({ min: 1, max: 250 })); // => 42 (1 to 250)
+
+// A 6-digit verification code
+const code = String(secureRandomInt({ min: 0, max: 999_999 })).padStart(6, "0");
+console.log(code); // => 048213 (000000 to 999999)
 ```
 
 #### See
@@ -786,19 +745,10 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Example
 
 ```ts
-import { math } from "@thainanluiz/tssuper";
+import { sum } from "@thainanluiz/tssuper/math";
 
-math.sum([0.1, 0.2, 0.3]); // 0.6, where reduce gives 0.6000000000000001
-math.sum([1e308, 1e308, -1e308]); // 1e308, where reduce gives Infinity
-math.sum([]); // 0
-math.sum([...new Set([1, 2, 2, 3])]); // 6
-
-try {
-  math.sum([1, 2, Number("n/a")]);
-} catch (error) {
-  console.log(error instanceof RangeError); // true
-  console.log((error as Error).message); // values[2] must be a finite number
-}
+console.log(sum([0.1, 0.2, 0.3])); // => 0.6
+console.log(sum([])); // => 0
 ```
 
 #### See
@@ -868,7 +818,7 @@ Build the props elsewhere:
 import { randomFloat, type RandomFloatProps } from "@thainanluiz/tssuper/math";
 
 const temperature: RandomFloatProps = { min: 18, max: 26 };
-console.log(randomFloat(temperature)); // a number from 18 up to, but not including, 26
+console.log(randomFloat(temperature)); // => 21.8 (18 to 26)
 ```
 
 #### Since
@@ -898,7 +848,7 @@ Build the props elsewhere:
 import { randomInt, type RandomIntProps } from "@thainanluiz/tssuper/math";
 
 const dice: RandomIntProps = { min: 1, max: 6 };
-console.log(randomInt(dice)); // an integer from 1 to 6
+console.log(randomInt(dice)); // => 4 (1 to 6)
 ```
 
 #### Since

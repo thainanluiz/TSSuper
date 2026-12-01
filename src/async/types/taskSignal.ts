@@ -15,13 +15,11 @@ import type { AbortSignalLike } from "./abortSignalLike";
  * ```ts
  * import { retry, type TaskSignal } from "@thainanluiz/tssuper/async";
  *
- * // With the DOM or the Node.js typings, TaskSignal is AbortSignal
+ * // With the DOM or the Node.js typings, TaskSignal is AbortSignal, so fetch accepts it
  * function load(attempt: number, signal: TaskSignal) {
  *   return fetch(`https://example.com/page/${attempt}`, { signal });
  * }
- *
  * const response = await retry(load);
- * console.log(response.ok); // true
  * ```
  *
  * @since 0.2.2

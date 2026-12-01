@@ -63,11 +63,13 @@ import { secureRandomIndex } from "../utils/secureRandomIndex";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { secureRandomInt } from "@thainanluiz/tssuper/math";
  *
- * math.secureRandomInt({ min: 1, max: 250 }); // the winning ticket, from 1 to 250
- * const code = String(math.secureRandomInt({ min: 0, max: 999_999 })).padStart(6, "0");
- * console.log(code.length); // 6, a code such as "048213"
+ * console.log(secureRandomInt({ min: 1, max: 250 })); // => 42 (1 to 250)
+ *
+ * // A 6-digit verification code
+ * const code = String(secureRandomInt({ min: 0, max: 999_999 })).padStart(6, "0");
+ * console.log(code); // => 048213 (000000 to 999999)
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/secureRandomInt.ts | examples/math/secureRandomInt.ts}

@@ -51,18 +51,10 @@ import { randomIndex } from "../utils/randomIndex";
  *
  * @example
  * ```ts
- * import { math } from "@thainanluiz/tssuper";
+ * import { randomInt } from "@thainanluiz/tssuper/math";
  *
- * math.randomInt(); // an integer from 0 to 10
- * math.randomInt({ min: 1, max: 6 }); // a die roll, from 1 to 6
- * math.randomInt({ min: -5 }); // from -5 to 10, because max defaults to 10
- *
- * try {
- *   math.randomInt({ min: 15 });
- * } catch (error) {
- *   console.log(error instanceof RangeError); // true
- *   console.log((error as Error).message); // min must be less than or equal to max (max defaults to 10)
- * }
+ * console.log(randomInt({ min: 1, max: 6 })); // => 4 (1 to 6)
+ * console.log(randomInt()); // => 7 (0 to 10)
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomInt.ts | examples/math/randomInt.ts}

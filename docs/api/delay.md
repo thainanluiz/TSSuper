@@ -134,16 +134,12 @@ type that is not allowed.
 ##### Example
 
 ```ts
-import { delay } from "@thainanluiz/tssuper";
+import { fixedDelay } from "@thainanluiz/tssuper/delay";
 
-// Wait half a second
-await delay.fixedDelay({ ms: 500 }).promise;
-
-// Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
-const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
-console.log(await promise); // ~1000
-
-cancel(); // does nothing: the delay has already ended
+// Wait up to 5 seconds; cancel() ends the wait early, and the promise resolves
+const { promise, cancel } = fixedDelay({ ms: 5000 });
+setTimeout(cancel, 1000);
+console.log(await promise); // => undefined
 ```
 
 ##### See
@@ -237,16 +233,12 @@ type that is not allowed.
 ##### Example
 
 ```ts
-import { delay } from "@thainanluiz/tssuper";
+import { fixedDelay } from "@thainanluiz/tssuper/delay";
 
-// Wait half a second
-await delay.fixedDelay({ ms: 500 }).promise;
-
-// Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
-const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
-console.log(await promise); // ~1000
-
-cancel(); // does nothing: the delay has already ended
+// Wait up to 5 seconds; cancel() ends the wait early, and the promise resolves
+const { promise, cancel } = fixedDelay({ ms: 5000 });
+setTimeout(cancel, 1000);
+console.log(await promise); // => undefined
 ```
 
 ##### See
@@ -343,16 +335,12 @@ type that is not allowed.
 ##### Example
 
 ```ts
-import { delay } from "@thainanluiz/tssuper";
+import { fixedDelay } from "@thainanluiz/tssuper/delay";
 
-// Wait half a second
-await delay.fixedDelay({ ms: 500 }).promise;
-
-// Wait up to 5 seconds, but stop after 1 second, and get the elapsed time
-const { promise, cancel } = delay.fixedDelay({ ms: 5000, breakAt: 1000, returnElapsed: true });
-console.log(await promise); // ~1000
-
-cancel(); // does nothing: the delay has already ended
+// Wait up to 5 seconds; cancel() ends the wait early, and the promise resolves
+const { promise, cancel } = fixedDelay({ ms: 5000 });
+setTimeout(cancel, 1000);
+console.log(await promise); // => undefined
 ```
 
 ##### See
@@ -468,28 +456,14 @@ type that is not allowed.
 #### Example
 
 ```ts
-import { delay } from "@thainanluiz/tssuper";
+import { fixedRepeater } from "@thainanluiz/tssuper/delay";
 
-// Synchronous callback: 3 calls, one every 200 ms
-const count = await delay.fixedRepeater({
-  callback: () => console.log("tick"),
-  ms: 200,
+const { promise } = fixedRepeater({
+  callback: () => console.log("tick"), // => tick
+  ms: 1000,
   times: 3,
-}).promise;
-console.log(count); // 3
-
-// Async callback: poll until the work is done, at most 10 times
-let attempts = 0;
-const { promise, cancel } = delay.fixedRepeater({
-  callback: async () => {
-    attempts++;
-    const done = attempts === 2; // stands for an async check, such as a fetch() call
-    if (done) cancel();
-  },
-  ms: 500,
-  times: 10,
 });
-console.log(await promise); // 2
+console.log(await promise); // => 3
 ```
 
 #### See
@@ -573,15 +547,12 @@ type that is not allowed.
 ```ts
 import { sleep } from "@thainanluiz/tssuper/delay";
 
-// Wait half a second
-await sleep(500);
+await sleep(500); // wait half a second
 
-// Wait at most 1 second: AbortSignal.timeout aborts with a TimeoutError
-try {
-  await sleep(5000, { signal: AbortSignal.timeout(1000) });
-} catch (error) {
-  console.log((error as Error).name); // TimeoutError
-}
+// A signal stops the wait early: AbortSignal.timeout rejects with a TimeoutError
+await sleep(5000, { signal: AbortSignal.timeout(1000) }).catch((error) => {
+  console.log(error.name); // => TimeoutError
+});
 ```
 
 #### See
@@ -609,11 +580,12 @@ time.
 #### Example
 
 ```ts
-import { delay } from "@thainanluiz/tssuper";
+import { fixedDelay, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
 
-const options: delay.FixedDelayProps = { ms: 100, returnElapsed: true };
-const elapsed = await delay.fixedDelay(options).promise; // number | void
-console.log(typeof elapsed); // number
+// Typed as FixedDelayProps, the promise is Promise<number | void>
+const props: FixedDelayProps = { ms: 100, returnElapsed: true };
+const elapsed = await fixedDelay(props).promise;
+console.log(typeof elapsed); // => number
 ```
 
 #### Since
@@ -687,16 +659,14 @@ name a signal in your own code, for example to pass on an optional one.
 #### Example
 
 ```ts
-import { delay } from "@thainanluiz/tssuper";
+import { sleep, type AbortSignalLike } from "@thainanluiz/tssuper/delay";
 
-async function pause(ms: number, signal?: delay.AbortSignalLike) {
-  // `signal` is typed `AbortSignalLike | undefined`, so this compiles
-  // even with exactOptionalPropertyTypes
-  await delay.sleep(ms, { signal });
+// Pass an optional signal on, even with exactOptionalPropertyTypes
+async function pause(ms: number, signal?: AbortSignalLike) {
+  await sleep(ms, { signal });
 }
 
 await pause(100);
-console.log("done"); // done
 ```
 
 #### Since

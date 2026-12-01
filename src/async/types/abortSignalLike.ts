@@ -18,12 +18,11 @@
  * ```ts
  * import { retry, type AbortSignalLike } from "@thainanluiz/tssuper/async";
  *
- * async function loadText(url: string, signal?: AbortSignalLike): Promise<string> {
- *   // `signal` is typed `AbortSignalLike | undefined`, so this compiles
- *   // even with exactOptionalPropertyTypes
- *   const response = await retry((attempt, taskSignal) => fetch(url, { signal: taskSignal }), { signal });
- *   return response.text();
+ * // Pass an optional signal on, even with exactOptionalPropertyTypes
+ * async function load(signal?: AbortSignalLike) {
+ *   return retry(() => "loaded", { signal });
  * }
+ * console.log(await load()); // => loaded
  * ```
  *
  * @since 0.2.2

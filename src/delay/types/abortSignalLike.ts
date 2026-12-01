@@ -17,16 +17,14 @@
  *
  * @example
  * ```ts
- * import { delay } from "@thainanluiz/tssuper";
+ * import { sleep, type AbortSignalLike } from "@thainanluiz/tssuper/delay";
  *
- * async function pause(ms: number, signal?: delay.AbortSignalLike) {
- *   // `signal` is typed `AbortSignalLike | undefined`, so this compiles
- *   // even with exactOptionalPropertyTypes
- *   await delay.sleep(ms, { signal });
+ * // Pass an optional signal on, even with exactOptionalPropertyTypes
+ * async function pause(ms: number, signal?: AbortSignalLike) {
+ *   await sleep(ms, { signal });
  * }
  *
  * await pause(100);
- * console.log("done"); // done
  * ```
  *
  * @since 0.2.0
