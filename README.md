@@ -44,47 +44,45 @@ deno add npm:@thainanluiz/tssuper
 ## Quick start
 
 ```ts
-import { math, delay } from "@thainanluiz/tssuper";
+import { randomInt, round } from "@thainanluiz/tssuper/math";
+import { sleep } from "@thainanluiz/tssuper/delay";
+import { retry } from "@thainanluiz/tssuper/async";
 
 // A random integer from 1 to 6, both inclusive
-console.log(math.randomInt({ min: 1, max: 6 })); // for example 4
+console.log(randomInt({ min: 1, max: 6 })); // => 4 (1 to 6)
 
 // Round to 2 decimal places, halves away from zero
-console.log(math.round(1.005, { decimalPlaces: 2 })); // 1.01
+console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
 
 // Wait half a second
-await delay.sleep(500);
+await sleep(500);
 
-// Stop a wait early with an AbortController: the promise rejects with the reason
-const controller = new AbortController();
-setTimeout(() => controller.abort(new Error("Too slow")), 100);
-await delay.sleep(5000, { signal: controller.signal }).catch((error) => console.log(error.message)); // Too slow
-
-// Call a function 3 times, once every second. An async callback is awaited
-// before the next call, so calls never overlap.
-const count = await delay.fixedRepeater({
-  callback: async () => console.log("tick"),
-  ms: 1000,
-  times: 3,
-}).promise;
-console.log(count); // 3
+// Call a task again after a failure: up to 3 calls, half a second apart
+const answer = await retry(
+  (attempt) => {
+    if (attempt === 1) throw new Error("Service busy"); // a stand-in for a failed request
+    return "ok";
+  },
+  { attempts: 3, delay: 500 },
+);
+console.log(answer); // => ok
 
 // Invalid input throws right away, with the cause in the class and the message
 try {
-  delay.fixedDelay({ ms: -1 });
+  sleep(-1);
 } catch (error) {
-  console.log(error instanceof RangeError); // true
-  console.log((error as Error).message); // ms must be a positive number (at most 2147483647)
+  console.log(error instanceof RangeError); // => true
+  console.log((error as Error).message); // => ms must be a positive number (at most 2147483647)
 }
 ```
 
 With CommonJS:
 
 ```js
-const { math, delay } = require("@thainanluiz/tssuper");
+const { randomInt, round } = require("@thainanluiz/tssuper/math");
 ```
 
-More runnable examples are in the [`examples`](https://github.com/thainanluiz/TSSuper/tree/main/examples) folder.
+More examples, one real task each, and recipes that combine functions are in the [`examples`](https://github.com/thainanluiz/TSSuper/tree/main/examples) folder.
 
 ## Importing
 

@@ -221,21 +221,7 @@ Import its functions and types by name from `@thainanluiz/tssuper/async`, or use
 
 ### Retrying and timing out
 
-`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit.
-
-```ts
-import { retry, timeout } from "@thainanluiz/tssuper/async";
-
-const url = "https://example.com/data.json";
-
-// Up to 3 requests, each with 5 seconds to answer, 1 second apart
-const response = await retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), {
-  attempts: 3,
-  delay: 1000,
-});
-```
-
-To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`: `retry((attempt, signal) => timeout({ task, ms: 5000, signal }), { signal: yourSignal })`.
+`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit, as in `retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), { attempts: 3 })`. To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`. The recipe [`requestWithRetryAndTimeout.ts`](examples/recipes/requestWithRetryAndTimeout.ts) shows both, and [`backoffWithJitter.ts`](examples/recipes/backoffWithJitter.ts) shows exponential backoff with the `delay` function of `retry`.
 
 #### `async.retry`
 

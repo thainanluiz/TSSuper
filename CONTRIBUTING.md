@@ -22,12 +22,12 @@ npm ci
 
 | Command | What it does |
 | --- | --- |
-| `npm run typecheck` | Type-checks `src/` on its own, without Node.js or DOM typings (see [Runtime-agnostic code](#runtime-agnostic-code)), then type-checks `src/`, `tests/` and `examples/` together. |
+| `npm run typecheck` | Type-checks in three steps: `src/` on its own, without Node.js or DOM typings (see [Runtime-agnostic code](#runtime-agnostic-code)); then `src/` and `tests/` together; then `examples/`, with its own `examples/tsconfig.json`, which treats each example as an ES module so it can use `await` at the top level. |
 | `npm test` | Runs the test suite in `tests/` once, with Vitest. To run only some of the tests, see [Running part of the tests](#running-part-of-the-tests). |
 | `npm run build` | Builds `dist/` with tsup: CommonJS, ESM and type declarations. |
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
-| `npm run test:examples` | Builds the package, runs every example in `examples/` and checks that it prints what its `Example output` comment says (see [Checking the output](examples/README.md#checking-the-output)). |
+| `npm run test:examples` | Builds the package, runs every example and recipe in `examples/` and checks that it prints what it documents, with `// =>` comments or an `Example output` block (see [Checking the output](examples/README.md#checking-the-output)). It also runs the fixtures of the checker itself. |
 | `npm run docs` | Generates the reference of each module in `docs/api/` from the TSDoc comments in `src/`, with TypeDoc. It fails on any warning, such as an export or a property without documentation, an unknown tag or a broken link. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
@@ -92,7 +92,7 @@ docs/                       guides and policies
   - `@param name - description`, without a type in braces, and `@returns`, which also describes each member of a returned object, such as `promise` and `cancel`;
   - one `@throws` per error class, with the class in a code span, followed by one line per message, ``- `message`: when it is thrown``, in the order the function checks them;
   - the meaning, limits and default of each property in its own comment, with the default in words ("Defaults to `10`."), not with `@defaultValue`;
-  - an `@example` with a short snippet that shows the results in comments, and an `@see` that links to the runnable example in `examples/`;
+  - an `@example` with the call and its result, in at most 8 lines and without a scenario, such as `console.log(round(2.5)); // => 3`, and an `@see` that links to the runnable example in `examples/`. Edge cases and error messages go in `@remarks` and `@throws`, not in the example. A block that calls `fetch` can't run, so it uses plain comments instead of `// =>`;
   - `@since` with the version that adds the export, and on a property added after its type;
   - on an export that is being replaced, `@deprecated` with the replacement and how long it stays at least, following the [deprecation policy](docs/versioning.md#deprecation). It keeps its `@since`.
 
@@ -139,7 +139,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
    - publish its subpath: add the module to `MODULES` in `tsup.config.ts`, and add `./<module>` to `exports` and `<module>` to `typesVersions` in `package.json`, following the existing modules;
    - check the subpath in the smoke test, `tests/smoke/smoke.mjs`.
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
-5. Add an example in `examples/<module>/<fn>.ts` that imports from `@thainanluiz/tssuper` and ends with an `Example output` comment. Run `npm run test:examples` to check that the comment matches what the example prints; [Checking the output](examples/README.md#checking-the-output) explains how times and random values are compared.
+5. Add an example in `examples/<module>/<fn>.ts`: one real task, in at most 25 lines, that imports the function by name from its subpath and shows its main use, following [How the examples are written](examples/README.md#how-the-examples-are-written). Edge cases, error messages and every option belong in the TSDoc comments, not in the example. A pattern that combines functions can be a recipe in `examples/recipes/`. Run `npm run test:examples`; [Checking the output](examples/README.md#checking-the-output) explains the `// =>` comments and how random values are compared.
 6. Run `npm run docs` to regenerate `docs/api/`, and add the function to the list of its module in `FUNCTIONS.md`, with a link to its reference.
 7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.
 
