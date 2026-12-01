@@ -1,35 +1,68 @@
 # Examples
 
-Each example shows one function doing one real task, in a few lines. The recipes show patterns that combine functions. CI runs every file and checks what it prints (see [Checking the output](#checking-the-output)).
+Each function has a folder of examples, `examples/<module>/<function>/`, that goes from its most basic use to the most advanced ones, one idea per file. CI runs every file and checks what it prints (see [Checking the output](#checking-the-output)). The functions of `async` already have their folders; the ones of `math` and `delay` still have one file each, and will move to folders too.
 
 For every parameter, default, limit, error message and edge case, see the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) and the reference of each module that it links to.
 
 ## How the examples are written
 
-An example answers "what is this for, and how do I call it?":
+Each file answers one question about the function, starting with "what is this for, and how do I call it?":
 
-1. **At most 25 lines**, comments and output included (35 for a recipe).
-2. **One idea per file:** the main use of the function, with one call or a few calls of the same kind.
-3. **A real task, named in the first comment**, such as "Fetch the titles of several pages, at most 2 requests at a time".
-4. **Import by name from the subpath of the module**, as in `import { retry } from "@thainanluiz/tssuper/async"`.
-5. **`await` at the top level**, without an `async function main()`.
-6. **Nothing created only to print it:** no counters, timestamps or flags that real code wouldn't have. Print what real code would print, usually the value returned.
-7. **No printed times.** A duration appears in the call, such as `delay: 500`, and in comments.
+1. **A folder per function, files numbered from basic to advanced:** `01-basic.ts`, then `02-…`, `03-…`, about five in all, named `NN-what-it-shows.ts` in kebab-case, as in `retry/04-retry-only-some-errors.ts`.
+2. **One idea per file.** `01-basic.ts` shows the main use. Each later file adds one thing: an option, handling an error, stopping early or combining the function with another one.
+3. **At most 25 lines for `01-basic.ts`, and 35 for the others**, comments and output included.
+4. **A real task, named in the first comment**, such as "Fetch the titles of several pages, at most 2 requests at a time".
+5. **Import by name from the subpath of the module**, as in `import { retry } from "@thainanluiz/tssuper/async"`.
+6. **`await` at the top level**, without an `async function main()`.
+7. **Print what real code would show:** a result, a message to the user or a log line of the work. No counters, timestamps or flags created only to prove something, and no measured times: a duration appears in the call, such as `delay: 500`, and in comments.
 8. **A named stand-in for input and output**, of a few lines, with a comment that says what it stands for: "A stand-in for a request. In real code, this would call fetch(url)". Examples never call `fetch`.
-9. **An error only when handling it is the normal use**, such as the `TimeoutError` of `async.timeout`.
-10. **Short output**, written as `// =>` on the line that prints it.
+9. **Output written as `// =>`** on the line that prints it, or as an `// Example output:` block for a sequence of log lines.
 
-What an example doesn't show, and where to find it:
+What the examples leave to the reference:
 
-| Not in an example | Where it is |
+| Not in the examples | Where it is |
 | --- | --- |
 | Edge cases, such as `-0`, `NaN`, an empty array or `min` equal to `max` | The `@remarks` of the function, in the reference, and the tests |
 | Error messages and the order of validation | The `@throws` of the function, in the reference, and the tests |
-| Every option at once | The tables of props and options in the reference |
 | When to use one function or another | The "Choosing…" sections of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) |
-| A pattern that combines functions | A [recipe](#recipes) |
 
-## Examples
+## `async`
+
+### [`async/retry/`](async/retry/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/retry/01-basic.ts) | Load settings from a service that sometimes fails: up to 3 attempts by default |
+| [`02-wait-between-attempts.ts`](async/retry/02-wait-between-attempts.ts) | Connect to a database that takes a few seconds to start, once a second (`delay`) |
+| [`03-when-every-attempt-fails.ts`](async/retry/03-when-every-attempt-fails.ts) | Give up on a service that stays down: the error of the last attempt |
+| [`04-retry-only-some-errors.ts`](async/retry/04-retry-only-some-errors.ts) | Retry a server error, but not a "404 Not Found" (`shouldRetry`) |
+| [`05-backoff-with-jitter.ts`](async/retry/05-backoff-with-jitter.ts) | Reconnect with exponential backoff and full jitter (`delay` as a function) |
+| [`06-with-timeout-and-abort.ts`](async/retry/06-with-timeout-and-abort.ts) | Give each attempt a time limit with `timeout`, and stop everything with one signal |
+
+### [`async/timeout/`](async/timeout/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/timeout/01-basic.ts) | Load a report that answers in time: its result comes through |
+| [`02-when-time-runs-out.ts`](async/timeout/02-when-time-runs-out.ts) | Show a message when a service is too slow: the `TimeoutError` |
+| [`03-fall-back-to-a-cached-value.ts`](async/timeout/03-fall-back-to-a-cached-value.ts) | Use a cached exchange rate when the service is slow |
+| [`04-stop-the-work.ts`](async/timeout/04-stop-the-work.ts) | Stop an upload that takes too long, through the signal the task receives |
+| [`05-cancel-from-outside.ts`](async/timeout/05-cancel-from-outside.ts) | Let the user cancel before the time runs out (`signal`) |
+| [`06-a-promise-you-already-have.ts`](async/timeout/06-a-promise-you-already-have.ts) | Stop waiting for work started elsewhere, which goes on (`task: () => promise`) |
+
+### [`async/mapLimit/`](async/mapLimit/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/mapLimit/01-basic.ts) | Fetch the titles of several pages, at most 2 requests at a time |
+| [`02-results-in-order.ts`](async/mapLimit/02-results-in-order.ts) | Look up prices that answer in any order: the results keep the order of the list |
+| [`03-at-most-n-at-once.ts`](async/mapLimit/03-at-most-n-at-once.ts) | Resize photos 2 at a time, with a log of each start and end |
+| [`04-stop-at-the-first-failure.ts`](async/mapLimit/04-stop-at-the-first-failure.ts) | Stop uploading files when one upload fails |
+| [`05-cancel-from-outside.ts`](async/mapLimit/05-cancel-from-outside.ts) | Let the user cancel a newsletter halfway (`signal`) |
+
+## `math` and `delay`
+
+One file per function for now, each with one real task:
 
 | Example | Task |
 | --- | --- |
@@ -46,16 +79,6 @@ What an example doesn't show, and where to find it:
 | [`delay/fixedDelay.ts`](delay/fixedDelay.ts) | Show an "Undo" button for 5 seconds, unless it is clicked |
 | [`delay/fixedRepeater.ts`](delay/fixedRepeater.ts) | Count down from 3, one number per second |
 | [`delay/fixedRepeaterAsync.ts`](delay/fixedRepeaterAsync.ts) | Check every second whether a job is done |
-| [`async/retry.ts`](async/retry.ts) | Load settings from a service that sometimes fails |
-| [`async/timeout.ts`](async/timeout.ts) | Give a slow service 1 second to answer |
-| [`async/mapLimit.ts`](async/mapLimit.ts) | Fetch the titles of several pages, at most 2 requests at a time |
-
-## Recipes
-
-| Recipe | Task |
-| --- | --- |
-| [`recipes/requestWithRetryAndTimeout.ts`](recipes/requestWithRetryAndTimeout.ts) | Load a page from a service that sometimes hangs: `retry` and `timeout` together, with one signal to stop them all |
-| [`recipes/backoffWithJitter.ts`](recipes/backoffWithJitter.ts) | Reconnect with exponential backoff and full jitter, with the `delay` function of `retry` |
 
 ## Running an example
 
@@ -73,13 +96,13 @@ Then pass an example to Node.js on standard input, as a TypeScript ES module.
 In Bash, zsh or the Windows Command Prompt:
 
 ```sh
-node --input-type=module-typescript < examples/math/round.ts
+node --input-type=module-typescript < examples/async/retry/01-basic.ts
 ```
 
 In PowerShell:
 
 ```powershell
-Get-Content examples/math/round.ts -Raw | node --input-type=module-typescript
+Get-Content examples/async/retry/01-basic.ts -Raw | node --input-type=module-typescript
 ```
 
 Node.js strips the type annotations itself, so no extra tool is required. This needs Node.js 22.18 or later.
@@ -87,7 +110,7 @@ Node.js strips the type annotations itself, so no extra tool is required. This n
 Notes:
 
 - Run the command from the repository root. Node.js resolves the package name from the current directory.
-- `node examples/math/round.ts` does not work here. The repository's `package.json` sets `"type": "commonjs"`, so Node.js would load the file as CommonJS and reject its `import` statement and its `await` at the top level.
+- `node examples/async/retry/01-basic.ts` does not work here. The repository's `package.json` sets `"type": "commonjs"`, so Node.js would load the file as CommonJS and reject its `import` statement and its `await` at the top level.
 - Run `npm run build` again after changing anything in `src/`, because the examples use the built package, not the source files.
 
 ## Type checking

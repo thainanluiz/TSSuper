@@ -5,7 +5,7 @@
  * import paths point to src/, so no build is needed. Lines with `require()`
  * are left out (the smoke test checks CommonJS). The blocks with a `// =>`
  * comment also run, with their output checked, in `npm run test:examples`
- * (examples/run.mjs), which needs the build.
+ * (tests/examples/run.mjs), which needs the build.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

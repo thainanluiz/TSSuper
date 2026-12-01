@@ -72,7 +72,7 @@ const CONCURRENCY_MESSAGE = "concurrency must be a positive integer (at most 900
  * console.log(doubled); // => [2, 4, 6]
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/async/mapLimit.ts | examples/async/mapLimit.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/async/mapLimit | examples/async/mapLimit/}, from the basic use to the advanced ones
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async | Choosing between delay and async}
  *
  * @since 0.2.2

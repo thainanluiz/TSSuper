@@ -121,7 +121,7 @@ console.log(doubled); // => [2, 4, 6]
 
 #### See
 
- - [examples/async/mapLimit.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/async/mapLimit.ts)
+ - [examples/async/mapLimit/](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/mapLimit), from the basic use to the advanced ones
  - [Choosing between delay and async](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async)
 
 #### Since
@@ -244,7 +244,7 @@ const response = await retry((attempt, signal) => fetch("https://example.com/dat
 
 #### See
 
- - [examples/async/retry.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/async/retry.ts)
+ - [examples/async/retry/](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/retry), from the basic use to the advanced ones
  - [Choosing between delay and async](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async)
 
 #### Since
@@ -354,7 +354,7 @@ const response = await retry(
 
 #### See
 
- - [examples/async/timeout.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/async/timeout.ts)
+ - [examples/async/timeout/](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/timeout), from the basic use to the advanced ones
  - [Choosing between delay and async](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async)
 
 #### Since

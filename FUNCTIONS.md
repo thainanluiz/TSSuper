@@ -221,19 +221,19 @@ Import its functions and types by name from `@thainanluiz/tssuper/async`, or use
 
 ### Retrying and timing out
 
-`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit, as in `retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), { attempts: 3 })`. To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`. The recipe [`requestWithRetryAndTimeout.ts`](examples/recipes/requestWithRetryAndTimeout.ts) shows both, and [`backoffWithJitter.ts`](examples/recipes/backoffWithJitter.ts) shows exponential backoff with the `delay` function of `retry`.
+`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit, as in `retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), { attempts: 3 })`. To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`. The example [`retry/06-with-timeout-and-abort.ts`](examples/async/retry/06-with-timeout-and-abort.ts) shows both, and [`retry/05-backoff-with-jitter.ts`](examples/async/retry/05-backoff-with-jitter.ts) shows exponential backoff with the `delay` function of `retry`.
 
 #### `async.retry`
 
 Calls a function until it succeeds, up to `attempts` calls in total, 3 by default, waiting `delay` milliseconds after each failure, and returns a promise of its result. The function receives the number of the call, starting at 1, and a signal to pass on to the work it starts. If every call fails, or `shouldRetry` says another call won't help, the promise rejects with the error of the last call, as it came. For exponential backoff, `delay` can be a function: the reference shows how.
 
-Reference: [`retry`](docs/api/async.md#retry). Full example: [`examples/async/retry.ts`](examples/async/retry.ts).
+Reference: [`retry`](docs/api/async.md#retry). Examples, from the basic use to the advanced ones: [`examples/async/retry/`](examples/async/retry/).
 
 #### `async.timeout`
 
 Runs a task with a time limit and returns a promise of its result, which rejects with an `Error` named `TimeoutError` if the task takes longer than `ms` milliseconds. The task is a function that receives a signal, which aborts when the time runs out: pass it on, as in `fetch(url, { signal })`, so that the work stops too. For a promise you already have, pass `task: () => promise`: `timeout` then stops waiting for it when the time runs out, but the work goes on.
 
-Reference: [`timeout`](docs/api/async.md#timeout). Full example: [`examples/async/timeout.ts`](examples/async/timeout.ts).
+Reference: [`timeout`](docs/api/async.md#timeout). Examples, from the basic use to the advanced ones: [`examples/async/timeout/`](examples/async/timeout/).
 
 ### Concurrency
 
@@ -241,7 +241,7 @@ Reference: [`timeout`](docs/api/async.md#timeout). Full example: [`examples/asyn
 
 Calls a function for each item of an array, with at most `concurrency` calls running at a time, and returns a promise of the results, in the order of the items. The function receives the item, its index and a signal to pass on to the work it starts. The first call that fails makes the promise reject with its error, no other item starts, and the signal of the calls still running aborts, so their work can stop too.
 
-Reference: [`mapLimit`](docs/api/async.md#maplimit). Full example: [`examples/async/mapLimit.ts`](examples/async/mapLimit.ts).
+Reference: [`mapLimit`](docs/api/async.md#maplimit). Examples, from the basic use to the advanced ones: [`examples/async/mapLimit/`](examples/async/mapLimit/).
 
 <a id="async-types"></a>
 

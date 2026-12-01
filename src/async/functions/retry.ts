@@ -108,7 +108,7 @@ function isRetryDelay(value: unknown): value is number {
  * });
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/async/retry.ts | examples/async/retry.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/async/retry | examples/async/retry/}, from the basic use to the advanced ones
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async | Choosing between delay and async}
  *
  * @since 0.2.2

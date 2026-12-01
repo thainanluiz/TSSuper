@@ -81,7 +81,7 @@ import type { TimeoutProps } from "../types/timeoutProps";
  * );
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/async/timeout.ts | examples/async/timeout.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/async/timeout | examples/async/timeout/}, from the basic use to the advanced ones
  * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async | Choosing between delay and async}
  *
  * @since 0.2.2

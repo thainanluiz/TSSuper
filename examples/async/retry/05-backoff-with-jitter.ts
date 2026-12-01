@@ -8,7 +8,8 @@ async function connect(attempt: number) {
   return "connected";
 }
 
-// After each failure, wait a random time of up to 200, 400, 800... milliseconds,
+// delay can be a function of the attempt that failed and its error. Here, after
+// each failure, wait a random time of up to 200, 400, 800... milliseconds,
 // never more than 5 seconds: the limit doubles with each attempt
 const status = await retry(connect, {
   attempts: 5,
