@@ -1,0 +1,17 @@
+{
+  // The examples, and the example fixtures of the examples checker, use
+  // await at the top level, which the root settings (CommonJS, ES2020) reject.
+  // Node.js runs each one as an ES module, imports or not, so every file is a
+  // module here too (moduleDetection), with a scope of its own. The include
+  // and exclude of the root are resolved against the root, so they are set
+  // again here; its paths still map the package to src.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force"
+  },
+  "include": ["**/*.ts", "../tests/examples/fixtures/**/*.ts"],
+  "exclude": []
+}

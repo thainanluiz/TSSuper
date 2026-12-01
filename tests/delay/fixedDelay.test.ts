@@ -264,6 +264,21 @@ describe("fixedDelay", () => {
     await expect(promise).resolves.toBe(500);
   });
 
+  test("should resolve with the time until cancel when cancel comes before breakAt", async () => {
+    const { promise, cancel } = fixedDelay({ ms: 3000, breakAt: 2000, returnElapsed: true });
+    const state = trackPromise(promise);
+    advanceTime(1000);
+    cancel();
+    await flushPromises();
+    expect(state()).toEqual({ status: "fulfilled", value: 1000 });
+    expect(pendingTimers()).toBe(0);
+
+    // Neither breakAt nor ms changes it afterwards
+    advanceTime(3000);
+    await flushPromises();
+    expect(state()).toEqual({ status: "fulfilled", value: 1000 });
+  });
+
   test("should ignore cancel after the delay has already resolved", async () => {
     const { promise, cancel } = fixedDelay({ ms: 1000, returnElapsed: true });
     advanceTime(1000);

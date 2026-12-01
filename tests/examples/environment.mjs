@@ -21,6 +21,13 @@
  *   it, such as whether it is in range.
  * - console writes everything to stdout, errors and warnings included, so
  *   the runner reads every line in the order it was printed.
+ * - Each write to stdout is also reported on file descriptor 3, which the
+ *   runner opens, as a JSON line: the text and the line of the example that
+ *   wrote it (the innermost frame of the example in the stack). That is the
+ *   line where the console call starts, which a `// =>` comment documents.
+ * - fetch never reaches the network: examples run offline and use a stand-in
+ *   function instead. A call is reported on file descriptor 3, so the
+ *   example fails even if it catches the rejection that fetch returns.
  *
  * Timers keep the Node.js rules: a delay below 1 ms (0, negative, NaN) or
  * above 2^31 - 1 ms becomes 1 ms, and timers left only unref()'d do not keep
@@ -28,6 +35,7 @@
  * use real time.
  */
 import { Console } from "node:console";
+import { writeSync } from "node:fs";
 
 const realSetImmediate = globalThis.setImmediate;
 const RealDate = globalThis.Date;
@@ -167,6 +175,43 @@ Object.defineProperty(globalThis.crypto, "getRandomValues", {
   configurable: true,
   writable: true,
 });
+
+// The example comes on standard input, so its frames in a stack trace are
+// at "[eval]" (or "[eval1]"), with the line and the column. Type stripping
+// keeps the lines of the TypeScript source
+const EXAMPLE_FRAME = /\[eval\d*\]:(\d+):\d+/;
+
+// A report for the runner, on file descriptor 3. Without it (the environment
+// loaded by hand), nothing is reported
+function report(data) {
+  try {
+    writeSync(3, `${JSON.stringify(data)}\n`);
+  } catch {
+    // No file descriptor 3
+  }
+}
+
+// The line of the example that is running, or null outside its code
+function exampleLine() {
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = Infinity;
+  const stack = new Error().stack ?? "";
+  Error.stackTraceLimit = limit;
+  const match = EXAMPLE_FRAME.exec(stack);
+  return match ? Number(match[1]) : null;
+}
+
+const writeStdout = process.stdout.write.bind(process.stdout);
+process.stdout.write = (chunk, ...rest) => {
+  const text = typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+  report({ line: exampleLine(), text });
+  return writeStdout(chunk, ...rest);
+};
+
+globalThis.fetch = async function fetch() {
+  report({ fetch: exampleLine() });
+  throw new TypeError("examples run offline: use a stand-in function instead of fetch");
+};
 
 globalThis.console = new Console({
   stdout: process.stdout,

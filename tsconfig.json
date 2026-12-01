@@ -15,6 +15,6 @@
       "@thainanluiz/tssuper/async": ["./src/async/index.ts"]
     }
   },
-  "include": ["src", "tests", "examples"],
-  "exclude": ["src/globals.d.ts"]
+  "include": ["src", "tests"],
+  "exclude": ["src/globals.d.ts", "examples", "tests/examples/fixtures"]
 }

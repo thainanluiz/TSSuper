@@ -72,7 +72,7 @@
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "typecheck": "tsc -p src/tsconfig.json && tsc -p tsconfig.json",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p tsconfig.json && tsc -p examples",
     "check:package": "npm run build && publint && attw --pack .",
     "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
     "test:examples": "npm run build && node tests/examples/run.mjs",
