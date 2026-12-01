@@ -65,7 +65,7 @@ import { startDelay } from "../utils/startDelay";
  * });
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/sleep.ts | examples/delay/sleep.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/sleep | examples/delay/sleep/}, from the basic use to the advanced ones
  *
  * @since 0.2.0
  */

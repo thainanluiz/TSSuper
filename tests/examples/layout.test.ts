@@ -17,7 +17,7 @@ const examplesDir = join(__dirname, "../../examples");
 // The modules whose examples have not moved to folders yet: their functions
 // need no folder, and their index files may still hold code. Remove a module
 // once its examples move; a module that is not listed needs folders.
-const NOT_MOVED_YET = ["delay", "math"];
+const NOT_MOVED_YET = ["math"];
 
 // Exported functions without a folder of examples, and why
 const WITHOUT_FOLDER: Record<string, string> = {

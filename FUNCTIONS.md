@@ -188,19 +188,19 @@ Every function in `delay` accepts an optional `signal`, such as the `signal` of 
 
 Waits a number of milliseconds, or less with `breakAt`, `cancel()` or `signal`, and returns `{ promise, cancel }`. The promise can resolve with the elapsed time.
 
-Reference: [`fixedDelay`](docs/api/delay.md#fixeddelay). Full example: [`examples/delay/fixedDelay.ts`](examples/delay/fixedDelay.ts).
+Reference: [`fixedDelay`](docs/api/delay.md#fixeddelay). Examples, from the basic use to the advanced ones: [`examples/delay/fixedDelay/`](examples/delay/fixedDelay/).
 
 ### `delay.fixedRepeater`
 
 Calls a function a fixed number of times at a fixed interval, waiting for async callbacks so calls never overlap, and returns `{ promise, cancel }`. The promise resolves with the number of calls made.
 
-Reference: [`fixedRepeater`](docs/api/delay.md#fixedrepeater). Full examples: [`examples/delay/fixedRepeater.ts`](examples/delay/fixedRepeater.ts) and, with an async callback, [`examples/delay/fixedRepeaterAsync.ts`](examples/delay/fixedRepeaterAsync.ts).
+Reference: [`fixedRepeater`](docs/api/delay.md#fixedrepeater). Examples, from the basic use to the advanced ones: [`examples/delay/fixedRepeater/`](examples/delay/fixedRepeater/), with an async callback in [`03-check-until-done.ts`](examples/delay/fixedRepeater/03-check-until-done.ts).
 
 ### `delay.sleep`
 
 Waits a number of milliseconds and returns a promise, which rejects with the signal's reason if `signal` aborts first.
 
-Reference: [`sleep`](docs/api/delay.md#sleep). Full example: [`examples/delay/sleep.ts`](examples/delay/sleep.ts).
+Reference: [`sleep`](docs/api/delay.md#sleep). Examples, from the basic use to the advanced ones: [`examples/delay/sleep/`](examples/delay/sleep/).
 
 <a id="delay-types"></a>
 

@@ -69,7 +69,7 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  * console.log(await promise); // => undefined
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedDelay | examples/delay/fixedDelay/}, from the basic use to the advanced ones
  *
  * @since 0.0.10
  */
@@ -139,7 +139,7 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
  * console.log(await promise); // => undefined
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedDelay | examples/delay/fixedDelay/}, from the basic use to the advanced ones
  *
  * @since 0.0.10
  */
@@ -212,7 +212,7 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
  * console.log(await promise); // => undefined
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts | examples/delay/fixedDelay.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedDelay | examples/delay/fixedDelay/}, from the basic use to the advanced ones
  *
  * @since 0.0.10
  */

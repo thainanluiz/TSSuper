@@ -1,19 +1,5 @@
-// Check every second whether a job is done, at most 10 times
-import { fixedRepeater } from "@thainanluiz/tssuper/delay";
-
-// A stand-in for a request to a service. Here, the job takes 2.5 seconds
-const finishesAt = Date.now() + 2500;
-async function isJobDone() {
-  return Date.now() >= finishesAt;
-}
-
-// The repeater waits for each check before the next one, so checks never overlap
-const { promise, cancel } = fixedRepeater({
-  ms: 1000,
-  times: 10,
-  callback: async () => {
-    if (await isJobDone()) cancel();
-  },
-});
-
-console.log(`Done after ${await promise} checks`); // => Done after 3 checks
+// The example of delay.fixedRepeater with an async callback, which checks a job
+// until it is done, is now examples/delay/fixedRepeater/03-check-until-done.ts.
+//
+// The other examples of fixedRepeater are in the same folder,
+// examples/delay/fixedRepeater/, from the basic use to the advanced ones.

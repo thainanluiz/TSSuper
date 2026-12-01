@@ -75,8 +75,11 @@ tests/
   <module>/<fn>.test.ts     tests for each function
   helpers/                  shared test utilities
 examples/
-  <module>/<fn>.ts          one runnable example per function (some have more,
-                            such as delay/fixedRepeaterAsync.ts)
+  <module>/<fn>/            the examples of each function, numbered from
+    NN-what-it-shows.ts     01-basic.ts to the advanced ones (see examples/README.md)
+  <module>/<fn>.ts          files that published versions link to: in delay, index
+                            files of comments that point to the folder; in math,
+                            still one example each, until it moves to folders too
 docs/                       guides and policies
   api/                      the reference of each module, generated from src/ by
                             npm run docs (don't edit it by hand)

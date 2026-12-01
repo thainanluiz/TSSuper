@@ -90,8 +90,7 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * console.log(await promise); // => 3
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeater.ts | examples/delay/fixedRepeater.ts}
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeaterAsync.ts | examples/delay/fixedRepeaterAsync.ts}, with an async callback
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedRepeater | examples/delay/fixedRepeater/}, from the basic use to the advanced ones
  *
  * @since 0.0.12
  */

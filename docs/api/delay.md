@@ -144,7 +144,7 @@ console.log(await promise); // => undefined
 
 ##### See
 
-[examples/delay/fixedDelay.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts)
+[examples/delay/fixedDelay/](https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedDelay), from the basic use to the advanced ones
 
 ##### Since
 
@@ -243,7 +243,7 @@ console.log(await promise); // => undefined
 
 ##### See
 
-[examples/delay/fixedDelay.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts)
+[examples/delay/fixedDelay/](https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedDelay), from the basic use to the advanced ones
 
 ##### Since
 
@@ -345,7 +345,7 @@ console.log(await promise); // => undefined
 
 ##### See
 
-[examples/delay/fixedDelay.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedDelay.ts)
+[examples/delay/fixedDelay/](https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedDelay), from the basic use to the advanced ones
 
 ##### Since
 
@@ -468,8 +468,7 @@ console.log(await promise); // => 3
 
 #### See
 
- - [examples/delay/fixedRepeater.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeater.ts)
- - [examples/delay/fixedRepeaterAsync.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/fixedRepeaterAsync.ts), with an async callback
+[examples/delay/fixedRepeater/](https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedRepeater), from the basic use to the advanced ones
 
 #### Since
 
@@ -557,7 +556,7 @@ await sleep(5000, { signal: AbortSignal.timeout(1000) }).catch((error) => {
 
 #### See
 
-[examples/delay/sleep.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/delay/sleep.ts)
+[examples/delay/sleep/](https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/sleep), from the basic use to the advanced ones
 
 #### Since
 

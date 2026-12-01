@@ -1,6 +1,6 @@
 # Examples
 
-Each function has a folder of examples, `examples/<module>/<function>/`, that goes from its most basic use to the most advanced ones, one idea per file. CI runs every file and checks what it prints (see [Checking the output](#checking-the-output)). The functions of `async` already have their folders; the ones of `math` and `delay` still have one file each, and will move to folders too.
+Each function has a folder of examples, `examples/<module>/<function>/`, that goes from its most basic use to the most advanced ones, one idea per file. CI runs every file and checks what it prints (see [Checking the output](#checking-the-output)). The functions of `async` and `delay` already have their folders; the ones of `math` still have one file each, and will move to folders too.
 
 For every parameter, default, limit, error message and edge case, see the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) and the reference of each module that it links to.
 
@@ -60,7 +60,41 @@ What the examples leave to the reference:
 | [`04-stop-at-the-first-failure.ts`](async/mapLimit/04-stop-at-the-first-failure.ts) | Stop uploading files when one upload fails |
 | [`05-cancel-from-outside.ts`](async/mapLimit/05-cancel-from-outside.ts) | Let the user cancel a newsletter halfway (`signal`) |
 
-## `math` and `delay`
+## `delay`
+
+### [`delay/sleep/`](delay/sleep/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](delay/sleep/01-basic.ts) | Pause between two steps of a command-line tool |
+| [`02-pace-a-loop.ts`](delay/sleep/02-pace-a-loop.ts) | Send one chat message per second, to stay under a rate limit |
+| [`03-stop-early.ts`](delay/sleep/03-stop-early.ts) | Cancel an automatic logout when the user clicks "Stay" (`signal`) |
+| [`04-stop-a-loop.ts`](delay/sleep/04-stop-a-loop.ts) | End a polling loop when the user leaves the page: the next wait rejects |
+| [`05-deadline-for-several-steps.ts`](delay/sleep/05-deadline-for-several-steps.ts) | Give several waits one deadline with `AbortSignal.timeout` |
+
+### [`delay/fixedDelay/`](delay/fixedDelay/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](delay/fixedDelay/01-basic.ts) | Show an "Undo" button for 5 seconds; `cancel()` ends the wait early |
+| [`02-cap-the-wait.ts`](delay/fixedDelay/02-cap-the-wait.ts) | Wait as long as a server asks, but at most 2 seconds (`breakAt`) |
+| [`03-get-the-elapsed-time.ts`](delay/fixedDelay/03-get-the-elapsed-time.ts) | Tell how long the user took to click "Undo" (`returnElapsed`) |
+| [`04-cancel-or-abort.ts`](delay/fixedDelay/04-cancel-or-abort.ts) | `cancel()` resolves the promise, while aborting the signal rejects it |
+
+### [`delay/fixedRepeater/`](delay/fixedRepeater/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](delay/fixedRepeater/01-basic.ts) | Count down from 3, one number per second |
+| [`02-stop-with-cancel.ts`](delay/fixedRepeater/02-stop-with-cancel.ts) | Ring until the user answers: `cancel()` and the number of calls made |
+| [`03-check-until-done.ts`](delay/fixedRepeater/03-check-until-done.ts) | Check a job with an async callback until it is done, and stop from inside |
+| [`04-slow-calls-dont-overlap.ts`](delay/fixedRepeater/04-slow-calls-dont-overlap.ts) | Back up a folder: a call that takes longer than `ms` delays the next one |
+| [`05-stop-when-a-call-fails.ts`](delay/fixedRepeater/05-stop-when-a-call-fails.ts) | Stop syncing at the first failure: the promise rejects with its error |
+| [`06-stop-with-a-signal.ts`](delay/fixedRepeater/06-stop-with-a-signal.ts) | Stop a slideshow when the user leaves the page (`signal`) |
+
+The files `delay/sleep.ts`, `delay/fixedDelay.ts`, `delay/fixedRepeater.ts` and `delay/fixedRepeaterAsync.ts` stay, because older versions link to them, and only point to these folders.
+
+## `math`
 
 One file per function for now, each with one real task:
 
@@ -75,10 +109,6 @@ One file per function for now, each with one real task:
 | [`math/mean.ts`](math/mean.ts) | Show the average rating of a product |
 | [`math/median.ts`](math/median.ts) | Report the typical response time of a server |
 | [`math/formatNumber.ts`](math/formatNumber.ts) | The deprecated `formatNumber` next to `round`, which replaces it |
-| [`delay/sleep.ts`](delay/sleep.ts) | Pause between two steps of a command-line tool |
-| [`delay/fixedDelay.ts`](delay/fixedDelay.ts) | Show an "Undo" button for 5 seconds, unless it is clicked |
-| [`delay/fixedRepeater.ts`](delay/fixedRepeater.ts) | Count down from 3, one number per second |
-| [`delay/fixedRepeaterAsync.ts`](delay/fixedRepeaterAsync.ts) | Check every second whether a job is done |
 
 ## Running an example
 

@@ -1,11 +1,7 @@
-// Show an "Undo" button for 5 seconds; clicking it ends the wait early
-import { fixedDelay } from "@thainanluiz/tssuper/delay";
-
-const { promise, cancel } = fixedDelay({ ms: 5000 });
-
-// A stand-in for the user clicking "Undo" after 1 second
-setTimeout(cancel, 1000);
-
-// cancel() resolves the promise, without an error, as if the time had run out
-await promise;
-console.log("The Undo button is gone"); // => The Undo button is gone
+// The examples of delay.fixedDelay are in examples/delay/fixedDelay/, from the
+// basic use to the advanced ones:
+//
+// - 01-basic.ts: an "Undo" button that cancel() ends early
+// - 02-cap-the-wait.ts: wait what a server asks, but at most 2 seconds (breakAt)
+// - 03-get-the-elapsed-time.ts: how long the user took to click (returnElapsed)
+// - 04-cancel-or-abort.ts: cancel() resolves the promise, a signal rejects it
