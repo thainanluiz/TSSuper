@@ -14,19 +14,14 @@ import { tssuper } from "../helpers/subject";
 
 const examplesDir = join(__dirname, "../../examples");
 
-// The modules whose examples have not moved to folders yet: their functions
-// need no folder, and their index files may still hold code. Remove a module
-// once its examples move; a module that is not listed needs folders.
-const NOT_MOVED_YET = ["math"];
-
 // Exported functions without a folder of examples, and why
 const WITHOUT_FOLDER: Record<string, string> = {
   "math.formatNumber": "deprecated: its index file points to the folder of math.round",
 };
 
 // The example files the type declarations of published versions link to
-// (with @see, up to 0.2.1), as paths in examples/. They stay, as index files
-// once their module moves, and no other file may sit next to the folders.
+// (with @see, up to 0.2.1), as paths in examples/. They stay as index files,
+// and no other file may sit next to the folders.
 const PUBLISHED = [
   "delay/fixedDelay.ts",
   "delay/fixedRepeater.ts",
@@ -77,7 +72,6 @@ describe("examples layout", () => {
   test("should have a folder of examples for each exported function", () => {
     const missing: string[] = [];
     for (const module of MODULES) {
-      if (NOT_MOVED_YET.includes(module)) continue;
       for (const name of functionsOf(module)) {
         if (`${module}.${name}` in WITHOUT_FOLDER) continue;
         if (!isFolder(join(examplesDir, module, name))) missing.push(`examples/${module}/${name}/`);
@@ -135,7 +129,7 @@ describe("examples layout", () => {
     const folders = functionFolders();
     for (const path of PUBLISHED) {
       const [module] = path.split("/");
-      if (NOT_MOVED_YET.includes(module as Module) || !existsSync(join(examplesDir, path))) continue;
+      if (!existsSync(join(examplesDir, path))) continue;
       const text = readFileSync(join(examplesDir, path), "utf8");
       const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
       if (file.statements.length > 0) problems.push(`examples/${path}: has code, but an index file has only comments`);
@@ -147,7 +141,6 @@ describe("examples layout", () => {
 
   test("should name only modules and functions that exist in its lists", () => {
     const names = MODULES.flatMap((module) => functionsOf(module).map((name) => `${module}.${name}`));
-    expect(NOT_MOVED_YET.filter((module) => !MODULES.includes(module as Module))).toEqual([]);
     expect(Object.keys(WITHOUT_FOLDER).filter((name) => !names.includes(name))).toEqual([]);
     expect(PUBLISHED.filter((path) => !MODULES.includes(path.split("/")[0] as Module))).toEqual([]);
   });

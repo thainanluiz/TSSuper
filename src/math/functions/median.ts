@@ -49,7 +49,7 @@ import { checkValues } from "../utils/checkValues";
  * console.log(median([10, 9, 1, 2])); // => 5.5
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/median.ts | examples/math/median.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/median | examples/math/median/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */

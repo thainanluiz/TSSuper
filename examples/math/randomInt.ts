@@ -1,8 +1,8 @@
-// Roll a die for a board game
-import { randomInt } from "@thainanluiz/tssuper/math";
-
-const roll = randomInt({ min: 1, max: 6 });
-console.log(`You rolled a ${roll}`); // => You rolled a 4 (1 to 6)
-
-// randomInt uses Math.random(), so it isn't for anything that must be hard to
-// guess, such as a verification code: use secureRandomInt for that
+// The examples of math.randomInt are in examples/math/randomInt/, from the basic
+// use to the advanced ones:
+//
+// - 01-basic.ts: roll a die
+// - 02-defaults.ts: the default range, from 0 to 10, and an omitted bound
+// - 03-pick-from-a-list.ts: a random item, through a random index
+// - 04-large-range.ts: a 12-digit number, from a wide range of safe integers
+// - 05-handle-an-invalid-range.ts: the RangeError of a range that doesn't work

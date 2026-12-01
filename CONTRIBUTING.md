@@ -77,9 +77,8 @@ tests/
 examples/
   <module>/<fn>/            the examples of each function, numbered from
     NN-what-it-shows.ts     01-basic.ts to the advanced ones (see examples/README.md)
-  <module>/<fn>.ts          files that published versions link to: in delay, index
-                            files of comments that point to the folder; in math,
-                            still one example each, until it moves to folders too
+  <module>/<fn>.ts          index files that published versions link to (math and
+                            delay): only comments that point to the folder
 docs/                       guides and policies
   api/                      the reference of each module, generated from src/ by
                             npm run docs (don't edit it by hand)

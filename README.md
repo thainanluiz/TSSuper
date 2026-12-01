@@ -82,7 +82,7 @@ With CommonJS:
 const { randomInt, round } = require("@thainanluiz/tssuper/math");
 ```
 
-More examples, one real task per file, are in the [`examples`](https://github.com/thainanluiz/TSSuper/tree/main/examples) folder. Each function of `async` and `delay` has a folder of them, from the basic use to the advanced ones, such as [`examples/async/retry/`](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/retry) and [`examples/delay/sleep/`](https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/sleep).
+More examples, one real task per file, are in the [`examples`](https://github.com/thainanluiz/TSSuper/tree/main/examples) folder. Each function has a folder of them, from the basic use to the advanced ones, such as [`examples/math/round/`](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/round) or [`examples/async/retry/`](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/retry).
 
 ## Importing
 

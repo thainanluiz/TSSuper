@@ -59,7 +59,7 @@ import { MAX_DECIMAL_PLACES, roundDecimal } from "../utils/roundDecimal";
  * console.log(round(-2.5)); // => -3
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/round.ts | examples/math/round.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/round | examples/math/round/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */

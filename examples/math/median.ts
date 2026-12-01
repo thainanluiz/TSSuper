@@ -1,8 +1,7 @@
-// Report the typical response time of a server, which one slow request
-// shouldn't skew
-import { median } from "@thainanluiz/tssuper/math";
-
-const responseTimes = [120, 95, 3000, 110];
-console.log(`Typical response: ${median(responseTimes)} ms`); // => Typical response: 115 ms
-
-// The mean would be 831.25. median sorts a copy, so responseTimes doesn't change
+// The examples of math.median are in examples/math/median/, from the basic use
+// to the advanced ones:
+//
+// - 01-basic.ts: the typical response time of a server
+// - 02-odd-and-even-lengths.ts: the middle value, or the midpoint of two
+// - 03-median-or-mean.ts: one high salary moves the mean, not the median
+// - 04-the-list-stays-as-it-is.ts: median sorts a copy, by value

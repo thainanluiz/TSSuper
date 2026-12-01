@@ -110,19 +110,19 @@ Import it from the root as `math`, or import its functions and types by name fro
 
 Returns a random integer between `min` and `max`, both inclusive. It uses `Math.random()`, so it is not suitable for values that must be hard to predict: for those, use [`math.secureRandomInt`](#mathsecurerandomint) (see [Choosing a random function](#choosing-a-random-function)).
 
-Reference: [`randomInt`](docs/api/math.md#randomint). Full example: [`examples/math/randomInt.ts`](examples/math/randomInt.ts).
+Reference: [`randomInt`](docs/api/math.md#randomint). Examples, from the basic use to the advanced ones: [`examples/math/randomInt/`](examples/math/randomInt/).
 
 #### `math.randomFloat`
 
 Returns a random number from `min` up to, but not including, `max`: from 0 to 1 by default, so `math.randomFloat()` gives a number in the same range as `Math.random()`. It uses `Math.random()` too, so it is not for security-sensitive values either.
 
-Reference: [`randomFloat`](docs/api/math.md#randomfloat). Full example: [`examples/math/randomFloat.ts`](examples/math/randomFloat.ts).
+Reference: [`randomFloat`](docs/api/math.md#randomfloat). Examples, from the basic use to the advanced ones: [`examples/math/randomFloat/`](examples/math/randomFloat/).
 
 #### `math.secureRandomInt`
 
 Returns a random integer between `min` and `max`, both inclusive, like `math.randomInt`, with the same props, defaults and error messages for invalid input, but drawn from `crypto.getRandomValues()` instead of `Math.random()`, and with every integer in the range equally likely. It reads `crypto` from `globalThis` each time it is called; a runtime without `crypto.getRandomValues()` makes it throw an `Error` (see [Conventions](#conventions)).
 
-Reference: [`secureRandomInt`](docs/api/math.md#securerandomint). Full example: [`examples/math/secureRandomInt.ts`](examples/math/secureRandomInt.ts).
+Reference: [`secureRandomInt`](docs/api/math.md#securerandomint). Examples, from the basic use to the advanced ones: [`examples/math/secureRandomInt/`](examples/math/secureRandomInt/).
 
 ### Rounding and limits
 
@@ -130,13 +130,13 @@ Reference: [`secureRandomInt`](docs/api/math.md#securerandomint). Full example: 
 
 Rounds a number to a given number of decimal places, 0 by default. Halves are rounded away from zero, so `-2.5` becomes `-3`, where `Math.round` gives `-2`. Rounding is based on the decimal value of the number rather than its binary value, so `1.005` with 2 decimal places becomes `1.01`.
 
-Reference: [`round`](docs/api/math.md#round). Full example: [`examples/math/round.ts`](examples/math/round.ts).
+Reference: [`round`](docs/api/math.md#round). Examples, from the basic use to the advanced ones: [`examples/math/round/`](examples/math/round/).
 
 #### `math.clamp`
 
 Limits a number to a range: returns `min` if the number is below it, `max` if it is above it, and the number itself otherwise. Both bounds are optional, so it can limit one side only, as in `math.clamp(value, { min: 0 })`.
 
-Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clamp.ts`](examples/math/clamp.ts).
+Reference: [`clamp`](docs/api/math.md#clamp). Examples, from the basic use to the advanced ones: [`examples/math/clamp/`](examples/math/clamp/).
 
 ### Statistics
 
@@ -144,19 +144,19 @@ Reference: [`clamp`](docs/api/math.md#clamp). Full example: [`examples/math/clam
 
 Returns the sum of an array of numbers: the exact sum, rounded once, so `math.sum([0.1, 0.2, 0.3])` returns `0.6`, where adding the numbers one by one gives `0.6000000000000001`. An empty array sums to `0`. It takes only arrays, so spread a `Set` or a typed array into one first, as in `math.sum([...set])`.
 
-Reference: [`sum`](docs/api/math.md#sum). Full example: [`examples/math/sum.ts`](examples/math/sum.ts).
+Reference: [`sum`](docs/api/math.md#sum). Examples, from the basic use to the advanced ones: [`examples/math/sum/`](examples/math/sum/).
 
 #### `math.mean`
 
 Returns the arithmetic mean of an array of numbers: the exact mean, rounded once, so `math.mean([0.1, 0.2, 0.3])` returns `0.2`. The mean of finite numbers is always finite, even when their sum is too large for a number. An empty array has no mean and throws a `RangeError`.
 
-Reference: [`mean`](docs/api/math.md#mean). Full example: [`examples/math/mean.ts`](examples/math/mean.ts).
+Reference: [`mean`](docs/api/math.md#mean). Examples, from the basic use to the advanced ones: [`examples/math/mean/`](examples/math/mean/).
 
 #### `math.median`
 
 Returns the middle value of an array of numbers, in numeric order, or the exact midpoint of the two middle values when the array has an even length. It sorts a copy, so the array passed in doesn't change. An empty array has no median and throws a `RangeError`.
 
-Reference: [`median`](docs/api/math.md#median). Full example: [`examples/math/median.ts`](examples/math/median.ts).
+Reference: [`median`](docs/api/math.md#median). Examples, from the basic use to the advanced ones: [`examples/math/median/`](examples/math/median/).
 
 `math.sum`, `math.mean` and `math.median` take the same input: an array whose elements are all finite numbers. The error for an invalid element gives its index.
 
@@ -174,7 +174,7 @@ A deprecated function still works as documented, with the same results and error
 
 **Deprecated** since 0.2.1. Use [`math.round`](#mathround), which rounds the same way and takes the number directly: `math.formatNumber({ number, decimalPlaces })` returns the same result as `math.round(number, { decimalPlaces })` for every input `formatNumber` accepts. The error messages of the two functions differ. The type of its props, [`math.FormatNumberProps`](docs/api/math.md#formatnumberprops), is deprecated with it. Neither will be removed before 1.0.0.
 
-Reference: [`formatNumber`](docs/api/math.md#formatnumber). Full example, next to the same call with `math.round`: [`examples/math/formatNumber.ts`](examples/math/formatNumber.ts).
+Reference: [`formatNumber`](docs/api/math.md#formatnumber). Example of moving to `math.round`: [`examples/math/round/06-replace-format-number.ts`](examples/math/round/06-replace-format-number.ts).
 
 ## `delay`
 

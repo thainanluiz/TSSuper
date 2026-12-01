@@ -67,7 +67,7 @@ const MAX_ATTEMPTS = 64;
  * console.log(randomFloat({ min: 18, max: 26 })); // => 21.8 (18 to 26)
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomFloat.ts | examples/math/randomFloat.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/randomFloat | examples/math/randomFloat/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */

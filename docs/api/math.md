@@ -86,7 +86,7 @@ console.log(clamp(-3, { min: 0 })); // => 0
 
 #### See
 
-[examples/math/clamp.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/clamp.ts)
+[examples/math/clamp/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/clamp), from the basic use to the advanced ones
 
 #### Since
 
@@ -167,7 +167,7 @@ console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
 
 #### See
 
-[examples/math/formatNumber.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/formatNumber.ts)
+[examples/math/round/06-replace-format-number.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/round/06-replace-format-number.ts)
 
 #### Since
 
@@ -245,7 +245,7 @@ console.log(mean([0.1, 0.2, 0.3])); // => 0.2
 
 #### See
 
-[examples/math/mean.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/mean.ts)
+[examples/math/mean/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/mean), from the basic use to the advanced ones
 
 #### Since
 
@@ -321,7 +321,7 @@ console.log(median([10, 9, 1, 2])); // => 5.5
 
 #### See
 
-[examples/math/median.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/median.ts)
+[examples/math/median/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/median), from the basic use to the advanced ones
 
 #### Since
 
@@ -409,7 +409,7 @@ console.log(randomFloat({ min: 18, max: 26 })); // => 21.8 (18 to 26)
 
 #### See
 
-[examples/math/randomFloat.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomFloat.ts)
+[examples/math/randomFloat/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/randomFloat), from the basic use to the advanced ones
 
 #### Since
 
@@ -491,7 +491,7 @@ console.log(randomInt()); // => 7 (0 to 10)
 
 #### See
 
-[examples/math/randomInt.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomInt.ts)
+[examples/math/randomInt/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/randomInt), from the basic use to the advanced ones
 
 #### Since
 
@@ -575,7 +575,7 @@ console.log(round(-2.5)); // => -3
 
 #### See
 
-[examples/math/round.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/round.ts)
+[examples/math/round/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/round), from the basic use to the advanced ones
 
 #### Since
 
@@ -674,7 +674,7 @@ console.log(code); // => 048213 (000000 to 999999)
 
 #### See
 
-[examples/math/secureRandomInt.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/secureRandomInt.ts)
+[examples/math/secureRandomInt/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/secureRandomInt), from the basic use to the advanced ones
 
 #### Since
 
@@ -753,7 +753,7 @@ console.log(sum([])); // => 0
 
 #### See
 
-[examples/math/sum.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/math/sum.ts)
+[examples/math/sum/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sum), from the basic use to the advanced ones
 
 #### Since
 

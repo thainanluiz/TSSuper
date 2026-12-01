@@ -54,7 +54,7 @@ import { MAX_DECIMAL_PLACES, roundDecimal } from "../utils/roundDecimal";
  * console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/formatNumber.ts | examples/math/formatNumber.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/round/06-replace-format-number.ts | examples/math/round/06-replace-format-number.ts}
  *
  * @since 0.0.7
  */

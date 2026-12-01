@@ -53,7 +53,7 @@ import { exactSum } from "../utils/exactSum";
  * console.log(sum([])); // => 0
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/sum.ts | examples/math/sum.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sum | examples/math/sum/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */

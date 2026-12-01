@@ -72,7 +72,7 @@ import { secureRandomIndex } from "../utils/secureRandomIndex";
  * console.log(code); // => 048213 (000000 to 999999)
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/secureRandomInt.ts | examples/math/secureRandomInt.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/secureRandomInt | examples/math/secureRandomInt/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */

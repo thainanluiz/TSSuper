@@ -1,6 +1,6 @@
 # Examples
 
-Each function has a folder of examples, `examples/<module>/<function>/`, that goes from its most basic use to the most advanced ones, one idea per file. CI runs every file and checks what it prints (see [Checking the output](#checking-the-output)). The functions of `async` and `delay` already have their folders; the ones of `math` still have one file each, and will move to folders too.
+Each function has a folder of examples, `examples/<module>/<function>/`, that goes from its most basic use to the most advanced ones, one idea per file. CI runs every file and checks what it prints (see [Checking the output](#checking-the-output)). The deprecated `math.formatNumber` is the only function without a folder: its example is the last one of `math.round`.
 
 For every parameter, default, limit, error message and edge case, see the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) and the reference of each module that it links to.
 
@@ -26,39 +26,91 @@ What the examples leave to the reference:
 | Error messages and the order of validation | The `@throws` of the function, in the reference, and the tests |
 | When to use one function or another | The "Choosing…" sections of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) |
 
-## `async`
+## `math`
 
-### [`async/retry/`](async/retry/)
-
-| Example | What it shows |
-| --- | --- |
-| [`01-basic.ts`](async/retry/01-basic.ts) | Load settings from a service that sometimes fails: up to 3 attempts by default |
-| [`02-wait-between-attempts.ts`](async/retry/02-wait-between-attempts.ts) | Connect to a database that takes a few seconds to start, once a second (`delay`) |
-| [`03-when-every-attempt-fails.ts`](async/retry/03-when-every-attempt-fails.ts) | Give up on a service that stays down: the error of the last attempt |
-| [`04-retry-only-some-errors.ts`](async/retry/04-retry-only-some-errors.ts) | Retry a server error, but not a "404 Not Found" (`shouldRetry`) |
-| [`05-backoff-with-jitter.ts`](async/retry/05-backoff-with-jitter.ts) | Reconnect with exponential backoff and full jitter (`delay` as a function) |
-| [`06-with-timeout-and-abort.ts`](async/retry/06-with-timeout-and-abort.ts) | Give each attempt a time limit with `timeout`, and stop everything with one signal |
-
-### [`async/timeout/`](async/timeout/)
+### [`math/randomInt/`](math/randomInt/)
 
 | Example | What it shows |
 | --- | --- |
-| [`01-basic.ts`](async/timeout/01-basic.ts) | Load a report that answers in time: its result comes through |
-| [`02-when-time-runs-out.ts`](async/timeout/02-when-time-runs-out.ts) | Show a message when a service is too slow: the `TimeoutError` |
-| [`03-fall-back-to-a-cached-value.ts`](async/timeout/03-fall-back-to-a-cached-value.ts) | Use a cached exchange rate when the service is slow |
-| [`04-stop-the-work.ts`](async/timeout/04-stop-the-work.ts) | Stop an upload that takes too long, through the signal the task receives |
-| [`05-cancel-from-outside.ts`](async/timeout/05-cancel-from-outside.ts) | Let the user cancel before the time runs out (`signal`) |
-| [`06-a-promise-you-already-have.ts`](async/timeout/06-a-promise-you-already-have.ts) | Stop waiting for work started elsewhere, which goes on (`task: () => promise`) |
+| [`01-basic.ts`](math/randomInt/01-basic.ts) | Roll a die |
+| [`02-defaults.ts`](math/randomInt/02-defaults.ts) | The default range, from 0 to 10, and an omitted bound |
+| [`03-pick-from-a-list.ts`](math/randomInt/03-pick-from-a-list.ts) | Offer a random discount from a list, through a random index |
+| [`04-large-range.ts`](math/randomInt/04-large-range.ts) | Make up a 12-digit order number, from a wide range of safe integers |
+| [`05-handle-an-invalid-range.ts`](math/randomInt/05-handle-an-invalid-range.ts) | Explain a range typed by the user that doesn't work: the `RangeError` |
 
-### [`async/mapLimit/`](async/mapLimit/)
+### [`math/randomFloat/`](math/randomFloat/)
 
 | Example | What it shows |
 | --- | --- |
-| [`01-basic.ts`](async/mapLimit/01-basic.ts) | Fetch the titles of several pages, at most 2 requests at a time |
-| [`02-results-in-order.ts`](async/mapLimit/02-results-in-order.ts) | Look up prices that answer in any order: the results keep the order of the list |
-| [`03-at-most-n-at-once.ts`](async/mapLimit/03-at-most-n-at-once.ts) | Resize photos 2 at a time, with a log of each start and end |
-| [`04-stop-at-the-first-failure.ts`](async/mapLimit/04-stop-at-the-first-failure.ts) | Stop uploading files when one upload fails |
-| [`05-cancel-from-outside.ts`](async/mapLimit/05-cancel-from-outside.ts) | Let the user cancel a newsletter halfway (`signal`) |
+| [`01-basic.ts`](math/randomFloat/01-basic.ts) | Make up a temperature reading between 18 and 26 degrees |
+| [`02-defaults.ts`](math/randomFloat/02-defaults.ts) | From 0 up to, but not including, 1, like `Math.random()` |
+| [`03-random-wait.ts`](math/randomFloat/03-random-wait.ts) | Wait a random time before reconnecting, with `delay.sleep` |
+| [`04-round-the-result.ts`](math/randomFloat/04-round-the-result.ts) | Make up a price with cents, with `math.round` |
+| [`05-handle-an-invalid-range.ts`](math/randomFloat/05-handle-an-invalid-range.ts) | A `min` above 1 needs a `max` too, because `max` defaults to 1 |
+
+### [`math/secureRandomInt/`](math/secureRandomInt/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/secureRandomInt/01-basic.ts) | Send a 6-digit verification code |
+| [`02-pick-a-winner.ts`](math/secureRandomInt/02-pick-a-winner.ts) | Draw the winner of a raffle |
+| [`03-pick-a-reviewer.ts`](math/secureRandomInt/03-pick-a-reviewer.ts) | Assign a random reviewer that no one can predict, through a random index |
+
+`secureRandomInt` takes the same props as `randomInt`; its uses differ in what is at stake, not in how it is called, so it has fewer examples.
+
+### [`math/round/`](math/round/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/round/01-basic.ts) | Round a total after tax to cents |
+| [`02-whole-numbers.ts`](math/round/02-whole-numbers.ts) | Round a rating to whole stars: `decimalPlaces` defaults to 0 |
+| [`03-halves-away-from-zero.ts`](math/round/03-halves-away-from-zero.ts) | Round temperature changes: 2.5 and -2.5 give 3 and -3 |
+| [`04-show-trailing-zeros.ts`](math/round/04-show-trailing-zeros.ts) | Show a price with two decimal places: the result is a number, so use `toFixed` |
+| [`05-percentages.ts`](math/round/05-percentages.ts) | Show the result of a poll with one decimal place |
+| [`06-replace-format-number.ts`](math/round/06-replace-format-number.ts) | Move code from the deprecated `formatNumber` to `round` |
+
+### [`math/clamp/`](math/clamp/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/clamp/01-basic.ts) | Keep a volume level between 0 and 100 |
+| [`02-one-bound.ts`](math/clamp/02-one-bound.ts) | Keep a price from going below zero, with only `min` |
+| [`03-keep-a-box-on-screen.ts`](math/clamp/03-keep-a-box-on-screen.ts) | Keep a tooltip inside the window |
+| [`04-handle-invalid-input.ts`](math/clamp/04-handle-invalid-input.ts) | Fall back to a default when the input is `NaN`: the `RangeError` |
+
+`clamp` has two bounds and nothing else to configure, so it has fewer examples.
+
+### [`math/sum/`](math/sum/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/sum/01-basic.ts) | Add up the weights of three parcels: 0.6, not 0.6000000000000001 |
+| [`02-total-of-a-cart.ts`](math/sum/02-total-of-a-cart.ts) | Add up a cart: price times quantity for each item, then the sum |
+| [`03-from-a-map-or-set.ts`](math/sum/03-from-a-map-or-set.ts) | Add up the values of a `Map`, spread into an array |
+| [`04-large-and-small-numbers.ts`](math/sum/04-large-and-small-numbers.ts) | Keep a small amount between two large ones, which adding one by one loses |
+| [`05-handle-invalid-values.ts`](math/sum/05-handle-invalid-values.ts) | Point to the field of a form that isn't a number |
+
+### [`math/mean/`](math/mean/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/mean/01-basic.ts) | Show the average rating of a product |
+| [`02-exact-result.ts`](math/mean/02-exact-result.ts) | Average three sensor readings: 0.2, not 0.20000000000000004 |
+| [`03-average-of-a-field.ts`](math/mean/03-average-of-a-field.ts) | Show the average age of a list of users |
+| [`04-no-values-yet.ts`](math/mean/04-no-values-yet.ts) | Show "No ratings yet": an empty array throws, instead of giving `NaN` |
+
+### [`math/median/`](math/median/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/median/01-basic.ts) | Report the typical response time of a server |
+| [`02-odd-and-even-lengths.ts`](math/median/02-odd-and-even-lengths.ts) | The middle price, or the midpoint of the two in the middle |
+| [`03-median-or-mean.ts`](math/median/03-median-or-mean.ts) | Describe salaries with one much higher than the others |
+| [`04-the-list-stays-as-it-is.ts`](math/median/04-the-list-stays-as-it-is.ts) | The list keeps its order; `sort()` would sort the numbers as text |
+
+`mean` and `median` take only an array, so their examples are about the data they get, and there are fewer of them.
+
+The deprecated `formatNumber` has no folder: its example is [`round/06-replace-format-number.ts`](math/round/06-replace-format-number.ts). The files `math/<function>.ts` stay, because older versions link to them, and only point to these folders.
 
 ## `delay`
 
@@ -94,21 +146,40 @@ What the examples leave to the reference:
 
 The files `delay/sleep.ts`, `delay/fixedDelay.ts`, `delay/fixedRepeater.ts` and `delay/fixedRepeaterAsync.ts` stay, because older versions link to them, and only point to these folders.
 
-## `math`
+## `async`
 
-One file per function for now, each with one real task:
+### [`async/retry/`](async/retry/)
 
-| Example | Task |
+| Example | What it shows |
 | --- | --- |
-| [`math/randomInt.ts`](math/randomInt.ts) | Roll a die |
-| [`math/randomFloat.ts`](math/randomFloat.ts) | Make up a temperature reading for test data |
-| [`math/secureRandomInt.ts`](math/secureRandomInt.ts) | Send a 6-digit verification code |
-| [`math/round.ts`](math/round.ts) | Round a total after tax to cents |
-| [`math/clamp.ts`](math/clamp.ts) | Keep a volume level between 0 and 100 |
-| [`math/sum.ts`](math/sum.ts) | Add up the weights of three parcels |
-| [`math/mean.ts`](math/mean.ts) | Show the average rating of a product |
-| [`math/median.ts`](math/median.ts) | Report the typical response time of a server |
-| [`math/formatNumber.ts`](math/formatNumber.ts) | The deprecated `formatNumber` next to `round`, which replaces it |
+| [`01-basic.ts`](async/retry/01-basic.ts) | Load settings from a service that sometimes fails: up to 3 attempts by default |
+| [`02-wait-between-attempts.ts`](async/retry/02-wait-between-attempts.ts) | Connect to a database that takes a few seconds to start, once a second (`delay`) |
+| [`03-when-every-attempt-fails.ts`](async/retry/03-when-every-attempt-fails.ts) | Give up on a service that stays down: the error of the last attempt |
+| [`04-retry-only-some-errors.ts`](async/retry/04-retry-only-some-errors.ts) | Retry a server error, but not a "404 Not Found" (`shouldRetry`) |
+| [`05-backoff-with-jitter.ts`](async/retry/05-backoff-with-jitter.ts) | Reconnect with exponential backoff and full jitter (`delay` as a function) |
+| [`06-with-timeout-and-abort.ts`](async/retry/06-with-timeout-and-abort.ts) | Give each attempt a time limit with `timeout`, and stop everything with one signal |
+
+### [`async/timeout/`](async/timeout/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/timeout/01-basic.ts) | Load a report that answers in time: its result comes through |
+| [`02-when-time-runs-out.ts`](async/timeout/02-when-time-runs-out.ts) | Show a message when a service is too slow: the `TimeoutError` |
+| [`03-fall-back-to-a-cached-value.ts`](async/timeout/03-fall-back-to-a-cached-value.ts) | Use a cached exchange rate when the service is slow |
+| [`04-stop-the-work.ts`](async/timeout/04-stop-the-work.ts) | Stop an upload that takes too long, through the signal the task receives |
+| [`05-cancel-from-outside.ts`](async/timeout/05-cancel-from-outside.ts) | Let the user cancel before the time runs out (`signal`) |
+| [`06-a-promise-you-already-have.ts`](async/timeout/06-a-promise-you-already-have.ts) | Stop waiting for work started elsewhere, which goes on (`task: () => promise`) |
+
+### [`async/mapLimit/`](async/mapLimit/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/mapLimit/01-basic.ts) | Fetch the titles of several pages, at most 2 requests at a time |
+| [`02-results-in-order.ts`](async/mapLimit/02-results-in-order.ts) | Look up prices that answer in any order: the results keep the order of the list |
+| [`03-at-most-n-at-once.ts`](async/mapLimit/03-at-most-n-at-once.ts) | Resize photos 2 at a time, with a log of each start and end |
+| [`04-stop-at-the-first-failure.ts`](async/mapLimit/04-stop-at-the-first-failure.ts) | Stop uploading files when one upload fails |
+| [`05-cancel-from-outside.ts`](async/mapLimit/05-cancel-from-outside.ts) | Let the user cancel a newsletter halfway (`signal`) |
+
 
 ## Running an example
 

@@ -57,7 +57,7 @@ import { randomIndex } from "../utils/randomIndex";
  * console.log(randomInt()); // => 7 (0 to 10)
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/randomInt.ts | examples/math/randomInt.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/randomInt | examples/math/randomInt/}, from the basic use to the advanced ones
  *
  * @since 0.0.1
  */

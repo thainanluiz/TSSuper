@@ -56,7 +56,7 @@ import type { ClampOptions } from "../types/clampOptions";
  * console.log(clamp(-3, { min: 0 })); // => 0
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/clamp.ts | examples/math/clamp.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/clamp | examples/math/clamp/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */

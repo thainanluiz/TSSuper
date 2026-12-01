@@ -52,7 +52,7 @@ import { exactMean } from "../utils/exactMean";
  * console.log(mean([0.1, 0.2, 0.3])); // => 0.2
  * ```
  *
- * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/examples/math/mean.ts | examples/math/mean.ts}
+ * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/mean | examples/math/mean/}, from the basic use to the advanced ones
  *
  * @since 0.2.1
  */
