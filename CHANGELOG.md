@@ -8,6 +8,8 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
 This release adds a third module, `async`, for work that can fail, take too long or need to run many times: `async.retry`, `async.timeout` and `async.mapLimit`. It contains no breaking changes, so a caret range such as `^0.2.0` includes it.
 
 ### Added
@@ -196,7 +198,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/thainanluiz/TSSuper/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/thainanluiz/TSSuper/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/thainanluiz/TSSuper/compare/c4dd5bc8b63ec3ee19c77fb1012c36d0de2d3142...v0.1.0
