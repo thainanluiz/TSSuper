@@ -18,6 +18,7 @@ Each file shows one function and ends with an `Example output` comment, which CI
 | [`delay/fixedRepeaterAsync.ts`](delay/fixedRepeaterAsync.ts) | `delay.fixedRepeater` with an async callback: polling that stops once the work is done |
 | [`delay/sleep.ts`](delay/sleep.ts) | `delay.sleep`, stopped early with an `AbortController` |
 | [`async/retry.ts`](async/retry.ts) | `async.retry`: a call that fails twice, the error of the last call and `shouldRetry` |
+| [`async/timeout.ts`](async/timeout.ts) | `async.timeout`: a task in time, one that takes too long and whose signal aborts, and a promise that goes on |
 
 ## Running an example
 

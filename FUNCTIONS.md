@@ -21,8 +21,8 @@ TSSuper has three modules, `math`, `delay` and `async`. This page explains how t
   - [Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`](#delay-types)
 - [`async`](#async)
   - [Choosing between `delay` and `async`](#choosing-between-delay-and-async)
-  - [Retrying](#retrying): [`async.retry`](#asyncretry)
-  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
+  - [Retrying and timing out](#retrying-and-timing-out): [`async.retry`](#asyncretry), [`async.timeout`](#asynctimeout)
+  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
 
 ## Importing
 
@@ -71,8 +71,9 @@ These rules apply to every function:
 - **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
 - **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` and `async` throw on the call; their promise never rejects because of invalid input. The one exception is a value returned by a function you pass, which can only be checked once it is returned, such as the wait returned by the `delay` function of `async.retry`: an invalid one rejects the promise with a `TypeError` or a `RangeError`.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements is used with both classes: `delay.fixedDelay({ ms: "1000" })` throws a `TypeError` and `delay.fixedDelay({ ms: -1 })` throws a `RangeError`, with the same message. Both classes extend `Error`.
-- **Errors that aren't about the input.** They come only after the input is validated, so invalid input always gives a `TypeError` or a `RangeError`. A function that returns a promise rejects it with them; the others throw them. They come from three places:
+- **Errors that aren't about the input.** They come only after the input is validated, so invalid input always gives a `TypeError` or a `RangeError`. A function that returns a promise rejects it with them; the others throw them. They come from four places:
   - **The runtime.** A runtime without an API the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`, gives a plain `Error`.
+  - **A time limit.** When `async.timeout` runs out of time, it rejects with an `Error` named `TimeoutError`. Check it by its `name`: `error.name === "TimeoutError"` also matches the `DOMException` of `AbortSignal.timeout()`.
   - **The signal.** Aborting it rejects the promise with its reason (see [Stopping early with a signal](#stopping-early-with-a-signal)).
   - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call.
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)), and so are the `name` and the message of an error that isn't about the input, and which error is passed on. The reference lists them for each function, grouped by class, with the condition that throws each one.
@@ -84,7 +85,7 @@ Every function of `delay` and `async` accepts an optional `signal`, such as the 
 
 - **The promise rejects with the reason.** When the signal aborts, the pending timers are cleared and the promise rejects with `signal.reason`, whatever it is: the value passed to `controller.abort(reason)`, a `DOMException` named `AbortError` after `controller.abort()` without an argument, or a `DOMException` named `TimeoutError` for `AbortSignal.timeout(ms)`. If `signal.reason` is `undefined`, as in some old runtimes and polyfills, the promise rejects with an `Error` named `AbortError` and the message `This operation was aborted`.
 - **An already aborted signal.** The function doesn't throw: it returns a promise that is already rejected with the reason, without starting any timer or calling any function you passed.
-- **The work gets its own signal.** The functions of `async` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, so passing it on stops the work in progress, not only the wait for it.
+- **The work gets its own signal.** The functions of `async` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, and in `async.timeout` also when the time runs out, with the `TimeoutError` as its reason. Passing it on stops the work in progress, not only the wait for it.
 - **Once settled, nothing changes.** Aborting after the promise has settled does nothing.
 - **No leftover listener.** The function adds one `abort` listener to the signal and removes it when the work ends, however it ends, so one long-lived signal can be passed to any number of calls.
 - **Any abort signal.** The signal is checked by its shape, not its class: any object with a boolean `aborted` and `addEventListener` and `removeEventListener` methods is accepted, such as the `AbortSignal` of browsers, Node.js, Deno and Bun or a polyfill. Its type is `AbortSignalLike`, which `delay` and `async` both export, with the same shape.
@@ -214,8 +215,25 @@ Import its functions and types by name from `@thainanluiz/tssuper/async`, or use
 
 - **Repeating versus retrying.** `delay.fixedRepeater` calls a function a fixed number of times at a fixed rhythm, whatever each call returns, as in polling or a countdown, and a call that fails stops it. `async.retry` calls a function again only after it fails, until a call succeeds or the attempts run out, as with a request that fails now and then.
 - **A loop with `delay.sleep`.** Trying something, waiting with `delay.sleep` and trying again is what `async.retry` does, with the limit on calls, the error of the last call and the signal handled for you.
+- **Waiting versus limiting.** `delay.sleep(ms)` waits for a time. `async.timeout({ task, ms })` gives other work a time limit: it rejects with a `TimeoutError` if the work takes longer, and aborts the signal it gave the work, so that the work stops too.
 
-### Retrying
+### Retrying and timing out
+
+`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit.
+
+```ts
+import { retry, timeout } from "@thainanluiz/tssuper/async";
+
+const url = "https://example.com/data.json";
+
+// Up to 3 requests, each with 5 seconds to answer, 1 second apart
+const response = await retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), {
+  attempts: 3,
+  delay: 1000,
+});
+```
+
+To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`: `retry((attempt, signal) => timeout({ task, ms: 5000, signal }), { signal: yourSignal })`.
 
 #### `async.retry`
 
@@ -223,8 +241,14 @@ Calls a function until it succeeds, up to `attempts` calls in total, 3 by defaul
 
 Reference: [`retry`](docs/api/async.md#retry). Full example: [`examples/async/retry.ts`](examples/async/retry.ts).
 
+#### `async.timeout`
+
+Runs a task with a time limit and returns a promise of its result, which rejects with an `Error` named `TimeoutError` if the task takes longer than `ms` milliseconds. The task is a function that receives a signal, which aborts when the time runs out: pass it on, as in `fetch(url, { signal })`, so that the work stops too. For a promise you already have, pass `task: () => promise`: `timeout` then stops waiting for it when the time runs out, but the work goes on.
+
+Reference: [`timeout`](docs/api/async.md#timeout). Full example: [`examples/async/timeout.ts`](examples/async/timeout.ts).
+
 <a id="async-types"></a>
 
-### Types: `async.RetryOptions`, `async.RetryContext`, `async.TaskSignal`, `async.AbortSignalLike`
+### Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.TaskSignal`, `async.AbortSignalLike`
 
-[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that `retry` passes to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All four are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.
+[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TimeoutProps`](docs/api/async.md#timeoutprops) is the type of the props of `timeout`. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that `retry` and `timeout` pass to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All four are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.

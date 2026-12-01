@@ -143,8 +143,9 @@ From `@thainanluiz/tssuper/async`, or as `async` from the root.
 | Function | What it does |
 | --- | --- |
 | [`retry(fn, { attempts?, delay?, shouldRetry?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncretry) | Calls `fn` until it succeeds, up to `attempts` calls in total (3 by default), waiting `delay` milliseconds after each failure. Returns a promise of the result, which rejects with the error of the last call if every call fails. |
+| [`timeout({ task, ms, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asynctimeout) | Runs `task` with a time limit of `ms` milliseconds. Returns a promise of its result, which rejects with an `Error` named `TimeoutError` if the time runs out first. `task` receives a signal that aborts at that moment, to pass on, as in `fetch(url, { signal })`. |
 
-The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`; `RetryOptions`, `RetryContext`, `TaskSignal` and `AbortSignalLike` from `async`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on. The `AbortSignalLike` of `delay` and the one of `async` have the same shape, so the same signal fits both.
+The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`; `RetryOptions`, `RetryContext`, `TimeoutProps`, `TaskSignal` and `AbortSignalLike` from `async`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on. The `AbortSignalLike` of `delay` and the one of `async` have the same shape, so the same signal fits both.
 
 ## Runtime support
 

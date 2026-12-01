@@ -45,6 +45,7 @@ export const retried: Promise<number> = async.retry((attempt) => attempt, {
   shouldRetry: undefined,
   signal: maybeSignal,
 });
+export const limited: Promise<number> = async.timeout({ task: () => 1, ms: 100, signal: maybeSignal });
 
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;
@@ -71,6 +72,15 @@ export const runtimeSignal = async.retry((attempt, signal) => {
   const exact: IsEqual<typeof signal, AbortSignal> = true;
   return exact;
 });
+// The same for the signal of the timeout's task
+export const fetchedInTime = async.timeout({ task: (signal) => fetch("https://example.com", { signal }), ms: 5000 });
+export const runtimeTaskSignal = async.timeout({
+  task: (signal) => {
+    const exact: IsEqual<typeof signal, AbortSignal> = true;
+    return exact;
+  },
+  ms: 100,
+});
 `;
 
 const ENVIRONMENTS: ReadonlyArray<readonly [label: string, options: ts.CompilerOptions, extraRoots: string[], source: string]> = [
@@ -87,6 +97,13 @@ export type Global = AbortSignal;
 export const likeSignal = async.retry((attempt, signal) => {
   const exact: IsEqual<typeof signal, async.AbortSignalLike> = true;
   return exact;
+});
+export const likeTaskSignal = async.timeout({
+  task: (signal) => {
+    const exact: IsEqual<typeof signal, async.AbortSignalLike> = true;
+    return exact;
+  },
+  ms: 100,
 });
 `,
   ],

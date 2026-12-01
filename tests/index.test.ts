@@ -7,8 +7,9 @@ describe("package entry point", () => {
   });
 
   test("should expose every public function", () => {
-    expect(Object.keys(tssuper.async).sort()).toEqual(["retry"]);
+    expect(Object.keys(tssuper.async).sort()).toEqual(["retry", "timeout"]);
     expect(typeof tssuper.async.retry).toBe("function");
+    expect(typeof tssuper.async.timeout).toBe("function");
     expect(Object.keys(tssuper.math).sort()).toEqual([
       "clamp",
       "formatNumber",

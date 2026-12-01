@@ -1,6 +1,7 @@
 # async
 
-Asynchronous work that can fail or needs a limit: [retry](#retry).
+Asynchronous work that can fail, take too long or needs a limit:
+[retry](#retry) and [timeout](#timeout).
 
 Import the functions and types by name from `@thainanluiz/tssuper/async`,
 added in 0.2.2, or use the `async` namespace of the package root. `async` is
@@ -20,6 +21,8 @@ typed [TaskSignal](#tasksignal). Pass it on to the work you start, as in
 it. What aborts it:
 
 - `retry`: your `signal`, with the same reason.
+- `timeout`: the end of the time limit, with the `TimeoutError` the promise
+  rejects with, or your `signal`, with the same reason.
 
 ## Functions
 
@@ -145,6 +148,121 @@ console.log(response.status); // 200
 
 0.2.2
 
+***
+
+### timeout()
+
+> **timeout**\<`R`\>(`props`): `Promise`\<`Awaited`\<`R`\>\>
+
+Run `task` with a time limit: the promise rejects with a `TimeoutError` if
+the task hasn't settled after `ms` milliseconds.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-r-1"></a> `R` |
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `props` | [`TimeoutProps`](#timeoutprops)\<`R`\> | The task and its time limit, `{ task, ms, signal }`. |
+
+#### Returns
+
+`Promise`\<`Awaited`\<`R`\>\>
+
+A promise that resolves with the awaited result of `task`, or
+rejects with its error, with the `TimeoutError`, or with the signal's
+reason.
+
+#### Remarks
+
+**The task.** `task` is called right away, during the call to `timeout`,
+with a signal of its own, typed [TaskSignal](#tasksignal). Pass it on to the work,
+as in `fetch(url, { signal })`: when the time runs out, that signal aborts,
+so the work stops too, not only the wait for it. A throw counts as a
+rejection. `task` must be a function: a promise you already have can be
+passed as `() => promise`, but `timeout` can't stop it, so the work goes on
+and only the wait for it stops.
+
+**The time limit.** It counts from the call to `timeout`: the timer starts
+before `task` is called. The first outcome wins.
+- If the task settles first, the promise resolves or rejects with its result
+  or error, the timer is cleared, and the signal of the task is not aborted.
+- If the time runs out first, the signal of the task aborts and then the
+  promise rejects, both with the same new `Error`, named `"TimeoutError"`,
+  with the message `This operation timed out after <ms> ms`. Test it with
+  `error.name === "TimeoutError"`, which also matches the error of
+  `AbortSignal.timeout()`.
+- A task that schedules a timer of its own with the same `ms` loses: the
+  timer of `timeout` was started first.
+- A result that comes later is ignored, and a later rejection is handled,
+  so it doesn't become an unhandled rejection.
+
+**Stopping early.** If `signal` aborts first, the signal of the task aborts
+with the same reason, the timer is cleared and the promise rejects with that
+reason, or with an Error named "AbortError" and the message "This operation
+was aborted" if the signal has no reason. If the signal is already aborted,
+`task` is never called and the promise is rejected from the start. However
+`timeout` ends, its abort listener is removed.
+
+Invalid input throws on the call, never through the promise: a `TypeError`
+for a value of the wrong type and a `RangeError` for a value of the right
+type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+- `task must be a function`: `task` is not a function, for example a promise, `null` or missing.
+- `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
+- `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
+
+#### Throws
+
+`RangeError`
+- `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+
+#### Examples
+
+```ts
+import { timeout } from "@thainanluiz/tssuper/async";
+
+// fetch gets the signal, so the request stops when the 5 seconds run out
+try {
+  const response = await timeout({ task: (signal) => fetch("https://example.com", { signal }), ms: 5000 });
+  console.log(response.ok); // true
+} catch (error) {
+  console.log((error as Error).name); // TimeoutError, if it took too long
+}
+```
+
+With [retry](#retry), each attempt gets its own time limit:
+
+```ts
+import { retry, timeout } from "@thainanluiz/tssuper/async";
+
+const url = "https://example.com/data.json";
+
+// Up to 3 requests, each with 5 seconds to answer, 1 second apart
+const response = await retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), {
+  attempts: 3,
+  delay: 1000,
+});
+console.log(response.ok); // true
+```
+
+#### See
+
+ - [examples/async/timeout.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/async/timeout.ts)
+ - [Choosing between delay and async](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async)
+
+#### Since
+
+0.2.2
+
 ## Type Aliases
 
 ### RetryContext
@@ -220,6 +338,33 @@ console.log(response.ok); // true
 #### Since
 
 0.2.2
+
+***
+
+### TimeoutProps
+
+> **TimeoutProps**\<`R`\> = `object`
+
+The props of [timeout](#timeout). `R` is what `task` returns: a value or a
+promise, whose awaited value the promise of `timeout` resolves with.
+
+#### Since
+
+0.2.2
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-r-2"></a> `R` |
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-task"></a> `task` | (`signal`) => `R` | The work to limit, called right away with a signal that aborts when the time runs out (with the timeout error) or when `signal` aborts (with its reason). It can return a value or a promise. A promise you already have can be passed as `() => promise`, but then only the wait for it stops. **Since** 0.2.2 |
+| <a id="property-ms"></a> `ms` | `number` | The time limit in milliseconds, counted from the call to `timeout`: a positive number up to 2147483647, as in `delay`. **Since** 0.2.2 |
+| <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the signal given to `task` aborts with the same reason and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ## Interfaces
 

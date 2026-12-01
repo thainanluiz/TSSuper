@@ -48,7 +48,7 @@ const MODULES = {
     "sum",
   ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
-  async: ["retry"],
+  async: ["retry", "timeout"],
 };
 
 // The tree-shaking check finds each function in a bundle by its
@@ -60,6 +60,8 @@ const declaration = (name) => `function ${name}(`;
 const DELAY = MODULES.delay;
 // The functions that take an abort signal
 const WITH_SIGNAL = [...MODULES.delay, ...MODULES.async];
+// The functions that take an ms: the delay module and timeout
+const WITH_MS = [...MODULES.delay, "timeout"];
 
 // Other code that a bundle must keep with the functions that use it, and
 // only with them, each with the public functions that use it:
@@ -86,8 +88,8 @@ const SHARED_MARKERS = {
   [declaration("checkValues")]: ["mean", "median", "sum"],
   [declaration("roundDecimal")]: ["formatNumber", "round"],
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
-  [declaration("isValidDelay")]: DELAY,
-  "ms must be a positive number": DELAY,
+  [declaration("isValidDelay")]: WITH_MS,
+  "ms must be a positive number": WITH_MS,
   [declaration("isAbortSignal")]: WITH_SIGNAL,
   [declaration("abortReason")]: WITH_SIGNAL,
   "signal must be an AbortSignal if defined": WITH_SIGNAL,
@@ -306,12 +308,50 @@ async function check(tssuper) {
   assert.equal(fnSignal.aborted, true);
   assert.equal(fnSignal.reason, stopped);
 
+  // timeout: the task's value in time; after ms, a TimeoutError that also
+  // aborts the task's signal; an outer abort passed on to the task. A task
+  // that never settles must not keep this process alive either
+  assert.equal(await async.timeout({ task: async () => "in time", ms: 1000 }), "in time");
+  let taskSignal;
+  const late = async.timeout({
+    task: (signal) => {
+      taskSignal = signal;
+      return new Promise(() => {});
+    },
+    ms: 5,
+  });
+  await assert.rejects(late, (error) => {
+    assert.equal(error.constructor, Error);
+    assert.equal(error.name, "TimeoutError");
+    assert.equal(error.message, "This operation timed out after 5 ms");
+    assert.equal(taskSignal.reason, error);
+    return true;
+  });
+  const outerOfTimeout = new AbortController();
+  const cut = new Error("cut");
+  let cutSignal;
+  const cutShort = async.timeout({
+    task: (signal) => {
+      cutSignal = signal;
+      return new Promise(() => {});
+    },
+    ms: 10000,
+    signal: outerOfTimeout.signal,
+  });
+  outerOfTimeout.abort(cut);
+  await assert.rejects(cutShort, (error) => error === cut);
+  assert.equal(cutSignal.reason, cut);
+
   // The built code keeps the error classes and messages
   assert.throws(() => math.formatNumber(null), {
     name: "TypeError",
     message: "props must be an object",
   });
   assert.throws(() => math.randomInt({ min: 2.5 }), RangeError);
+  assert.throws(() => async.timeout({ task: Promise.resolve(1), ms: 100 }), {
+    name: "TypeError",
+    message: "task must be a function",
+  });
   assert.throws(() => async.retry("not a function"), {
     name: "TypeError",
     message: "fn must be a function",
@@ -457,10 +497,12 @@ await check(subpaths);
 const TYPES_CONSUMER = String.raw`import { async, delay, math } from "@thainanluiz/tssuper";
 import {
   retry,
+  timeout,
   type AbortSignalLike as AsyncSignalLike,
   type RetryContext,
   type RetryOptions,
   type TaskSignal,
+  type TimeoutProps,
 } from "@thainanluiz/tssuper/async";
 import {
   clamp,
@@ -503,6 +545,17 @@ export const aborted: Promise<boolean> = retry((_attempt, signal: TaskSignal) =>
 export const likeSignal: Promise<AsyncSignalLike> = retry((_attempt, signal) => signal);
 // @ts-expect-error fn must be a function
 async.retry(Promise.resolve(1));
+// timeout, through the root and the subpath; the task's signal is the
+// AbortSignalLike here too
+export const limited: Promise<number> = async.timeout({ task: () => 1, ms: 100 });
+// TimeoutProps takes what the task returns, a promise included
+export const timeoutProps: async.TimeoutProps<Promise<string>> = { task: async () => "x", ms: 100 };
+export const subpathLimited: Promise<string> = timeout(timeoutProps);
+export const subpathTimeoutProps: TimeoutProps<boolean> = { task: (signal) => signal.aborted, ms: 100 };
+export const sameTimeout: typeof async.timeout = timeout;
+export const taskSignal: Promise<AsyncSignalLike> = timeout({ task: (signal) => signal, ms: 100 });
+// @ts-expect-error task must be a function, not a promise
+async.timeout({ task: Promise.resolve(1), ms: 100 });
 export const clamped: number = math.clamp(15, { min: 0, max: 10 });
 export const bounds: math.ClampOptions = { min: 0 };
 export const unit: number = math.randomFloat();

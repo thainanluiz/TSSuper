@@ -5,8 +5,14 @@
  */
 export const MAX_DELAY_MS = 2147483647;
 
-/** Error message for an invalid `ms`, shared by every function that takes one. */
-export const MS_MESSAGE = `ms must be a positive number (at most ${MAX_DELAY_MS})`;
+/**
+ * Error message for an invalid `ms`, shared by every function that takes one.
+ * A plain literal (2147483647 is MAX_DELAY_MS): bundlers drop an unused
+ * top-level constant only when it is one. A template built from MAX_DELAY_MS
+ * would stay in the bundle of an app that imports, from a module that uses
+ * this file, only a function that doesn't (retry, next to timeout).
+ */
+export const MS_MESSAGE = "ms must be a positive number (at most 2147483647)";
 
 /**
  * Check that a value can be safely used as a timer delay: a positive number
