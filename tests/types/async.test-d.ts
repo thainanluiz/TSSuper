@@ -166,3 +166,81 @@ export function timeoutMistakes() {
   // @ts-expect-error the task gets a signal, not a number
   async.timeout({ task: (attempt: number) => attempt, ms: 100 });
 }
+
+// The props of mapLimit: the items are read-only, the callback gets the item,
+// its index and the signal
+export type MapLimitPropsShape = Expect<
+  Equal<
+    async.MapLimitProps<string, number>,
+    {
+      items: readonly string[];
+      callback: (item: string, index: number, signal: async.TaskSignal) => number;
+      concurrency: number;
+      signal?: async.AbortSignalLike | undefined;
+    }
+  >
+>;
+
+declare const words: string[];
+declare const readonlyWords: readonly string[];
+
+// Never called: it only makes the compiler infer each result
+export function mapLimitCalls() {
+  return {
+    lengths: async.mapLimit({ items: words, callback: (word) => word.length, concurrency: 2 }),
+    fromReadonly: async.mapLimit({ items: readonlyWords, callback: async (word) => word.toUpperCase(), concurrency: 2 }),
+    fromTuple: async.mapLimit({ items: [1, "two"] as const, callback: (item) => item, concurrency: 2 }),
+    thenables: async.mapLimit({ items: words, callback: () => thenable, concurrency: 2 }),
+    either: async.mapLimit({ items: words, callback: (_word, index) => (index > 0 ? "late" : Promise.resolve(2)), concurrency: 2 }),
+    fetched: async.mapLimit({
+      items: ["https://example.com"],
+      callback: (url, _index, signal) => fetch(url, { signal }),
+      concurrency: 4,
+      signal: controller.signal,
+    }),
+  };
+}
+
+type MapLimitResults = ReturnType<typeof mapLimitCalls>;
+
+// The result is an array of the awaited values of the callback
+export type MapLimitResultTypes = [
+  Expect<Equal<MapLimitResults["lengths"], Promise<number[]>>>,
+  Expect<Equal<MapLimitResults["fromReadonly"], Promise<string[]>>>,
+  // A tuple's element types make the union of the items
+  Expect<Equal<MapLimitResults["fromTuple"], Promise<(1 | "two")[]>>>,
+  Expect<Equal<MapLimitResults["thenables"], Promise<boolean[]>>>,
+  Expect<Equal<MapLimitResults["either"], Promise<("late" | number)[]>>>,
+  Expect<Equal<MapLimitResults["fetched"], Promise<Response[]>>>,
+];
+
+// The callback gets the item type, the index and the runtime's AbortSignal
+export function mapLimitParameters() {
+  return async.mapLimit({
+    items: [1n, 2n],
+    callback: (item, index, signal) => {
+      const checks: [
+        Expect<Equal<typeof item, bigint>>,
+        Expect<Equal<typeof index, number>>,
+        Expect<Equal<typeof signal, AbortSignal>>,
+      ] = [true, true, true];
+      return checks;
+    },
+    concurrency: 1,
+  });
+}
+
+export function mapLimitMistakes() {
+  // @ts-expect-error props are required
+  async.mapLimit();
+  // @ts-expect-error the items, the callback and the limit go in props
+  async.mapLimit([1, 2], (item: number) => item, 2);
+  // @ts-expect-error only arrays: spread a Set first
+  async.mapLimit({ items: new Set([1]), callback: (item: number) => item, concurrency: 1 });
+  // @ts-expect-error the callback gets the item type
+  async.mapLimit({ items: [1, 2], callback: (item: string) => item, concurrency: 1 });
+  // @ts-expect-error concurrency is required
+  async.mapLimit({ items: [1], callback: (item: number) => item });
+  // @ts-expect-error concurrency must be a number
+  async.mapLimit({ items: [1], callback: (item: number) => item, concurrency: "2" });
+}

@@ -48,7 +48,7 @@ const MODULES = {
     "sum",
   ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
-  async: ["retry", "timeout"],
+  async: ["mapLimit", "retry", "timeout"],
 };
 
 // The tree-shaking check finds each function in a bundle by its
@@ -342,6 +342,40 @@ async function check(tssuper) {
   await assert.rejects(cutShort, (error) => error === cut);
   assert.equal(cutSignal.reason, cut);
 
+  // mapLimit: at most N at once, the results in the order of the items, and
+  // the first failure aborts the callbacks' signal with that error
+  let running = 0;
+  let most = 0;
+  const doubled = await async.mapLimit({
+    items: [30, 10, 20, 5, 15],
+    callback: (ms, index) =>
+      new Promise((resolve) => {
+        running++;
+        most = Math.max(most, running);
+        setTimeout(() => {
+          running--;
+          resolve(index * 2);
+        }, ms);
+      }),
+    concurrency: 2,
+  });
+  assert.deepEqual(doubled, [0, 2, 4, 6, 8]);
+  assert.equal(most, 2);
+  const broken = new Error("broken");
+  let callbackSignal;
+  await assert.rejects(
+    async.mapLimit({
+      items: [1, 2, 3],
+      callback: (item, index, signal) => {
+        callbackSignal = signal;
+        return item === 2 ? Promise.reject(broken) : new Promise(() => {});
+      },
+      concurrency: 3,
+    }),
+    (error) => error === broken
+  );
+  assert.equal(callbackSignal.reason, broken);
+
   // The built code keeps the error classes and messages
   assert.throws(() => math.formatNumber(null), {
     name: "TypeError",
@@ -351,6 +385,10 @@ async function check(tssuper) {
   assert.throws(() => async.timeout({ task: Promise.resolve(1), ms: 100 }), {
     name: "TypeError",
     message: "task must be a function",
+  });
+  assert.throws(() => async.mapLimit({ items: new Set([1]), callback: () => 1, concurrency: 1 }), {
+    name: "TypeError",
+    message: "items must be an array",
   });
   assert.throws(() => async.retry("not a function"), {
     name: "TypeError",
@@ -498,7 +536,9 @@ const TYPES_CONSUMER = String.raw`import { async, delay, math } from "@thainanlu
 import {
   retry,
   timeout,
+  mapLimit,
   type AbortSignalLike as AsyncSignalLike,
+  type MapLimitProps,
   type RetryContext,
   type RetryOptions,
   type TaskSignal,
@@ -556,6 +596,32 @@ export const sameTimeout: typeof async.timeout = timeout;
 export const taskSignal: Promise<AsyncSignalLike> = timeout({ task: (signal) => signal, ms: 100 });
 // @ts-expect-error task must be a function, not a promise
 async.timeout({ task: Promise.resolve(1), ms: 100 });
+// mapLimit, through the root and the subpath; the callback's signal is the
+// AbortSignalLike here too
+export const mappedLengths: Promise<number[]> = async.mapLimit({
+  items: ["a", "bb"],
+  callback: (word) => word.length,
+  concurrency: 2,
+});
+export const mapProps: async.MapLimitProps<number, Promise<string>> = {
+  items: [1, 2],
+  callback: async (item) => String(item),
+  concurrency: 1,
+};
+export const subpathMapped: Promise<string[]> = mapLimit(mapProps);
+export const subpathMapProps: MapLimitProps<string, boolean> = {
+  items: ["a"],
+  callback: (_item, _index, signal) => signal.aborted,
+  concurrency: 1,
+};
+export const sameMapLimit: typeof async.mapLimit = mapLimit;
+export const callbackSignals: Promise<AsyncSignalLike[]> = mapLimit({
+  items: [1],
+  callback: (_item, _index, signal) => signal,
+  concurrency: 1,
+});
+// @ts-expect-error only arrays: spread a Set first
+async.mapLimit({ items: new Set([1]), callback: (item: number) => item, concurrency: 1 });
 export const clamped: number = math.clamp(15, { min: 0, max: 10 });
 export const bounds: math.ClampOptions = { min: 0 };
 export const unit: number = math.randomFloat();

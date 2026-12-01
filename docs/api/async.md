@@ -1,7 +1,7 @@
 # async
 
 Asynchronous work that can fail, take too long or needs a limit:
-[retry](#retry) and [timeout](#timeout).
+[retry](#retry), [timeout](#timeout) and [mapLimit](#maplimit).
 
 Import the functions and types by name from `@thainanluiz/tssuper/async`,
 added in 0.2.2, or use the `async` namespace of the package root. `async` is
@@ -23,8 +23,118 @@ it. What aborts it:
 - `retry`: your `signal`, with the same reason.
 - `timeout`: the end of the time limit, with the `TimeoutError` the promise
   rejects with, or your `signal`, with the same reason.
+- `mapLimit`: the first failure, with its error, or your `signal`, with the
+  same reason. The same signal goes to every call.
 
 ## Functions
+
+### mapLimit()
+
+> **mapLimit**\<`T`, `R`\>(`props`): `Promise`\<`Awaited`\<`R`\>[]\>
+
+Call `callback` with each item, at most `concurrency` calls at a time, and
+get the results in the order of the items.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t"></a> `T` |
+| <a id="type-parameter-r"></a> `R` |
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `props` | [`MapLimitProps`](#maplimitprops)\<`T`, `R`\> | The items, the work and the limit, `{ items, callback, concurrency, signal }`. |
+
+#### Returns
+
+`Promise`\<`Awaited`\<`R`\>[]\>
+
+A promise that resolves with the awaited results of `callback`, in
+the order of the items, or rejects with the first error or with the
+signal's reason.
+
+#### Remarks
+
+**Order.** When `mapLimit` is called, up to `concurrency` calls start right
+away, in the order of the items. Each time a call finishes, the next item
+starts, one microtask later, even if the call returned a plain value. The
+results come in the order of the items, not in the order the calls finish.
+A call that returns a thenable finishes when it settles; any other value is
+its result as it is.
+
+**The first failure.** A call that throws or rejects makes the promise
+reject at once with that error, and no other item starts. The calls already
+in progress can't be stopped from outside, but the signal they got aborts
+with that error, so work that uses it, such as `fetch(url, { signal })`,
+stops too. Their later results are ignored, and their later rejections are
+handled, so they don't become unhandled rejections.
+
+**The signal.** `callback` gets a signal, typed [TaskSignal](#tasksignal): the same
+object for every call, aborted at the first failure or when the `signal`
+option aborts, before the promise rejects. It is not aborted when every call
+succeeds.
+
+**Stopping early.** If `signal` aborts, no other item starts, the signal of
+the calls aborts with the same reason, and the promise rejects with that
+reason, or with an Error named "AbortError" and the message "This operation
+was aborted" if the signal has no reason. If the signal is already aborted,
+nothing is called and the promise is rejected from the start, even for an
+empty array. `mapLimit` returns only the promise, with no `cancel`
+function: stop it with the signal.
+
+**Details.**
+- An empty array resolves with `[]` without calling anything.
+- The results are a new array; `items` is not changed.
+- It runs in a loop, not by recursion, so any number of items is fine:
+  100,000 items take tens of milliseconds of overhead in Node.js.
+
+Invalid input throws on the call, never through the promise: a `TypeError`
+for a value of the wrong type and a `RangeError` for a value of the right
+type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+- `items must be an array`: `items` is not an array, for example a typed array, a `Set`, a generator (which is not read) or an object with a `length`.
+- `callback must be a function`: `callback` is not a function, for example a promise or missing.
+- `concurrency must be a positive integer (at most 9007199254740991)`: `concurrency` is not a number, for example `"2"` or missing.
+- `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
+
+#### Throws
+
+`RangeError`
+- `concurrency must be a positive integer (at most 9007199254740991)`: `concurrency` is `0`, negative, a fraction, `NaN`, `Infinity` or above 9007199254740991.
+
+#### Example
+
+```ts
+import { mapLimit } from "@thainanluiz/tssuper/async";
+
+const urls = ["https://example.com/a", "https://example.com/b", "https://example.com/c"];
+
+// At most 2 requests at a time; the first failure aborts the others
+const statuses = await mapLimit({
+  items: urls,
+  concurrency: 2,
+  callback: async (url, index, signal) => (await fetch(url, { signal })).status,
+});
+console.log(statuses); // [200, 200, 200], in the order of urls
+```
+
+#### See
+
+ - [examples/async/mapLimit.ts](https://github.com/thainanluiz/TSSuper/blob/main/examples/async/mapLimit.ts)
+ - [Choosing between delay and async](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async)
+
+#### Since
+
+0.2.2
+
+***
 
 ### retry()
 
@@ -37,7 +147,7 @@ milliseconds after each failure.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-r"></a> `R` |
+| <a id="type-parameter-r-1"></a> `R` |
 
 #### Parameters
 
@@ -161,7 +271,7 @@ the task hasn't settled after `ms` milliseconds.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-r-1"></a> `R` |
+| <a id="type-parameter-r-2"></a> `R` |
 
 #### Parameters
 
@@ -265,6 +375,36 @@ console.log(response.ok); // true
 
 ## Type Aliases
 
+### MapLimitProps
+
+> **MapLimitProps**\<`T`, `R`\> = `object`
+
+The props of [mapLimit](#maplimit). `T` is the type of the items, and `R` what
+`callback` returns: a value or a promise, whose awaited value goes into the
+results.
+
+#### Since
+
+0.2.2
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-1"></a> `T` |
+| <a id="type-parameter-r-3"></a> `R` |
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-items"></a> `items` | readonly `T`[] | The items to map, an array. Typed arrays, sets and other iterables are not accepted: spread them into an array first, as in `[...set]`. Its `length` is read once, when `mapLimit` is called, and each item when its call starts; a hole of a sparse array is passed as `undefined`. **Since** 0.2.2 |
+| <a id="property-callback"></a> `callback` | (`item`, `index`, `signal`) => `R` | Called with each item, its index and a signal, at most `concurrency` at a time. The signal is the same for every call: it aborts at the first failure (with that error) or when `signal` aborts (with its reason). It can return a value or a promise. **Since** 0.2.2 |
+| <a id="property-concurrency"></a> `concurrency` | `number` | The most calls in progress at a time, a positive integer up to 9007199254740991. There is no "no limit" value: pass `items.length`. **Since** 0.2.2 |
+| <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, no other call starts, the signal given to `callback` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+
+***
+
 ### RetryContext
 
 > **RetryContext** = `object`
@@ -302,7 +442,7 @@ The options of [retry](#retry).
 | <a id="property-attempts"></a> `attempts?` | `number` | The number of calls in all, a positive integer up to 9007199254740991: `attempts: 1` calls `fn` once, without retrying. Defaults to `3` when omitted or `undefined`. **Since** 0.2.2 |
 | <a id="property-delay"></a> `delay?` | `number` \| ((`context`) => `number`) | The wait before each new call, in milliseconds: a number from 0 to 2147483647 (fractions are allowed), or a function that gets the [RetryContext](#retrycontext) of the call that failed and returns one. `0` retries on the next turn of the event loop. Defaults to `0` when omitted or `undefined`. **Since** 0.2.2 |
 | <a id="property-shouldretry"></a> `shouldRetry?` | (`error`, `attempt`) => `boolean` | Called with the error and the number of the call that failed, when calls are left, to decide whether to retry: `false` rejects the promise with that error at once, and any other value retries. Defaults to retrying on every error. **Since** 0.2.2 |
-| <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the wait or the call in progress is abandoned, the signal given to `fn` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+| <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the wait or the call in progress is abandoned, the signal given to `fn` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ***
 
@@ -356,7 +496,7 @@ promise, whose awaited value the promise of `timeout` resolves with.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-r-2"></a> `R` |
+| <a id="type-parameter-r-4"></a> `R` |
 
 #### Properties
 
@@ -364,7 +504,7 @@ promise, whose awaited value the promise of `timeout` resolves with.
 | ------ | ------ | ------ |
 | <a id="property-task"></a> `task` | (`signal`) => `R` | The work to limit, called right away with a signal that aborts when the time runs out (with the timeout error) or when `signal` aborts (with its reason). It can return a value or a promise. A promise you already have can be passed as `() => promise`, but then only the wait for it stops. **Since** 0.2.2 |
 | <a id="property-ms"></a> `ms` | `number` | The time limit in milliseconds, counted from the call to `timeout`: a positive number up to 2147483647, as in `delay`. **Since** 0.2.2 |
-| <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the signal given to `task` aborts with the same reason and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+| <a id="property-signal-2"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the signal given to `task` aborts with the same reason and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ## Interfaces
 

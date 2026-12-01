@@ -1,7 +1,7 @@
 {
   "name": "@thainanluiz/tssuper",
   "version": "0.2.1",
-  "description": "Zero-dependency TypeScript utilities: random numbers, rounding, clamping, sum/mean/median, cancellable delays and repeaters.",
+  "description": "Zero-dependency TypeScript utilities: random numbers, rounding, statistics, cancellable delays, retries, timeouts and limited concurrency.",
   "type": "commonjs",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -98,6 +98,12 @@
     "timer",
     "repeat",
     "interval",
+    "async",
+    "retry",
+    "timeout",
+    "concurrency",
+    "abort-signal",
+    "promise",
     "zero-dependency",
     "esm",
     "commonjs"

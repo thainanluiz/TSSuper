@@ -22,7 +22,8 @@ TSSuper has three modules, `math`, `delay` and `async`. This page explains how t
 - [`async`](#async)
   - [Choosing between `delay` and `async`](#choosing-between-delay-and-async)
   - [Retrying and timing out](#retrying-and-timing-out): [`async.retry`](#asyncretry), [`async.timeout`](#asynctimeout)
-  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
+  - [Concurrency](#concurrency): [`async.mapLimit`](#asyncmaplimit)
+  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
 
 ## Importing
 
@@ -56,7 +57,7 @@ const { math, delay, async } = require("@thainanluiz/tssuper");
 
 Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
 
-**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes 0.5 to 2.4 KB minified (0.3 to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 7.2 KB minified for `math` and 3.0 KB for `delay` (2.6 and 1.2 KB gzipped). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
+**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes 0.5 to 2.4 KB minified (0.3 to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 7.2 KB minified for `math`, 3.0 KB for `delay` and 3.9 KB for `async` (2.6, 1.2 and 1.4 KB gzipped). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
 
 Notes:
 
@@ -75,7 +76,7 @@ These rules apply to every function:
   - **The runtime.** A runtime without an API the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`, gives a plain `Error`.
   - **A time limit.** When `async.timeout` runs out of time, it rejects with an `Error` named `TimeoutError`. Check it by its `name`: `error.name === "TimeoutError"` also matches the `DOMException` of `AbortSignal.timeout()`.
   - **The signal.** Aborting it rejects the promise with its reason (see [Stopping early with a signal](#stopping-early-with-a-signal)).
-  - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call.
+  - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call, and `async.mapLimit` the first error.
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)), and so are the `name` and the message of an error that isn't about the input, and which error is passed on. The reference lists them for each function, grouped by class, with the condition that throws each one.
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
 
@@ -85,7 +86,7 @@ Every function of `delay` and `async` accepts an optional `signal`, such as the 
 
 - **The promise rejects with the reason.** When the signal aborts, the pending timers are cleared and the promise rejects with `signal.reason`, whatever it is: the value passed to `controller.abort(reason)`, a `DOMException` named `AbortError` after `controller.abort()` without an argument, or a `DOMException` named `TimeoutError` for `AbortSignal.timeout(ms)`. If `signal.reason` is `undefined`, as in some old runtimes and polyfills, the promise rejects with an `Error` named `AbortError` and the message `This operation was aborted`.
 - **An already aborted signal.** The function doesn't throw: it returns a promise that is already rejected with the reason, without starting any timer or calling any function you passed.
-- **The work gets its own signal.** The functions of `async` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, and in `async.timeout` also when the time runs out, with the `TimeoutError` as its reason. Passing it on stops the work in progress, not only the wait for it.
+- **The work gets its own signal.** The functions of `async` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, in `async.timeout` also when the time runs out, with the `TimeoutError` as its reason, and in `async.mapLimit` also when a call fails, with its error. Passing it on stops the work in progress, not only the wait for it.
 - **Once settled, nothing changes.** Aborting after the promise has settled does nothing.
 - **No leftover listener.** The function adds one `abort` listener to the signal and removes it when the work ends, however it ends, so one long-lived signal can be passed to any number of calls.
 - **Any abort signal.** The signal is checked by its shape, not its class: any object with a boolean `aborted` and `addEventListener` and `removeEventListener` methods is accepted, such as the `AbortSignal` of browsers, Node.js, Deno and Bun or a polyfill. Its type is `AbortSignalLike`, which `delay` and `async` both export, with the same shape.
@@ -216,6 +217,7 @@ Import its functions and types by name from `@thainanluiz/tssuper/async`, or use
 - **Repeating versus retrying.** `delay.fixedRepeater` calls a function a fixed number of times at a fixed rhythm, whatever each call returns, as in polling or a countdown, and a call that fails stops it. `async.retry` calls a function again only after it fails, until a call succeeds or the attempts run out, as with a request that fails now and then.
 - **A loop with `delay.sleep`.** Trying something, waiting with `delay.sleep` and trying again is what `async.retry` does, with the limit on calls, the error of the last call and the signal handled for you.
 - **Waiting versus limiting.** `delay.sleep(ms)` waits for a time. `async.timeout({ task, ms })` gives other work a time limit: it rejects with a `TimeoutError` if the work takes longer, and aborts the signal it gave the work, so that the work stops too.
+- **Many tasks at once.** `async.mapLimit` runs a function over a list with at most `concurrency` calls at a time. It has no counterpart in `delay`. Unlike `Promise.all(items.map(callback))`, which starts every call at once and keeps running them after one fails, it never runs more than `concurrency` calls and starts no new one after the first failure.
 
 ### Retrying and timing out
 
@@ -247,8 +249,16 @@ Runs a task with a time limit and returns a promise of its result, which rejects
 
 Reference: [`timeout`](docs/api/async.md#timeout). Full example: [`examples/async/timeout.ts`](examples/async/timeout.ts).
 
+### Concurrency
+
+#### `async.mapLimit`
+
+Calls a function for each item of an array, with at most `concurrency` calls running at a time, and returns a promise of the results, in the order of the items. The function receives the item, its index and a signal to pass on to the work it starts. The first call that fails makes the promise reject with its error, no other item starts, and the signal of the calls still running aborts, so their work can stop too.
+
+Reference: [`mapLimit`](docs/api/async.md#maplimit). Full example: [`examples/async/mapLimit.ts`](examples/async/mapLimit.ts).
+
 <a id="async-types"></a>
 
-### Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.TaskSignal`, `async.AbortSignalLike`
+### Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`
 
-[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TimeoutProps`](docs/api/async.md#timeoutprops) is the type of the props of `timeout`. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that `retry` and `timeout` pass to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All four are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.
+[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TimeoutProps`](docs/api/async.md#timeoutprops) and [`MapLimitProps`](docs/api/async.md#maplimitprops) are the types of the props of `timeout` and `mapLimit`. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that the functions of `async` pass to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All six are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.

@@ -1,6 +1,6 @@
 /**
  * Asynchronous work that can fail, take too long or needs a limit:
- * {@link retry} and {@link timeout}.
+ * {@link retry}, {@link timeout} and {@link mapLimit}.
  *
  * Import the functions and types by name from `@thainanluiz/tssuper/async`,
  * added in 0.2.2, or use the `async` namespace of the package root. `async` is
@@ -22,6 +22,8 @@
  * - `retry`: your `signal`, with the same reason.
  * - `timeout`: the end of the time limit, with the `TimeoutError` the promise
  *   rejects with, or your `signal`, with the same reason.
+ * - `mapLimit`: the first failure, with its error, or your `signal`, with the
+ *   same reason. The same signal goes to every call.
  *
  * @module async
  */
