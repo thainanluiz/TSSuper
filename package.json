@@ -76,6 +76,7 @@
     "check:package": "npm run build && publint && attw --pack .",
     "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
     "test:examples": "npm run build && node tests/examples/run.mjs",
+    "test:conformance": "npm run build && node tests/conformance/run.mjs",
     "docs": "typedoc",
     "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
