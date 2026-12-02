@@ -1,8 +1,8 @@
-// Add up the weights of three parcels, in kilograms
+// Add up the points of a game. sum is deprecated since 0.2.3: it adds the
+// binary values of the numbers, which surprises with decimal values typed by
+// people (see 06-values-typed-in-decimal.ts). Version 0.3.0 replaces it with
+// sumDecimal and sumBinary.
 import { sum } from "@thainanluiz/tssuper/math";
 
-const weights = [0.1, 0.2, 0.3];
-console.log(sum(weights)); // => 0.6
-
-// Adding them one by one, as weights.reduce((a, b) => a + b) does, gives
-// 0.6000000000000001: sum adds them exactly and rounds once
+const points = [12, 7, 23];
+console.log(sum(points)); // => 42

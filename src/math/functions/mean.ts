@@ -5,14 +5,20 @@ import { exactMean } from "../utils/exactMean";
  * The arithmetic mean of an array of numbers: the exact mean, rounded once to
  * the nearest number.
  *
+ * @deprecated `mean` keeps working, but it averages the binary values of the
+ * numbers exactly, and that surprises with values typed by people:
+ * `mean([0.1, 0.2])` is `0.15000000000000002`. Version 0.3.0 replaces it with
+ * `meanDecimal`, which averages the decimal values as JavaScript prints them,
+ * and `meanBinary`, which keeps what `mean` does today, and removes `mean`.
+ * Until then, keep amounts of money in integer cents, or round the mean with
+ * {@link round}.
+ *
  * @remarks
  * **One rounding.** Adding the numbers one by one and dividing by the length
- * rounds at every step: `[0.1, 0.2, 0.3]` gives `0.20000000000000004`, and
- * dividing the exact {@link sum} still rounds twice and gives
- * `0.19999999999999998`. `mean` returns the exact mean rounded once (to the
- * nearest number, ties to even), so it returns `0.2`, and the mean of any
- * number of copies of a value is that value. The order of the values doesn't
- * change the result.
+ * rounds at every step, and dividing the exact {@link sum} still rounds twice.
+ * `mean` returns the exact mean rounded once (to the nearest number, ties to
+ * even), so the mean of any number of copies of a value is that value. The
+ * order of the values doesn't change the result.
  *
  * **Always finite.** The mean of finite numbers is finite, even when their sum
  * is too large for a number: `mean([Number.MAX_VALUE, Number.MAX_VALUE])`
@@ -49,7 +55,7 @@ import { exactMean } from "../utils/exactMean";
  * import { mean } from "@thainanluiz/tssuper/math";
  *
  * console.log(mean([4, 5, 3, 5, 4])); // => 4.2
- * console.log(mean([0.1, 0.2, 0.3])); // => 0.2
+ * console.log(mean([0.1, 0.2])); // => 0.15000000000000002
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/mean | examples/math/mean/}, from the basic use to the advanced ones

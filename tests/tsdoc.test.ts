@@ -30,10 +30,19 @@ const MODULES = {
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 
-// The exports marked @deprecated, as module.name. Deprecating an export is a
-// decision of its own (docs/versioning.md), so the list is explicit: a mark
-// lost by accident fails here, and so does a new one until it is listed
-const DEPRECATED = ["math.FormatNumberProps", "math.formatNumber"];
+// The exports marked @deprecated, as module.name, with what each mark must
+// say. Deprecating an export is a decision of its own (docs/versioning.md),
+// so the list is explicit: a mark lost by accident fails here, and so does a
+// new one until it is listed
+const DEPRECATED: Record<string, readonly string[]> = {
+  "math.FormatNumberProps": ["{@link round}", "{@link RoundOptions}", "1.0.0"],
+  "math.formatNumber": ["{@link round}", "1.0.0"],
+  // Replaced in 0.3.0 by functions that don't exist yet: their names go in
+  // code, not in a {@link}, and round is the link, to use in the meantime
+  "math.sum": ["0.3.0", "`sumDecimal`", "`sumBinary`", "{@link round}"],
+  "math.mean": ["0.3.0", "`meanDecimal`", "`meanBinary`", "{@link round}"],
+  "math.median": ["0.3.0", "{@link round}"],
+};
 
 /**
  * The declarations a user sees: the overload signatures of a function that
@@ -180,17 +189,25 @@ describe("TSDoc in src", () => {
       if (marks.every((texts) => texts.length === 0)) continue;
 
       deprecated.push(`${module}.${name}`);
-      // Every declaration (every overload) carries one mark, and the mark
-      // says what replaces the export
+      // Every declaration (every overload) carries one mark, with a {@link}
+      // to what to use instead, and says what the list above asks of it
       declarations.forEach((declaration, index) => {
         const texts = marks[index] ?? [];
-        if (texts.length !== 1 || !texts[0]?.includes("{@link ")) {
+        const text = texts[0] ?? "";
+        if (texts.length !== 1 || !text.includes("{@link ")) {
           problems.push(`${locate(declaration)} ${module}.${name} needs one @deprecated with a {@link} to its replacement`);
+          return;
+        }
+        // TypeScript gives a link back as "{@link round }", or with its
+        // display text: each one becomes "{@link round}" here
+        const said = text.replace(/\{@link\s+([^\s|}]+)[^}]*\}/g, "{@link $1}");
+        for (const words of DEPRECATED[`${module}.${name}`] ?? []) {
+          if (!said.includes(words)) problems.push(`${locate(declaration)} ${module}.${name}: its @deprecated should say ${words}`);
         }
       });
     }
 
-    expect(deprecated.sort()).toEqual([...DEPRECATED].sort());
+    expect(deprecated.sort()).toEqual(Object.keys(DEPRECATED).sort());
     expect(problems).toEqual([]);
   }, 30_000);
 });

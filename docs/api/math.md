@@ -4,7 +4,10 @@ Random numbers, rounding, limits and statistics: [randomInt](#randomint),
 [randomFloat](#randomfloat), [secureRandomInt](#securerandomint), [round](#round), [clamp](#clamp),
 [sum](#sum), [mean](#mean) and [median](#median). Only [secureRandomInt](#securerandomint)
 is suitable for values that must be hard to predict. [formatNumber](#formatnumber) is
-deprecated: use [round](#round), which rounds the same way.
+deprecated: use [round](#round), which rounds the same way. [sum](#sum),
+[mean](#mean) and [median](#median) are deprecated too: version 0.3.0 replaces
+them with functions whose names say whether they use the decimal or the
+binary values of the numbers.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -175,7 +178,7 @@ console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
 
 ***
 
-### mean()
+### ~~mean()~~
 
 > **mean**(`values`): `number`
 
@@ -194,15 +197,23 @@ the nearest number.
 
 The mean. It is never `-0`.
 
+#### Deprecated
+
+`mean` keeps working, but it averages the binary values of the
+numbers exactly, and that surprises with values typed by people:
+`mean([0.1, 0.2])` is `0.15000000000000002`. Version 0.3.0 replaces it with
+`meanDecimal`, which averages the decimal values as JavaScript prints them,
+and `meanBinary`, which keeps what `mean` does today, and removes `mean`.
+Until then, keep amounts of money in integer cents, or round the mean with
+[round](#round).
+
 #### Remarks
 
 **One rounding.** Adding the numbers one by one and dividing by the length
-rounds at every step: `[0.1, 0.2, 0.3]` gives `0.20000000000000004`, and
-dividing the exact [sum](#sum) still rounds twice and gives
-`0.19999999999999998`. `mean` returns the exact mean rounded once (to the
-nearest number, ties to even), so it returns `0.2`, and the mean of any
-number of copies of a value is that value. The order of the values doesn't
-change the result.
+rounds at every step, and dividing the exact [sum](#sum) still rounds twice.
+`mean` returns the exact mean rounded once (to the nearest number, ties to
+even), so the mean of any number of copies of a value is that value. The
+order of the values doesn't change the result.
 
 **Always finite.** The mean of finite numbers is finite, even when their sum
 is too large for a number: `mean([Number.MAX_VALUE, Number.MAX_VALUE])`
@@ -240,7 +251,7 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 import { mean } from "@thainanluiz/tssuper/math";
 
 console.log(mean([4, 5, 3, 5, 4])); // => 4.2
-console.log(mean([0.1, 0.2, 0.3])); // => 0.2
+console.log(mean([0.1, 0.2])); // => 0.15000000000000002
 ```
 
 #### See
@@ -253,7 +264,7 @@ console.log(mean([0.1, 0.2, 0.3])); // => 0.2
 
 ***
 
-### median()
+### ~~median()~~
 
 > **median**(`values`): `number`
 
@@ -272,6 +283,16 @@ once.
 `number`
 
 The median. It is never `-0`.
+
+#### Deprecated
+
+`median` keeps working, but with an even number of values it
+returns the exact midpoint of the two binary values in the middle, and that
+surprises with values typed by people: `median([0.1, 0.2])` is
+`0.15000000000000002`. With an odd number of values, it returns one of them,
+unchanged. Version 0.3.0 replaces it with a new function and removes
+`median`. Until then, keep amounts of money in integer cents, or round the
+median with [round](#round).
 
 #### Remarks
 
@@ -682,7 +703,7 @@ console.log(code); // => 048213 (000000 to 999999)
 
 ***
 
-### sum()
+### ~~sum()~~
 
 > **sum**(`values`): `number`
 
@@ -700,12 +721,22 @@ Add an array of numbers: the exact sum, rounded once to the nearest number.
 
 The sum, `0` for an empty array. It is never `-0`.
 
+#### Deprecated
+
+`sum` keeps working, but it adds the binary values of the
+numbers exactly, as `Math.sumPrecise` does, and that surprises with values
+typed by people: `sum([0.1, 0.2])` is `0.30000000000000004`, and
+`sum([19.99, 5.01, 0.1])` is `25.099999999999998`, where adding them one by
+one gives `25.1`. Version 0.3.0 replaces it with `sumDecimal`, which adds the
+decimal values as JavaScript prints them, and `sumBinary`, which keeps what
+`sum` does today, and removes `sum`. Until then, keep amounts of money in
+integer cents, or round the total with [round](#round).
+
 #### Remarks
 
 **One rounding.** Adding the numbers one by one, as `reduce` does, rounds
-after each step, and the errors add up: `[0.1, 0.2, 0.3]` gives
-`0.6000000000000001`. `sum` keeps the running sum exact and rounds only the
-final result (to the nearest number, ties to even), so it returns `0.6`, and
+after each step, and the errors add up. `sum` keeps the running sum exact
+and rounds only the final result (to the nearest number, ties to even), so
 `[1e16, 1, -1e16]` gives `1` where adding in order gives `0`. The order of
 the values doesn't change the result.
 
@@ -747,8 +778,8 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 ```ts
 import { sum } from "@thainanluiz/tssuper/math";
 
-console.log(sum([0.1, 0.2, 0.3])); // => 0.6
-console.log(sum([])); // => 0
+console.log(sum([1e16, 1, -1e16])); // => 1
+console.log(sum([0.1, 0.2])); // => 0.30000000000000004
 ```
 
 #### See

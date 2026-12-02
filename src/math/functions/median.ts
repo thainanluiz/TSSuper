@@ -5,6 +5,14 @@ import { checkValues } from "../utils/checkValues";
  * for an even length, the exact midpoint of the two middle values, rounded
  * once.
  *
+ * @deprecated `median` keeps working, but with an even number of values it
+ * returns the exact midpoint of the two binary values in the middle, and that
+ * surprises with values typed by people: `median([0.1, 0.2])` is
+ * `0.15000000000000002`. With an odd number of values, it returns one of them,
+ * unchanged. Version 0.3.0 replaces it with a new function and removes
+ * `median`. Until then, keep amounts of money in integer cents, or round the
+ * median with {@link round}.
+ *
  * @remarks
  * **Sorted by value, on a copy.** The values are copied and sorted
  * numerically, so the array passed in is not changed. This avoids two

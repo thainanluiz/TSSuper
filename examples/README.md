@@ -84,18 +84,19 @@ What the examples leave to the reference:
 
 | Example | What it shows |
 | --- | --- |
-| [`01-basic.ts`](math/sum/01-basic.ts) | Add up the weights of three parcels: 0.6, not 0.6000000000000001 |
-| [`02-total-of-a-cart.ts`](math/sum/02-total-of-a-cart.ts) | Add up a cart: price times quantity for each item, then the sum |
+| [`01-basic.ts`](math/sum/01-basic.ts) | Add up the points of a game |
+| [`02-total-of-a-cart.ts`](math/sum/02-total-of-a-cart.ts) | Add up a cart with the prices in integer cents, so no rounding error appears |
 | [`03-from-a-map-or-set.ts`](math/sum/03-from-a-map-or-set.ts) | Add up the values of a `Map`, spread into an array |
 | [`04-large-and-small-numbers.ts`](math/sum/04-large-and-small-numbers.ts) | Keep a small amount between two large ones, which adding one by one loses |
 | [`05-handle-invalid-values.ts`](math/sum/05-handle-invalid-values.ts) | Point to the field of a form that isn't a number |
+| [`06-values-typed-in-decimal.ts`](math/sum/06-values-typed-in-decimal.ts) | Why `[0.1, 0.2]` sums to `0.30000000000000004`, and rounding the total for now |
 
 ### [`math/mean/`](math/mean/)
 
 | Example | What it shows |
 | --- | --- |
 | [`01-basic.ts`](math/mean/01-basic.ts) | Show the average rating of a product |
-| [`02-exact-result.ts`](math/mean/02-exact-result.ts) | Average three sensor readings: 0.2, not 0.20000000000000004 |
+| [`02-values-typed-in-decimal.ts`](math/mean/02-values-typed-in-decimal.ts) | Why `[0.1, 0.2]` gives `0.15000000000000002`, and rounding the result for now |
 | [`03-average-of-a-field.ts`](math/mean/03-average-of-a-field.ts) | Show the average age of a list of users |
 | [`04-no-values-yet.ts`](math/mean/04-no-values-yet.ts) | Show "No ratings yet": an empty array throws, instead of giving `NaN` |
 
@@ -107,8 +108,11 @@ What the examples leave to the reference:
 | [`02-odd-and-even-lengths.ts`](math/median/02-odd-and-even-lengths.ts) | The middle price, or the midpoint of the two in the middle |
 | [`03-median-or-mean.ts`](math/median/03-median-or-mean.ts) | Describe salaries with one much higher than the others |
 | [`04-the-list-stays-as-it-is.ts`](math/median/04-the-list-stays-as-it-is.ts) | The list keeps its order; `sort()` would sort the numbers as text |
+| [`05-midpoint-of-decimal-values.ts`](math/median/05-midpoint-of-decimal-values.ts) | Why the midpoint of `[0.1, 0.2]` is `0.15000000000000002`, and rounding it for now |
 
 `mean` and `median` take only an array, so their examples are about the data they get, and there are fewer of them.
+
+`sum`, `mean` and `median` are deprecated since 0.2.3: they compute with the binary values of the numbers, which surprises with decimal values typed by people, as the last example of each folder shows. Version 0.3.0 replaces them.
 
 The deprecated `formatNumber` has no folder: its example is [`round/06-replace-format-number.ts`](math/round/06-replace-format-number.ts). The files `math/<function>.ts` stay, because older versions link to them, and only point to these folders.
 

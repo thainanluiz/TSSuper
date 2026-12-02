@@ -12,6 +12,14 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 - The runtimes the package supports are now tested in CI, not only Node.js. Besides the whole test suite on Node.js 22, 24 and 26, CI runs conformance checks on the packed package in Bun 1.4.4 and Deno 2.9.8, with `import` and `require`, and in a page in Chrome, on Linux, and in Firefox and WebKit (the engine of Safari), on macOS, from a bundle and from an import map. The checks call every function, compare exact error messages, and check what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of `math.sum` and `math.mean`. The code doesn't change. The [README](https://github.com/thainanluiz/TSSuper/blob/main/README.md#runtime-support) now also declares the minimum browser versions the code needs, Chrome and Edge 98, Firefox 97 and Safari 15.4, as expected to work but not tested. Dropping a tested runtime, or raising one of these minimum versions, is now a breaking change, and testing a new runtime is not (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
 
+### Deprecated
+
+- `math.sum`, `math.mean` and `math.median`. They keep working, with the same results and error messages, but they compute with the binary values of the numbers, and that surprises with values typed by people: `sum([0.1, 0.2])` is `0.30000000000000004`, `sum([19.99, 5.01, 0.1])` is `25.099999999999998` where adding the numbers one by one gives `25.1`, and `mean([0.1, 0.2])` and `median([0.1, 0.2])` are `0.15000000000000002`. Version 0.3.0 replaces them, with `sumDecimal` and `meanDecimal` for the decimal values, as JavaScript prints them, `sumBinary` and `meanBinary` for the binary values, as these functions do today, and a replacement for `median`, and removes them. Until then, keep amounts of money in integer cents, or round the result with `math.round`. The [deprecation policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#deprecation) explains what deprecated means.
+
+### Fixed
+
+- The documentation of `math.sum` and `math.mean` suggested that they avoid the rounding errors of decimal values, with `[0.1, 0.2, 0.3]` giving `0.6` and `0.2`, where adding the numbers one by one gives `0.6000000000000001`. Those examples work only because the errors cancel out. The functions add the binary values exactly, as `Math.sumPrecise` does, so they keep the errors of decimal values: `sum([0.1, 0.2])` is `0.30000000000000004`. The functions didn't change. The README, the API reference and the examples now say so, and the entries of 0.2.1 should be read with this in mind.
+
 ## [0.2.2] - 2026-12-01
 
 This release adds a third module, `async`, for work that can fail, take too long or need to run many times: `async.retry`, `async.timeout` and `async.mapLimit`. It contains no breaking changes, so a caret range such as `^0.2.0` includes it.

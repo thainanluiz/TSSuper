@@ -140,21 +140,23 @@ Reference: [`clamp`](docs/api/math.md#clamp). Examples, from the basic use to th
 
 ### Statistics
 
+**All three are deprecated since 0.2.3.** They keep working, but they compute with the binary values of the numbers, and that surprises with values typed by people. JavaScript stores most decimal fractions with a tiny error, `0.1` as `0.1000000000000000055…`, so `math.sum([0.1, 0.2])` is `0.30000000000000004`, `math.sum([19.99, 5.01, 0.1])` is `25.099999999999998` where adding the numbers one by one gives `25.1`, and `math.mean([0.1, 0.2])` and `math.median([0.1, 0.2])` are `0.15000000000000002`. Version 0.3.0 replaces them with functions that say which values they add: `sumDecimal` and `meanDecimal` for the decimal values, as JavaScript prints them, and `sumBinary` and `meanBinary` for the binary values, as these do today, plus a replacement for `median`, and removes these three (see the [deprecation policy](docs/versioning.md#deprecation)). Until then, keep amounts of money in integer cents, or round the result with [`math.round`](#mathround).
+
 #### `math.sum`
 
-Returns the sum of an array of numbers: the exact sum, rounded once, so `math.sum([0.1, 0.2, 0.3])` returns `0.6`, where adding the numbers one by one gives `0.6000000000000001`. An empty array sums to `0`. It takes only arrays, so spread a `Set` or a typed array into one first, as in `math.sum([...set])`.
+**Deprecated** since 0.2.3 (see above). Returns the sum of an array of numbers: the exact sum of their binary values, rounded once, as the standard `Math.sumPrecise` does. It loses nothing, even with numbers of very different sizes: `math.sum([1e16, 1, -1e16])` is `1`, where adding the numbers one by one gives `0`. An empty array sums to `0`. It takes only arrays, so spread a `Set` or a typed array into one first, as in `math.sum([...set])`.
 
 Reference: [`sum`](docs/api/math.md#sum). Examples, from the basic use to the advanced ones: [`examples/math/sum/`](examples/math/sum/).
 
 #### `math.mean`
 
-Returns the arithmetic mean of an array of numbers: the exact mean, rounded once, so `math.mean([0.1, 0.2, 0.3])` returns `0.2`. The mean of finite numbers is always finite, even when their sum is too large for a number. An empty array has no mean and throws a `RangeError`.
+**Deprecated** since 0.2.3 (see above). Returns the arithmetic mean of an array of numbers: the exact mean of their binary values, rounded once, so `math.mean([0.1, 0.2])` is `0.15000000000000002`. The mean of finite numbers is always finite, even when their sum is too large for a number. An empty array has no mean and throws a `RangeError`.
 
 Reference: [`mean`](docs/api/math.md#mean). Examples, from the basic use to the advanced ones: [`examples/math/mean/`](examples/math/mean/).
 
 #### `math.median`
 
-Returns the middle value of an array of numbers, in numeric order, or the exact midpoint of the two middle values when the array has an even length. It sorts a copy, so the array passed in doesn't change. An empty array has no median and throws a `RangeError`.
+**Deprecated** since 0.2.3 (see above). Returns the middle value of an array of numbers, in numeric order, unchanged, or, when the array has an even length, the exact midpoint of the binary values of the two in the middle, rounded once, so `math.median([0.1, 0.2])` is `0.15000000000000002`. It sorts a copy, so the array passed in doesn't change. An empty array has no median and throws a `RangeError`.
 
 Reference: [`median`](docs/api/math.md#median). Examples, from the basic use to the advanced ones: [`examples/math/median/`](examples/math/median/).
 

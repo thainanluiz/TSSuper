@@ -4,11 +4,19 @@ import { exactSum } from "../utils/exactSum";
 /**
  * Add an array of numbers: the exact sum, rounded once to the nearest number.
  *
+ * @deprecated `sum` keeps working, but it adds the binary values of the
+ * numbers exactly, as `Math.sumPrecise` does, and that surprises with values
+ * typed by people: `sum([0.1, 0.2])` is `0.30000000000000004`, and
+ * `sum([19.99, 5.01, 0.1])` is `25.099999999999998`, where adding them one by
+ * one gives `25.1`. Version 0.3.0 replaces it with `sumDecimal`, which adds the
+ * decimal values as JavaScript prints them, and `sumBinary`, which keeps what
+ * `sum` does today, and removes `sum`. Until then, keep amounts of money in
+ * integer cents, or round the total with {@link round}.
+ *
  * @remarks
  * **One rounding.** Adding the numbers one by one, as `reduce` does, rounds
- * after each step, and the errors add up: `[0.1, 0.2, 0.3]` gives
- * `0.6000000000000001`. `sum` keeps the running sum exact and rounds only the
- * final result (to the nearest number, ties to even), so it returns `0.6`, and
+ * after each step, and the errors add up. `sum` keeps the running sum exact
+ * and rounds only the final result (to the nearest number, ties to even), so
  * `[1e16, 1, -1e16]` gives `1` where adding in order gives `0`. The order of
  * the values doesn't change the result.
  *
@@ -49,8 +57,8 @@ import { exactSum } from "../utils/exactSum";
  * ```ts
  * import { sum } from "@thainanluiz/tssuper/math";
  *
- * console.log(sum([0.1, 0.2, 0.3])); // => 0.6
- * console.log(sum([])); // => 0
+ * console.log(sum([1e16, 1, -1e16])); // => 1
+ * console.log(sum([0.1, 0.2])); // => 0.30000000000000004
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sum | examples/math/sum/}, from the basic use to the advanced ones
