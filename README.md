@@ -14,7 +14,7 @@ Small, typed utilities for TypeScript and JavaScript: random numbers, rounding a
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
 - **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 2.4 KB minified for one function.
 - **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
-- **Portable by design.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, all of which Node.js, Deno, Bun and browsers provide. It uses no Node.js-only or browser-only APIs. See [Runtime support](#runtime-support) for what is verified.
+- **Tested where it runs.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, with no Node.js-only or browser-only APIs. CI checks the packed package on Node.js, Bun, Deno, Chrome, Firefox and WebKit; see [Runtime support](#runtime-support).
 - **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and the functions of `async` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
 > Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
@@ -40,6 +40,8 @@ bun add @thainanluiz/tssuper
 ```sh
 deno add npm:@thainanluiz/tssuper
 ```
+
+Deno 2.9 and later don't install an npm package published less than 24 hours ago, by default. To use a new version on the day it comes out, pass `--min-dep-age=0` to `deno add`, `deno install` or `deno run`, or set `minimumDependencyAge` in `deno.json`.
 
 ## Quick start
 
@@ -150,15 +152,24 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 
 | Runtime | Status |
 | --- | --- |
-| Node.js 22, 24 and 26 | **Verified.** CI runs the type check, the tests and the package checks on each version. The package declares Node.js 22 as its minimum in `engines` (`"node": ">=22"`). |
-| Bun, Deno and browsers | **Designed for, not yet verified.** CI does not run on them yet; [verifying them is planned](https://github.com/thainanluiz/TSSuper/issues/36). |
+| Node.js 22, 24 and 26 | **Tested.** CI runs the type check, the whole test suite, the package checks, the examples and the conformance checks on each version. The package declares Node.js 22 as its minimum in `engines` (`"node": ">=22"`). |
+| Bun 1.4.4 and Deno 2.9.8 | **Tested.** CI runs the conformance checks on the packed package, with `import` and with `require`. Newer versions are expected to work. |
+| Chrome, Firefox and WebKit | **Tested.** CI runs the same conformance checks in a page, from a bundle built with esbuild and from an import map: in the stable Chrome of the CI runner, on Linux, and in the Firefox and WebKit builds of Playwright 1.65.1 (Firefox 159 and WebKit 27.2), on macOS. WebKit is the engine of Safari; Safari itself isn't tested. |
+| Chrome and Edge 98, Firefox 97 and Safari 15.4, or later | **Expected to work.** The code uses no API newer than these versions (see [What the code needs](#what-the-code-needs)), but CI doesn't run on them. |
+| Node.js before 22, and runtimes below the versions above | **Not supported.** The code may still run there, as described below, but nothing checks it. |
 
-"Designed for" means:
+The conformance checks cover the 15 exported functions, from the package root and from the subpaths, each with a valid call and, for 10 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
 
-- The source uses only the ECMAScript 2020 standard library, the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers, `AbortController` and, in `math.secureRandomInt`, `crypto.getRandomValues()`, which it reads from `globalThis` when it is called. A runtime without it can use every other function. The type check fails if the source uses any other API, such as `process`, `Buffer` or `window`.
-- The package ships an ES module build and a CommonJS build, both compiled for ES2020, with type declarations for each, and is marked as free of side effects for tree shaking.
+### What the code needs
 
-On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. The code itself only needs ES2020, so it may still run there, except `math.secureRandomInt`, which needs the global `crypto` of Node.js 19 or later. Such versions are not tested or supported. Raising the minimum Node.js version is a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
+- The source uses only the ECMAScript 2020 standard library, the `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` timers, `AbortController` and, in `math.secureRandomInt`, `crypto.getRandomValues()`, which it reads from `globalThis` when it is called. The type check fails if the source uses any other API, such as `process`, `Buffer` or `window`.
+- The newest of these is `abort(reason)` of `AbortController`, which the functions of `async` use. It sets the minimum versions: Chrome and Edge 98, Firefox 97, Safari 15.4 and Node.js 17.2.
+- A runtime without `crypto.getRandomValues()`, such as React Native without a polyfill, can use every function except `math.secureRandomInt`, which throws an `Error` there.
+- The package ships an ES module build and a CommonJS build, both compiled for ES2020, with type declarations for each, and is marked as free of side effects for tree shaking. Browsers load it through a bundler or an import map: it needs no build of its own.
+
+On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. Most of the code may still run there, except the functions of `async`, which need Node.js 17.2 or later for `abort(reason)`, and `math.secureRandomInt`, which needs the global `crypto` of Node.js 19 or later. Such versions are not tested or supported.
+
+Dropping a tested runtime, or raising one of the minimum versions above, is a breaking change; testing a new runtime is not (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
 
 ## Documentation
 

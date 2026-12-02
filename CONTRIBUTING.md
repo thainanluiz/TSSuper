@@ -28,6 +28,7 @@ npm ci
 | `npm run check:package` | Builds the package, then checks it with publint and Are the Types Wrong (`@arethetypeswrong/cli`). |
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
 | `npm run test:examples` | Builds the package, runs every example in `examples/` and checks that it prints what it documents, with `// =>` comments or an `Example output` block (see [Checking the output](examples/README.md#checking-the-output)). It also runs, with the same rules, the code blocks with `// =>` in the TSDoc comments of `src/`, the README and `FUNCTIONS.md`, and the fixtures of the checker itself. |
+| `npm run test:conformance` | Builds and packs the package, then runs the conformance checks on it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit, both from a bundle and from an import map. Without options it uses the runtimes and browsers it finds and skips the others with a warning; `-- --runtime <name>` picks one, and `-- --all`, which CI uses, requires all six. See [Testing on other runtimes](#testing-on-other-runtimes). |
 | `npm run docs` | Generates the reference of each module in `docs/api/` from the TSDoc comments in `src/`, with TypeDoc. It fails on any warning, such as an export or a property without documentation, an unknown tag or a broken link. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
@@ -48,6 +49,24 @@ npm test -- -t "validation order"       # tests whose full name matches a regula
 
 - The full name of a test joins the names of its `describe` blocks and its own name with ` > `, so `npm test -- -t "sleep > validation order"` runs only that group of `sleep` tests.
 - Coverage is measured over all of `src/`, so `--coverage` with only part of the tests fails the 100% thresholds. Check coverage with the whole suite: `npm test -- --coverage`.
+
+### Testing on other runtimes
+
+The test suite runs on Node.js. `npm run test:conformance` checks the packed package where users run it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit. For each of the 15 functions it makes a valid call, and for most of them it checks an exact error message. It also checks what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of `math.sum` and `math.mean` (see [Runtime support](README.md#runtime-support)).
+
+What it needs, besides Node.js:
+
+- **Bun and Deno**, installed with their official installers ([Bun](https://bun.sh/), [Deno](https://deno.com/)), on the `PATH`, or with their paths in the `CONFORMANCE_BUN` and `CONFORMANCE_DENO` environment variables. Don't install Bun with `npx bun`: with npm 12 it leaves a placeholder of a few hundred bytes instead of the real binary. CI tests Bun 1.4.4 and Deno 2.9.8.
+- **Chrome or Edge**, already installed, for the Chrome checks. On Windows, Edge always is.
+- **The Firefox and WebKit builds of Playwright**, downloaded once with `npx playwright-core install firefox webkit` (about 190 MB). On Windows and macOS that is all they need. On Linux they also need some system libraries: install them once with `npx playwright-core install-deps firefox webkit`, which asks for `sudo`. CI runs these two on macOS for that reason, and Node.js, Bun, Deno and Chrome on Linux.
+
+```sh
+npm run test:conformance                     # every runtime and browser it finds
+npm run test:conformance -- --runtime deno   # one of node, bun, deno, chromium, firefox or webkit
+npm run test:conformance -- --all            # all six, as CI runs it
+```
+
+Without a runtime or a browser, the command skips it with a warning, so you can run it with only Node.js installed. With `--all`, a missing one fails the run. Deno needs no permission from you: the command gives it only read access to the temporary project it creates.
 
 ## Project structure
 
@@ -107,7 +126,7 @@ See the [versioning policy](docs/versioning.md) for everything that counts as pu
 
 ## Runtime-agnostic code
 
-Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browsers.
+Code in `src/` must run on every runtime in [Runtime support](README.md#runtime-support): the tested ones, Node.js, Bun, Deno, Chrome, Firefox and WebKit, and the minimum versions the README declares, Chrome and Edge 98, Firefox 97 and Safari 15.4.
 
 - Use only the ECMAScript standard library (ES2020) and the globals declared in `src/globals.d.ts`: the four timer functions, `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval`, and `AbortController`, which the functions of `async` use to give the work they run a signal of its own.
 - The one exception is `crypto.getRandomValues()`, for functions that need secure randomness, such as `math.secureRandomInt`:
@@ -119,9 +138,9 @@ Code in `src/` must run on any JavaScript runtime: Node.js, Bun, Deno and browse
   Don't add it to `src/globals.d.ts`: some runtimes lack it.
 - Don't use Node.js-only APIs (`fs`, `process`, `Buffer`, `NodeJS.*` types) or browser-only APIs (`window`, `document`).
 - Keep timer handles in local variables typed as `ReturnType<typeof setTimeout>` (or `ReturnType<typeof setInterval>`), and never expose them in the public API: their type differs between runtimes.
-- Only add a global to `src/globals.d.ts` if it exists in every one of these runtimes.
+- Only add a global to `src/globals.d.ts`, or use a newer feature of one, if it exists in every one of these runtimes, in the minimum versions too. An API that Chrome 98, Firefox 97 or Safari 15.4 lacks raises a minimum version, which is a breaking change (see the [versioning policy](docs/versioning.md#supported-runtimes)).
 
-`npm run typecheck` enforces this: `src/tsconfig.json` checks `src/` with no Node.js or DOM typings, so any API outside that set fails to compile. Tests and examples run on Node.js and may use Node.js and Vitest APIs.
+`npm run typecheck` enforces the set of APIs: `src/tsconfig.json` checks `src/` with no Node.js or DOM typings, so any API outside that set fails to compile. `npm run test:conformance` checks that the packed package behaves the same on each tested runtime (see [Testing on other runtimes](#testing-on-other-runtimes)). The minimum versions aren't tested: check the versions in the compatibility tables of MDN before using an API for the first time. Tests and examples run on Node.js and may use Node.js and Vitest APIs.
 
 ## Pull requests
 
@@ -130,7 +149,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the TSDoc comments in `src/`, run `npm run docs` and commit the regenerated `docs/api/`, and update `FUNCTIONS.md`, the README and the examples where they describe it.
 3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Deprecated, Removed or Fixed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/`, `examples/` or a code block of the README or `FUNCTIONS.md`. CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies.
+4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/`, `examples/` or a code block of the README or `FUNCTIONS.md`. If you changed `src/` or the build, also run `npm run test:conformance` on the runtimes you have (see [Testing on other runtimes](#testing-on-other-runtimes)). CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies, and the conformance checks on Bun, Deno, Chrome, Firefox and WebKit.
 
 ## Checklist for a new function
 
@@ -140,7 +159,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
    - export it as a namespace in `src/index.ts`;
    - publish its subpath: add the module to `MODULES` in `tsup.config.ts`, and add `./<module>` to `exports` and `<module>` to `typesVersions` in `package.json`, following the existing modules;
    - check the subpath in the smoke test, `tests/smoke/smoke.mjs`.
-4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message.
+4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message. Add the function to the conformance checks too, in `tests/conformance/checks.mjs`: to `MODULES`, and with a valid call and, if it validates its input, an error. They run on every tested runtime with `npm run test:conformance`.
 5. Add a folder of examples, `examples/<module>/<fn>/`, with about five files that go from the basic use to the advanced ones: `01-basic.ts` with the main use, then `02-…`, `03-…`, each adding one thing, such as an option, handling an error, stopping early or combining the function with another one. Name them `NN-what-it-shows.ts` in kebab-case, numbered from `01` without gaps, and follow [How the examples are written](examples/README.md#how-the-examples-are-written): one real task per file, imports by name from the subpath, at most 25 lines for `01-basic.ts` and 35 for the others. Edge cases and error messages belong in the TSDoc comments. Add the folder to the table in `examples/README.md`, and run `npm run test:examples`; [Checking the output](examples/README.md#checking-the-output) explains the `// =>` comments and how random values are compared. `npm test` checks that every function has its folder.
 6. Run `npm run docs` to regenerate `docs/api/`, and add the function to the list of its module in `FUNCTIONS.md`, with a link to its reference.
 7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.

@@ -23,7 +23,9 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  * **Details.**
  * - The elapsed time is measured with `Date.now()`. It is usually a few
  *   milliseconds more than the delay, because timers fire late rather than
- *   early, and a change to the system clock during the delay changes it.
+ *   early, and a change to the system clock during the delay changes it. In
+ *   Firefox, which reduces the precision of the clock on purpose, it can also
+ *   be a few milliseconds less than the delay.
  * - `ms` and `breakAt` can be fractions, such as `0.5`. The runtime truncates
  *   them to whole milliseconds, and Node.js waits at least 1 ms.
  * - The limit of 2147483647 ms (about 24.8 days) is the largest delay that
@@ -93,7 +95,9 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
  * **Details.**
  * - The elapsed time is measured with `Date.now()`. It is usually a few
  *   milliseconds more than the delay, because timers fire late rather than
- *   early, and a change to the system clock during the delay changes it.
+ *   early, and a change to the system clock during the delay changes it. In
+ *   Firefox, which reduces the precision of the clock on purpose, it can also
+ *   be a few milliseconds less than the delay.
  * - `ms` and `breakAt` can be fractions, such as `0.5`. The runtime truncates
  *   them to whole milliseconds, and Node.js waits at least 1 ms.
  * - The limit of 2147483647 ms (about 24.8 days) is the largest delay that
@@ -163,7 +167,9 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
  * **Details.**
  * - The elapsed time is measured with `Date.now()`. It is usually a few
  *   milliseconds more than the delay, because timers fire late rather than
- *   early, and a change to the system clock during the delay changes it.
+ *   early, and a change to the system clock during the delay changes it. In
+ *   Firefox, which reduces the precision of the clock on purpose, it can also
+ *   be a few milliseconds less than the delay.
  * - `ms` and `breakAt` can be fractions, such as `0.5`. The runtime truncates
  *   them to whole milliseconds, and Node.js waits at least 1 ms.
  * - The limit of 2147483647 ms (about 24.8 days) is the largest delay that

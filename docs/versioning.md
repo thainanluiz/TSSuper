@@ -41,9 +41,20 @@ The supported import paths are the package root (`@thainanluiz/tssuper`), the su
 
 ## Supported runtimes
 
-The `engines` field of `package.json` declares the oldest supported Node.js version, `"node": ">=22"` since 0.2.0, and CI tests Node.js 22, 24 and 26. Raising the minimum Node.js version is a breaking change, made when the oldest supported version reaches its end of life. Testing a newer Node.js version is not.
+The README's [Runtime support](https://github.com/thainanluiz/TSSuper/blob/main/README.md#runtime-support) section lists the runtimes that CI tests and the minimum versions that the code needs:
 
-The code is also designed to run on Bun, Deno and browsers, which `engines` doesn't cover. The README's [Runtime support](https://github.com/thainanluiz/TSSuper/blob/main/README.md#runtime-support) section says which runtimes are verified.
+- **Tested:** Node.js 22, 24 and 26, Bun, Deno, and Chrome, Firefox and WebKit. CI runs conformance checks on the packed package in each of them, and the whole test suite on Node.js.
+- **Minimum versions:** Node.js 22, which the `engines` field of `package.json` declares (`"node": ">=22"`, since 0.2.0), and Chrome and Edge 98, Firefox 97 and Safari 15.4, the oldest versions with every API the code uses.
+
+These are breaking changes:
+
+- **Dropping a tested runtime**, such as Bun or Deno.
+- **Raising a minimum version:** the Node.js version in `engines`, which is done when the oldest supported version reaches its end of life, or a browser version, such as by using an API that Chrome 98 doesn't have.
+
+These are not:
+
+- **Testing a new runtime**, or a newer version of a tested one, such as Node.js 28.
+- **Moving the tested version of Bun or Deno to a newer one.** Older versions then stop being tested, but they keep working unless the code changes. A change that makes the package fail on a version where it worked is breaking anyway, as the next section says.
 
 ## What counts as a breaking change
 
@@ -55,12 +66,13 @@ Any change that can make existing code stop compiling, throw where it did not or
 - Changing the value returned for an accepted input, even when the change fixes a bug, unless the documentation already promised the new value (see [Bug fixes](#bug-fixes)). Example: `math.formatNumber` returning `1.01` instead of `1` for `{ number: 1.005, decimalPlaces: 2 }`.
 - Changing the class of a thrown error or the text of its message, or which error a function passes on, such as `async.retry` rejecting with the error of the first call instead of the last.
 - Stricter validation: rejecting an input that used to be accepted. Example: `delay.fixedRepeater` throwing for `times: 2.5`, which used to run 3 times.
-- Raising the minimum Node.js version in `engines` (see [Supported runtimes](#supported-runtimes)).
+- Dropping a tested runtime, or raising a minimum version, such as the Node.js version in `engines` (see [Supported runtimes](#supported-runtimes)).
 
 These changes are not breaking:
 
 - Adding a new import path, namespace, function, exported type or optional parameter.
 - Deprecating a function, type or option (see [Deprecation](#deprecation)).
+- Testing a new runtime, or a newer version of a tested one (see [Supported runtimes](#supported-runtimes)).
 - Accepting an input that used to throw.
 - Fixing a function so that it does what its documentation already says (see [Bug fixes](#bug-fixes)).
 - Changes to internal code that keep the public API intact.
