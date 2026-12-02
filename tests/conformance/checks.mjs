@@ -56,11 +56,16 @@ const rejects = async (promise, test, what) => {
 const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // A timer fired early or very late would break delay. The upper bound is
-// loose on purpose, for slow CI machines. No delay below 5 ms: browsers round
+// loose on purpose, for slow CI machines. The lower one allows 3 ms: Firefox
+// reduces the precision of its clock on purpose (against timing attacks and
+// fingerprinting), so a timer measured with Date.now() can look up to 2 ms
+// early, even a plain setTimeout. A timer that fires at once, at half its
+// time or in the wrong unit still fails. No delay below 5 ms: browsers round
 // nested timers up to 4 ms
+const EARLY = 3;
 const SLACK = 1000;
 const within = (elapsed, ms, what) =>
-  ok(elapsed >= ms - 1 && elapsed < ms + SLACK, `${what}: took ${elapsed} ms for ${ms} ms`);
+  ok(elapsed >= ms - EARLY && elapsed < ms + SLACK, `${what}: took ${elapsed} ms for ${ms} ms`);
 // The timers of an abort are long, so one left behind keeps the process (and
 // the test) running and shows
 const LONG = 60_000;
