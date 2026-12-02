@@ -1,0 +1,94 @@
+name: Conformance
+
+# The conformance checks (tests/conformance) on Node.js, Bun, Deno, Chrome,
+# Firefox and WebKit: the packed package, installed in a temporary project,
+# through import and require, and in the browsers as an esbuild bundle and
+# through an import map. With --all, a runtime or browser that is missing
+# fails instead of being skipped.
+#
+# It tests a tarball packed by the caller and passed as an artifact: by
+# test.yml on every push and pull request, and by publish.yml before a
+# release, with the tarball it publishes. Both take the same path through
+# these steps. A tag runs the workflows of its own commit, and a failed tag
+# run is not fixed by a re-run, so every step that publish.yml needs here has
+# already run on main, on every push, long before a tag.
+on:
+  workflow_call:
+    inputs:
+      tarball-artifact:
+        description: The name of the artifact with the packed tarball to test
+        type: string
+        required: true
+
+jobs:
+  conformance:
+    name: Node.js, Bun, Deno and browsers
+    # A fixed Ubuntu: Playwright downloads Firefox and WebKit built for each
+    # version, and a newer ubuntu-latest could come before those builds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Fixed versions, updated by hand
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Chrome comes with the runner. Firefox and WebKit are the builds of
+      # Playwright, cached by its version (the key names the Ubuntu of
+      # runs-on); their system libraries are installed on every run, cached
+      # browsers or not
+      - name: Find the version of Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Firefox and WebKit
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-26.04-${{ steps.playwright.outputs.version }}-firefox-webkit
+
+      - name: Download Firefox and WebKit
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright-core install firefox webkit
+
+      - name: Install the system libraries of Firefox and WebKit
+        run: npx playwright-core install-deps firefox webkit
+
+      - name: Download the tarball to test
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.tarball-artifact }}
+          path: ${{ runner.temp }}/package
+
+      - name: Check the conformance of the tarball
+        run: |
+          tarballs=("$RUNNER_TEMP"/package/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ] || [ ! -f "${tarballs[0]}" ]; then
+            echo "::error::Expected one tarball in the artifact, found: ${tarballs[*]}"
+            exit 1
+          fi
+          node tests/conformance/run.mjs --all --tarball "${tarballs[0]}"

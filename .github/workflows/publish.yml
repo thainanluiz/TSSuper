@@ -104,11 +104,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Publishes the tarball the verify job tested. Only this job can request the
-  # OIDC token, and it runs no package code: no checkout, no install, no scripts.
+  # The conformance checks on the tarball the verify job packed, the one the
+  # publish job publishes: Node.js, Bun, Deno, Chrome, Firefox and WebKit. The
+  # same steps run on every push through test.yml (see conformance.yml)
+  conformance:
+    name: Conformance of the tarball
+    needs: verify
+    uses: ./.github/workflows/conformance.yml
+    with:
+      tarball-artifact: package
+
+  # Publishes the tarball the verify and conformance jobs tested. Only this job
+  # can request the OIDC token, and it runs no package code: no checkout, no
+  # install, no scripts.
   publish:
     name: Publish to npm
-    needs: verify
+    needs: [verify, conformance]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

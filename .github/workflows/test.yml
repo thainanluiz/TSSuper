@@ -82,11 +82,9 @@ jobs:
       - name: Audit runtime dependencies
         run: npm audit --omit=dev
 
-  # The conformance checks on Bun and Deno, next to the test matrix: the
-  # packed package, installed in a temporary project, through import and
-  # require. The versions are fixed and updated by hand. With --all, a runtime
-  # that is missing fails instead of being skipped
-  conformance:
+  # Packs the tarball for the conformance job, as the verify job of
+  # publish.yml does, so every push takes the path a release takes
+  pack:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -101,18 +99,27 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-
-      - name: Set up Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        with:
-          deno-version: v2.9.8
-
       - name: Install dependencies
         run: npm ci
 
-      - name: Check conformance on Node.js, Bun and Deno
-        run: npm run test:conformance -- --all
+      - name: Build and pack
+        run: |
+          npm run build
+          mkdir -p "$RUNNER_TEMP/package"
+          npm pack --pack-destination "$RUNNER_TEMP/package"
+
+      - name: Keep the tarball for the conformance job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  # The conformance checks on Node.js, Bun, Deno, Chrome, Firefox and WebKit,
+  # next to the test matrix (see conformance.yml, which publish.yml runs too)
+  conformance:
+    needs: pack
+    uses: ./.github/workflows/conformance.yml
+    with:
+      tarball-artifact: package
