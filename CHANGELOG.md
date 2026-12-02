@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-02
+
+This release deprecates `math.sum`, `math.mean` and `math.median`, which 0.3.0 replaces and removes, and tests the package on Bun, Deno and browsers as well as Node.js. It contains no breaking changes, so a caret range such as `^0.2.0` includes it.
+
 ### Changed
 
 - The runtimes the package supports are now tested in CI, not only Node.js. Besides the whole test suite on Node.js 22, 24 and 26, CI runs conformance checks on the packed package in Bun 1.4.4 and Deno 2.9.8, with `import` and `require`, and in a page in Chrome, on Linux, and in Firefox and WebKit (the engine of Safari), on macOS, from a bundle and from an import map. The checks call every function, compare exact error messages, and check what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of `math.sum` and `math.mean`. The code doesn't change. The [README](https://github.com/thainanluiz/TSSuper/blob/main/README.md#runtime-support) now also declares the minimum browser versions the code needs, Chrome and Edge 98, Firefox 97 and Safari 15.4, as expected to work but not tested. Dropping a tested runtime, or raising one of these minimum versions, is now a breaking change, and testing a new runtime is not (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
@@ -210,7 +214,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/thainanluiz/TSSuper/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/thainanluiz/TSSuper/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/thainanluiz/TSSuper/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/thainanluiz/TSSuper/compare/v0.1.0...v0.2.0
