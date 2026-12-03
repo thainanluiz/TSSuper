@@ -111,6 +111,64 @@ const thrownBy = (fn) => {
   return undefined;
 };
 
+// A busy machine can stop the process for tens of ms at any point, so the
+// checks of debounce and throttle don't count on the calls coming when
+// planned. A check of planned calls measures when they came; if the machine
+// broke the plan, that attempt proves nothing and is made again, up to
+// ATTEMPTS times. The plan returns false when it measured that. The pause
+// before each new attempt doubles, from 100 ms, so the attempts spread over
+// about 1.5 s instead of falling in the same busy moment
+const ATTEMPTS = 5;
+const attempt = async (what, plan) => {
+  for (let i = 0; i < ATTEMPTS; i++) {
+    if (i > 0) await later(100 * 2 ** (i - 1));
+    if (await plan()) return;
+  }
+  fail(`${what}: the machine stopped the process in the middle of each of ${ATTEMPTS} attempts`);
+};
+// A busy loop, where no timer can fire: calls limited(1), limited(2), …
+// until its callback has added `count` runs to `runs`, then once more, and
+// returns the number of that last call. It goes on for as long as that takes,
+// so a stop of the process costs time, not runs; only a function that never
+// runs in a call reaches BUSY_LIMIT. Each run made in a call gets `called`,
+// the time of that call, and `before`, the time of the call before it, both
+// read before the call
+const BUSY_LIMIT = 5000;
+const busyLoop = (limited, runs, count) => {
+  const begin = Date.now();
+  let before = begin;
+  let calls = 0;
+  const call = () => {
+    const now = Date.now();
+    const ran = runs.length;
+    limited(++calls);
+    if (runs.length > ran) Object.assign(runs[ran], { called: now, before });
+    before = now;
+  };
+  while (runs.length < count && before - begin < BUSY_LIMIT) call();
+  ok(runs.length >= count, `${runs.length} runs in a busy loop of ${BUSY_LIMIT} ms, expected ${count}`);
+  call();
+  return calls;
+};
+// The runs of a busy loop come every `every` ms: each at least that long
+// after the call that made the one before, and each one made in a call at
+// the first call that found the time up, so the call before it came less
+// than `every` ms after the run before. Unlike the number of runs in a loop
+// of fixed length, this doesn't depend on how often the machine stops the
+// process. The function reads the clock before the callback does, and the
+// process can stop between the two (the loop makes garbage, so a pause of
+// the garbage collector is likely): each bound takes the reading that such a
+// stop can only make looser, never one that could make it fail
+const checkRuns = (runs, every, what) => {
+  for (let i = 1; i < runs.length; i++) {
+    const gap = runs[i].at - runs[i - 1].called;
+    ok(gap >= every - EARLY, `${what}: run ${i} came ${gap} ms after the call of the run before, with ${every} ms`);
+    if (runs[i].before === undefined) continue;
+    const missed = runs[i].before - runs[i - 1].at;
+    ok(missed < every + EARLY, `${what}: run ${i} came late: a call ${missed} ms after the run before didn't run`);
+  }
+};
+
 export const CHECKS = {
   "the root and each subpath export the same functions": ({ root, subpaths }) => {
     equal(Object.keys(root).sort().join(), Object.keys(MODULES).sort().join(), "modules of the root");
@@ -383,43 +441,60 @@ export const CHECKS = {
   },
   "async.debounce": async ({ root: { async } }) => {
     // A burst runs once, ms after its last call, with the this and the
-    // arguments of that call
-    const runs = [];
-    const field = { name: "field" };
-    const search = async.debounce({
-      callback(...args) {
-        runs.push({ at: Date.now(), self: this, args });
-      },
-      ms: 30,
+    // arguments of that call. Calls that came ms apart are no burst, so the
+    // attempt is made again. ms is far above the 10 ms between the calls: on a
+    // machine with 4 busy threads per core, a timer of 10 ms takes 30 ms or
+    // more most of the time
+    await attempt("a burst", async () => {
+      const runs = [];
+      const field = { name: "field" };
+      const search = async.debounce({
+        callback(...args) {
+          runs.push({ at: Date.now(), self: this, args });
+        },
+        ms: 100,
+      });
+      const first = Date.now();
+      equal(search.call(field, "a"), undefined, "what a call returns");
+      await later(10);
+      const last = Date.now();
+      search.call(field, "ab", 2);
+      if (Date.now() - first >= 100) {
+        search.cancel();
+        return false;
+      }
+      ok(search.pending(), "pending() while a call waits");
+      await later(200);
+      equal(runs.length, 1, "runs of one burst");
+      equal(runs[0].self, field, "this of the last call");
+      equal(runs[0].args.join(), "ab,2", "arguments of the last call");
+      within(runs[0].at - last, 100, "the run after the last call");
+      ok(!search.pending(), "pending() after the run");
+      return true;
     });
-    equal(search.call(field, "a"), undefined, "what a call returns");
-    await later(10);
-    search.call(field, "ab", 2);
-    const last = Date.now();
-    ok(search.pending(), "pending() while a call waits");
-    await later(150);
-    equal(runs.length, 1, "runs of one burst");
-    equal(runs[0].self, field, "this of the last call");
-    equal(runs[0].args.join(), "ab,2", "arguments of the last call");
-    within(runs[0].at - last, 30, "the run after the last call");
-    ok(!search.pending(), "pending() after the run");
     // flush() runs the waiting call at once, and cancel() drops it; neither
     // leaves the long timer behind
-    const long = async.debounce({ callback: (value) => runs.push({ args: [value] }), ms: LONG });
+    const flushed = [];
+    const long = async.debounce({ callback: (value) => flushed.push(value), ms: LONG });
     long("flushed");
     long.flush();
-    equal(runs.at(-1).args[0], "flushed", "flush()");
+    equal(flushed.join(), "flushed", "flush()");
     long("dropped");
     long.cancel();
     ok(!long.pending(), "pending() after cancel()");
     // maxWait: in a busy loop the timers can't fire, so the runs happen
-    // inside the calls, about every maxWait
+    // inside the calls, every maxWait, and the timer runs the last call after
+    // the loop, unless it ran at once. With maxWait equal to ms, each run comes
+    // at least ms after the one before, also when the process stops for ms
+    // between two calls (as far as the clock says, the calls stopped)
     const inLoop = [];
-    const save = async.debounce({ callback: () => inLoop.push(Date.now()), ms: 5, maxWait: 10 });
-    const begin = Date.now();
-    while (Date.now() - begin < 45) save();
-    ok(inLoop.length >= 3 && inLoop.length <= 5, `runs inside a busy loop of 45 ms: ${inLoop.length}, expected about 4`);
-    save.cancel();
+    const save = async.debounce({ callback: (call) => inLoop.push({ call, at: Date.now() }), ms: 10, maxWait: 10 });
+    const last = busyLoop(save, inLoop, 5);
+    equal(save.pending(), inLoop.at(-1).call !== last, "pending() after the loop");
+    await later(60);
+    equal(inLoop.at(-1).call, last, "the last call of the loop runs");
+    ok(!save.pending(), "pending() after the last run");
+    checkRuns(inLoop, 10, "maxWait in a busy loop");
     // An abort drops the waiting call and clears the timer
     const dropped = () => fail("a dropped call ran");
     const controller = new AbortController();
@@ -427,9 +502,12 @@ export const CHECKS = {
     aborted(1);
     controller.abort();
     ok(!aborted.pending(), "pending() after an abort");
-    const timed = async.debounce({ callback: dropped, ms: LONG, signal: AbortSignal.timeout(20) });
+    // Waits for the abort itself: the timer of AbortSignal.timeout is not one
+    // of setTimeout, so on a busy machine a later setTimeout can fire first
+    const signal = AbortSignal.timeout(20);
+    const timed = async.debounce({ callback: dropped, ms: LONG, signal });
     timed(1);
-    await later(60);
+    await new Promise((resolve) => signal.addEventListener("abort", resolve));
     ok(!timed.pending(), "pending() after AbortSignal.timeout(20)");
     throws(
       () => async.debounce({ callback: () => {}, ms: 100, maxWait: 50 }),
@@ -438,40 +516,52 @@ export const CHECKS = {
     );
   },
   "async.throttle: never twice within ms, and the last call runs": async ({ root: { async } }) => {
-    // Calls at 0, 20 and 80 with ms 60: runs at 0 (in the call), about 60
-    // (the call of 20, by the timer) and about 120 (the call of 80). The
-    // waits are well inside the windows, as a timer of Windows can fire up
-    // to 16 ms late. Each run opens a window of ms, measured with Date.now():
-    // in Firefox, whose clock is less precise on purpose, a gap can look up
-    // to EARLY shorter
-    const runs = [];
-    const progress = async.throttle({ callback: (value) => runs.push({ value, at: Date.now() }), ms: 60 });
-    progress(0);
-    equal(runs.length, 1, "the first call runs at once");
-    await later(20);
-    progress(20);
-    ok(progress.pending(), "pending() while a call waits");
-    await later(60);
-    progress(80);
-    await later(200);
-    equal(runs.map(({ value }) => value).join(), "0,20,80", "the calls that ran");
-    for (let i = 1; i < runs.length; i++) {
-      within(runs[i].at - runs[i - 1].at, 60, `the gap before run ${i}`);
-    }
-    ok(!progress.pending(), "pending() at the end");
+    // Calls 1 and 2 at 0 and 3 at 80, with ms 60: runs at 0 (call 1, at
+    // once), about 60 (call 2, by the timer) and about 120 (call 3, by the
+    // timer). Call 2 comes right after call 1, with no timer between them, so
+    // it is in the first window unless the process stopped right there; then
+    // the attempt is made again. The wait before call 3 ends well inside the
+    // second window, as a timer of Windows can fire up to 16 ms late, and if it
+    // ends after it, call 3 runs at once, which is right too. Each run opens a
+    // window of ms, measured with Date.now(), so run i comes at least i × ms
+    // after call 1: in Firefox, whose clock is less precise on purpose, up to
+    // EARLY sooner. That is measured from a reading taken before call 1, not
+    // from the reading of the callback, which comes late if the process stops
+    // between the reading of throttle and the callback
+    await attempt("calls 1 and 2 at 0, and 3 at 80", async () => {
+      const runs = [];
+      const progress = async.throttle({ callback: (value) => runs.push({ value, at: Date.now() }), ms: 60 });
+      const start = Date.now();
+      progress(1);
+      equal(runs.length, 1, "the first call runs at once");
+      progress(2);
+      if (Date.now() - start >= 60) {
+        progress.cancel();
+        return false;
+      }
+      ok(progress.pending(), "pending() while a call waits");
+      await later(80);
+      progress(3);
+      await later(200);
+      equal(runs.map(({ value }) => value).join(), "1,2,3", "the calls that ran");
+      for (let i = 1; i < runs.length; i++) {
+        within(runs[i].at - start, 60 * i, `run ${i} after the first call`);
+      }
+      ok(!progress.pending(), "pending() at the end");
+      return true;
+    });
     // In a busy loop the timers can't fire: a call that finds its window
-    // over runs at once, about every ms, and the timer runs the last call
+    // over runs at once, so the runs come every ms, and the timer runs the
+    // last call after the loop, unless it ran at once
     const inLoop = [];
-    const tick = async.throttle({ callback: () => inLoop.push(Date.now()), ms: 10 });
-    const begin = Date.now();
-    while (Date.now() - begin < 45) tick();
-    ok(inLoop.length >= 4 && inLoop.length <= 6, `runs inside a busy loop of 45 ms: ${inLoop.length}, expected about 5`);
-    const inside = inLoop.length;
+    const tick = async.throttle({ callback: (call) => inLoop.push({ call, at: Date.now() }), ms: 10 });
+    const last = busyLoop(tick, inLoop, 5);
+    equal(inLoop[0].call, 1, "the first call of the loop runs at once");
+    equal(tick.pending(), inLoop.at(-1).call !== last, "pending() after the loop");
     await later(60);
-    equal(inLoop.length, inside + 1, "the last call of the loop runs by the timer");
-    for (let i = 1; i < inLoop.length; i++) {
-      ok(inLoop[i] - inLoop[i - 1] >= 10 - EARLY, `runs ${inLoop[i] - inLoop[i - 1]} ms apart, with ms 10`);
-    }
+    equal(inLoop.at(-1).call, last, "the last call of the loop runs");
+    ok(!tick.pending(), "pending() after the last run");
+    checkRuns(inLoop, 10, "a busy loop");
     // An abort drops the waiting call and clears the timer
     const controller = new AbortController();
     const aborted = async.throttle({ callback: () => fail("a dropped call ran"), ms: LONG, leading: false, signal: controller.signal });
