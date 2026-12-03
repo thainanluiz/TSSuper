@@ -1,4 +1,12 @@
 import { describe, expect, test } from "vitest";
+import {
+  BOTH_ENDS,
+  FEW_CONVERSIONS,
+  PAST_SAFE,
+  PRICES,
+  bigintConversions,
+  exponentArrays,
+} from "../helpers/decimalExponents";
 import { DECIMAL_GENERATORS } from "../helpers/decimalGenerators";
 import { expectError } from "../helpers/errors";
 import { decimalMean } from "../helpers/exactDecimal";
@@ -71,8 +79,16 @@ describe("meanDecimal", () => {
       // 2.5e-324, is past the middle of the step and rounds up
       ["MIN_VALUE and 0", [MIN, 0], MIN],
       ["-MIN_VALUE and 0", [-MIN, 0], -MIN],
+      // The top of the scale cancels, and 1e-323 / 4 rounds up as above
+      ["MIN_VALUE twice, 1e308 and -1e308", [MIN, MIN, 1e308, -1e308], MIN],
     ])("should stay finite and exact at the extremes: %s", (_label, values, expected) => {
       expect(meanDecimal(values)).toBe(expected);
+    });
+
+    // Both ends of the scale in one sum, where each one counts, and the sum
+    // of one exponent past MAX_SAFE_INTEGER and back
+    test.each([...BOTH_ENDS, ...PAST_SAFE])("should give the exact decimal mean: %s", (_label, values) => {
+      expect(meanDecimal(values)).toBe(decimalMean(values));
     });
 
     test("should give each value itself when they are all equal", () => {
@@ -120,6 +136,33 @@ describe("meanDecimal", () => {
         }
       }
       expect(found).toEqual([]);
+    });
+
+    // Every exponent, alone and with the rest cancelled at either end of the
+    // scale, at another exponent or at its own (helpers/decimalExponents.ts)
+    test("should agree at every exponent, from 5e-324 to 1e308", () => {
+      const found: string[] = [];
+      for (const { values } of exponentArrays()) {
+        const expected = decimalMean(values);
+        const actual = meanDecimal(values);
+        if (!Object.is(actual, expected) && found.length < 10) {
+          found.push(`meanDecimal([${values.map(show).join(", ")}]) gives ${show(actual)}, the exact decimal mean is ${show(expected)}`);
+        }
+      }
+      expect(found).toEqual([]);
+    });
+  });
+
+  // A call works on the exponents its values use, not on all 633 a double
+  // prints with. Counted as calls to BigInt, not timed
+  describe("cost", () => {
+    test.each<readonly [label: string, values: readonly number[]]>([
+      ["1", [1]],
+      ["0.1 and 0.2", [0.1, 0.2]],
+      ["100 prices", PRICES],
+      ["5e-324 and 1e308, both ends of the scale", [MIN, 1e308]],
+    ])(`should convert at most ${FEW_CONVERSIONS} sums to BigInt for a few exponents: %s`, (_label, values) => {
+      expect(bigintConversions(() => meanDecimal(values))).toBeLessThanOrEqual(FEW_CONVERSIONS);
     });
   });
 

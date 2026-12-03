@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+### Changed
+
+- `math.sumDecimal` and `math.meanDecimal`, and `math.medianDecimal` with an even number of values, are faster with short arrays. Every call paid a fixed cost, the same for one value as for a million, which took most of the time of a call with a few values. Most of that cost is gone. The results don't change.
+
 ## [0.3.2] - 2026-12-03
 
 This release adds the `is` module, with the type guards `isDefined`, `isNonNullable`, `isArray` and `isPlainObject` and the `assert` function. It contains no breaking changes, so a caret range such as `^0.3.0` includes it.

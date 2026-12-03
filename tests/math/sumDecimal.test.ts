@@ -1,4 +1,12 @@
 import { describe, expect, test } from "vitest";
+import {
+  BOTH_ENDS,
+  FEW_CONVERSIONS,
+  PAST_SAFE,
+  PRICES,
+  bigintConversions,
+  exponentArrays,
+} from "../helpers/decimalExponents";
 import { DECIMAL_GENERATORS } from "../helpers/decimalGenerators";
 import { expectError } from "../helpers/errors";
 import { decimalSum } from "../helpers/exactDecimal";
@@ -83,6 +91,20 @@ describe("sumDecimal", () => {
       expect(sumDecimal(values)).toBe(expected);
     });
 
+    // Each end counts: the rest cancels, so rounding can't hide a lost one.
+    // The reference agrees with each expected value
+    test.each(BOTH_ENDS)("should keep both ends of the scale: %s", (_label, values, expected) => {
+      expect(sumDecimal(values)).toBe(expected);
+      expect(decimalSum(values)).toBe(expected);
+    });
+
+    // The sum of one exponent past MAX_SAFE_INTEGER, and back below it or to
+    // zero
+    test.each(PAST_SAFE)("should add past the safe integers: %s", (_label, values, expected) => {
+      expect(sumDecimal(values)).toBe(expected);
+      expect(decimalSum(values)).toBe(expected);
+    });
+
     // ±Infinity at or past 2^1024 - 2^970 (the middle between MAX_VALUE and
     // 2^1024), as for sumBinary. MAX_VALUE prints as 1.7976931348623157e308,
     // a little below its binary value, so the limit comes a little later
@@ -136,6 +158,35 @@ describe("sumDecimal", () => {
         }
       }
       expect(found).toEqual([]);
+    });
+
+    // Every exponent, alone and with the rest cancelled at either end of the
+    // scale, at another exponent or at its own (helpers/decimalExponents.ts)
+    test("should agree at every exponent, from 5e-324 to 1e308", () => {
+      const found: string[] = [];
+      for (const { values } of exponentArrays()) {
+        const expected = decimalSum(values);
+        const actual = sumDecimal(values);
+        if (!Object.is(actual, expected) && found.length < 10) {
+          found.push(`sumDecimal([${values.map(show).join(", ")}]) gives ${show(actual)}, the exact decimal sum is ${show(expected)}`);
+        }
+      }
+      expect(found).toEqual([]);
+    });
+  });
+
+  // A call works on the exponents its values use, not on all 633 a double
+  // prints with. Counted as calls to BigInt, which turn each partial sum into
+  // a bigint, not timed
+  describe("cost", () => {
+    test.each<readonly [label: string, values: readonly number[]]>([
+      ["no values", []],
+      ["1", [1]],
+      ["0.1", [0.1]],
+      ["100 prices", PRICES],
+      ["5e-324 and 1e308, both ends of the scale", [MIN, 1e308]],
+    ])(`should convert at most ${FEW_CONVERSIONS} sums to BigInt for a few exponents: %s`, (_label, values) => {
+      expect(bigintConversions(() => sumDecimal(values))).toBeLessThanOrEqual(FEW_CONVERSIONS);
     });
   });
 

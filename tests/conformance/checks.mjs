@@ -226,6 +226,14 @@ export const CHECKS = {
     equal(math.sumDecimal([2 ** 53, 0.1, 0.9]), 2 ** 53, "sumDecimal of a decimal tie");
     equal(math.sumDecimal([2 ** 53, 1, 1e-22]), 2 ** 53 + 2, "sumDecimal just past a tie, beyond 20 digits");
     equal(math.sumDecimal([1e308, 5e-324]), 1e308, "sumDecimal at both ends of the scale");
+    equal(math.sumDecimal([1e308, -1e308, 5e-324]), 5e-324, "sumDecimal at both ends of the scale, the top cancelled");
+    equal(math.sumDecimal([1, 2, 3]), 6, "sumDecimal of integers");
+    equal(math.sumDecimal([0.1, -0.1, 0.1]), 0.1, "sumDecimal of a decimal place used again after it cancelled");
+    equal(
+      math.sumDecimal([Number.MAX_SAFE_INTEGER, 1, -1]),
+      Number.MAX_SAFE_INTEGER,
+      "sumDecimal past MAX_SAFE_INTEGER and back"
+    );
     equal(math.meanDecimal([0.1, 0.2]), 0.15, "meanDecimal");
     equal(math.meanDecimal([0.1, 0.2, 0.4]), 0.23333333333333334, "meanDecimal that doesn't end in decimal");
     equal(math.meanDecimal([5e-324, 0]), 5e-324, "meanDecimal of the smallest number");

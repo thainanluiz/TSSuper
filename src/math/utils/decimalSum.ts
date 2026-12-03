@@ -19,7 +19,10 @@ const MAX_SAFE = 9007199254740991;
  * integer; when adding a chunk would take it beyond, it is moved to a bigint
  * first. A safe integer prints as itself, so it is added at exponent 0 without
  * reading its text. The sums become one bigint only at the end, so the loop
- * over the values does no bigint arithmetic.
+ * over the values does no bigint arithmetic. The end visits only the
+ * exponents from the lowest to the highest that got a chunk, and skips the
+ * ones whose sum is zero, so a short array costs what its values cost, not
+ * all 633 exponents.
  */
 export function decimalSum(values: readonly number[]): [bigint, bigint] {
   const sums = new Float64Array(EXPONENTS);
@@ -34,10 +37,18 @@ export function decimalSum(values: readonly number[]): [bigint, bigint] {
     }
   };
 
+  // The lowest and the highest index that got a chunk. They are locals of
+  // this loop rather than of add: written from add, a closure, they would
+  // slow down the loop over the values
+  let low = EXPONENTS;
+  let high = -1;
+
   for (let i = 0; i < values.length; i++) {
     const value = values[i]!;
     if (Number.isSafeInteger(value)) {
       add(OFFSET, value);
+      if (OFFSET < low) low = OFFSET;
+      if (OFFSET > high) high = OFFSET;
       continue;
     }
 
@@ -58,14 +69,25 @@ export function decimalSum(values: readonly number[]): [bigint, bigint] {
 
     const sign = value < 0 ? -1 : 1;
     add(index, sign * Number(digits.slice(-8)));
-    if (digits.length > 8) add(index + 8, sign * Number(digits.slice(0, -8)));
+    if (index < low) low = index;
+    let top = index;
+    if (digits.length > 8) {
+      top += 8;
+      add(top, sign * Number(digits.slice(0, -8)));
+    }
+    if (top > high) high = top;
   }
 
-  // One bigint, in units of the lowest exponent with a nonzero sum
+  // One bigint, in units of the lowest exponent with a nonzero sum. Outside
+  // low to high every sum is zero; inside, a sum that is zero and was never
+  // carried adds nothing, so it is skipped without converting it (an empty
+  // array leaves low above high, and the sum is 0)
   let numerator = 0n;
   let lowest = -1;
-  for (let index = 0; index < EXPONENTS; index++) {
-    const sum = BigInt(sums[index]!) + (carried[index] ?? 0n);
+  for (let index = low; index <= high; index++) {
+    const part = carried[index];
+    if (sums[index] === 0 && part === undefined) continue;
+    const sum = BigInt(sums[index]!) + (part ?? 0n);
     if (sum !== 0n) {
       if (lowest < 0) lowest = index;
       numerator += sum * 10n ** BigInt(index - lowest);

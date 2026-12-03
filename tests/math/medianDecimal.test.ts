@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { FEW_CONVERSIONS, PRICES, bigintConversions, exponentPairs } from "../helpers/decimalExponents";
 import { DECIMAL_GENERATORS } from "../helpers/decimalGenerators";
 import { describeMedian, referenceMedian } from "../helpers/medianSuite";
 import { MAX, MIN, show, subject } from "../helpers/statistics";
@@ -24,8 +25,40 @@ describe("medianDecimal, by the decimal values", () => {
     ["-MIN_VALUE and 0", [0, -MIN], -MIN],
     ["2^53 and 2^53 + 2, a tie that goes to the even neighbor", [2 ** 53 + 2, 2 ** 53], 2 ** 53],
     ["two equal middle values give that value", [3, 0.1, 0.1, -3], 0.1],
+    // Both ends of the scale in one midpoint
+    ["0 and 1e308", [1e308, 0], 5e307],
+    ["MIN_VALUE and 1e308", [1e308, MIN], 5e307],
+    ["-1e308 and 1e308, exactly zero", [1e308, -1e308], 0],
+    ["-MIN_VALUE and MIN_VALUE, exactly zero", [MIN, -MIN], 0],
+    ["-MAX_VALUE and MAX_VALUE, exactly zero", [MAX, -MAX], 0],
   ])("should give the exact decimal midpoint of an even count, rounded once: %s", (_label, values, expected) => {
     expect(medianDecimal(values)).toBe(expected);
+    expect(referenceMedian(values, "decimal")).toBe(expected);
+  });
+
+  // Every exponent, in pairs with 0, its opposite, 5e-324 and -1e308
+  // (helpers/decimalExponents.ts)
+  test("should agree with the reference at every exponent, from 5e-324 to 1e308", () => {
+    const found: string[] = [];
+    for (const values of exponentPairs()) {
+      const expected = referenceMedian(values, "decimal");
+      const actual = medianDecimal(values);
+      if (!Object.is(actual, expected) && found.length < 10) {
+        found.push(`medianDecimal([${values.map(show).join(", ")}]) gives ${show(actual)}, expected ${show(expected)}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  // The midpoint works on the exponents of the two middle values, not on all
+  // 633 a double prints with. Counted as calls to BigInt, not timed
+  test.each<readonly [label: string, values: readonly number[]]>([
+    ["1 and 2", [1, 2]],
+    ["0.1 and 0.2", [0.2, 0.1]],
+    ["100 prices", PRICES],
+    ["5e-324 and 1e308, both ends of the scale", [1e308, MIN]],
+  ])(`should convert at most ${FEW_CONVERSIONS} sums to BigInt for a few exponents: %s`, (_label, values) => {
+    expect(bigintConversions(() => medianDecimal(values))).toBeLessThanOrEqual(FEW_CONVERSIONS);
   });
 
   // The middle value as it is, even a computed one with its error
