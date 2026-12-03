@@ -1,6 +1,6 @@
 {
   "name": "@thainanluiz/tssuper",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Zero-dependency TypeScript utilities: random numbers, rounding, statistics, cancellable delays, retries, timeouts, debounce, throttle, limited concurrency, type guards and assert.",
   "type": "commonjs",
   "main": "./dist/index.js",
