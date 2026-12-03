@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-03
+
+This release makes `math.sumDecimal`, `math.meanDecimal` and `math.medianDecimal` faster with short arrays, with the same results. It contains no breaking changes, so a caret range such as `^0.3.0` includes it.
+
 ### Changed
 
 - `math.sumDecimal` and `math.meanDecimal`, and `math.medianDecimal` with an even number of values, are faster with short arrays. Every call paid a fixed cost, the same for one value as for a million, which took most of the time of a call with a few values. Most of that cost is gone. The results don't change.
@@ -257,7 +261,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/thainanluiz/TSSuper/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/thainanluiz/TSSuper/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/thainanluiz/TSSuper/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/thainanluiz/TSSuper/compare/v0.2.3...v0.3.0
