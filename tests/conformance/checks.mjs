@@ -5,7 +5,8 @@
  * call and an error of each function, plus what differs between runtimes:
  * real timers, AbortController and AbortSignal.timeout, crypto, the signal
  * given to the work (taken by the runtime's own fetch), the order of timers
- * of the same delay, and the exact sum and mean.
+ * of the same delay, the clock of a busy loop, an exception that no code can
+ * catch, and the exact sum and mean.
  *
  * Web APIs only (no node:*), so the same file runs on Node.js, Bun, Deno and
  * in browsers. run.mjs installs the packed package in a temporary project and
@@ -16,7 +17,7 @@
 // A new module or function goes here too (and in tests/index.test.ts and
 // tests/smoke/smoke.mjs)
 export const MODULES = {
-  async: ["mapLimit", "retry", "timeout"],
+  async: ["debounce", "mapLimit", "retry", "throttle", "timeout"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
   math: [
     "clamp",
@@ -82,6 +83,33 @@ const within = (elapsed, ms, what) =>
 // The timers of an abort are long, so one left behind keeps the process (and
 // the test) running and shows
 const LONG = 60_000;
+
+// An error thrown in a timer is an uncaught exception, which ends Node.js,
+// Bun and Deno unless something catches it, each runtime with its own hook:
+// Node.js and Bun with the process (Bun does not fire the error event of
+// globalThis), Deno and the browsers with the error event, whose default the
+// listener prevents. Returns a function that removes the listener
+const catchUncaught = (handler) => {
+  if (typeof Deno === "undefined" && typeof process !== "undefined" && typeof process.on === "function") {
+    process.on("uncaughtException", handler);
+    return () => process.off("uncaughtException", handler);
+  }
+  const listener = (event) => {
+    event.preventDefault();
+    handler(event.error);
+  };
+  globalThis.addEventListener("error", listener);
+  return () => globalThis.removeEventListener("error", listener);
+};
+// What fn throws, or undefined
+const thrownBy = (fn) => {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+};
 
 export const CHECKS = {
   "the root and each subpath export the same functions": ({ root, subpaths }) => {
@@ -352,6 +380,134 @@ export const CHECKS = {
       "TypeError",
       "items must be an array"
     );
+  },
+  "async.debounce": async ({ root: { async } }) => {
+    // A burst runs once, ms after its last call, with the this and the
+    // arguments of that call
+    const runs = [];
+    const field = { name: "field" };
+    const search = async.debounce({
+      callback(...args) {
+        runs.push({ at: Date.now(), self: this, args });
+      },
+      ms: 30,
+    });
+    equal(search.call(field, "a"), undefined, "what a call returns");
+    await later(10);
+    search.call(field, "ab", 2);
+    const last = Date.now();
+    ok(search.pending(), "pending() while a call waits");
+    await later(150);
+    equal(runs.length, 1, "runs of one burst");
+    equal(runs[0].self, field, "this of the last call");
+    equal(runs[0].args.join(), "ab,2", "arguments of the last call");
+    within(runs[0].at - last, 30, "the run after the last call");
+    ok(!search.pending(), "pending() after the run");
+    // flush() runs the waiting call at once, and cancel() drops it; neither
+    // leaves the long timer behind
+    const long = async.debounce({ callback: (value) => runs.push({ args: [value] }), ms: LONG });
+    long("flushed");
+    long.flush();
+    equal(runs.at(-1).args[0], "flushed", "flush()");
+    long("dropped");
+    long.cancel();
+    ok(!long.pending(), "pending() after cancel()");
+    // maxWait: in a busy loop the timers can't fire, so the runs happen
+    // inside the calls, about every maxWait
+    const inLoop = [];
+    const save = async.debounce({ callback: () => inLoop.push(Date.now()), ms: 5, maxWait: 10 });
+    const begin = Date.now();
+    while (Date.now() - begin < 45) save();
+    ok(inLoop.length >= 3 && inLoop.length <= 5, `runs inside a busy loop of 45 ms: ${inLoop.length}, expected about 4`);
+    save.cancel();
+    // An abort drops the waiting call and clears the timer
+    const dropped = () => fail("a dropped call ran");
+    const controller = new AbortController();
+    const aborted = async.debounce({ callback: dropped, ms: LONG, signal: controller.signal });
+    aborted(1);
+    controller.abort();
+    ok(!aborted.pending(), "pending() after an abort");
+    const timed = async.debounce({ callback: dropped, ms: LONG, signal: AbortSignal.timeout(20) });
+    timed(1);
+    await later(60);
+    ok(!timed.pending(), "pending() after AbortSignal.timeout(20)");
+    throws(
+      () => async.debounce({ callback: () => {}, ms: 100, maxWait: 50 }),
+      "RangeError",
+      "maxWait must be greater than or equal to ms"
+    );
+  },
+  "async.throttle: never twice within ms, and the last call runs": async ({ root: { async } }) => {
+    // Calls at 0, 20 and 80 with ms 60: runs at 0 (in the call), about 60
+    // (the call of 20, by the timer) and about 120 (the call of 80). The
+    // waits are well inside the windows, as a timer of Windows can fire up
+    // to 16 ms late. Each run opens a window of ms, measured with Date.now():
+    // in Firefox, whose clock is less precise on purpose, a gap can look up
+    // to EARLY shorter
+    const runs = [];
+    const progress = async.throttle({ callback: (value) => runs.push({ value, at: Date.now() }), ms: 60 });
+    progress(0);
+    equal(runs.length, 1, "the first call runs at once");
+    await later(20);
+    progress(20);
+    ok(progress.pending(), "pending() while a call waits");
+    await later(60);
+    progress(80);
+    await later(200);
+    equal(runs.map(({ value }) => value).join(), "0,20,80", "the calls that ran");
+    for (let i = 1; i < runs.length; i++) {
+      within(runs[i].at - runs[i - 1].at, 60, `the gap before run ${i}`);
+    }
+    ok(!progress.pending(), "pending() at the end");
+    // In a busy loop the timers can't fire: a call that finds its window
+    // over runs at once, about every ms, and the timer runs the last call
+    const inLoop = [];
+    const tick = async.throttle({ callback: () => inLoop.push(Date.now()), ms: 10 });
+    const begin = Date.now();
+    while (Date.now() - begin < 45) tick();
+    ok(inLoop.length >= 4 && inLoop.length <= 6, `runs inside a busy loop of 45 ms: ${inLoop.length}, expected about 5`);
+    const inside = inLoop.length;
+    await later(60);
+    equal(inLoop.length, inside + 1, "the last call of the loop runs by the timer");
+    for (let i = 1; i < inLoop.length; i++) {
+      ok(inLoop[i] - inLoop[i - 1] >= 10 - EARLY, `runs ${inLoop[i] - inLoop[i - 1]} ms apart, with ms 10`);
+    }
+    // An abort drops the waiting call and clears the timer
+    const controller = new AbortController();
+    const aborted = async.throttle({ callback: () => fail("a dropped call ran"), ms: LONG, leading: false, signal: controller.signal });
+    aborted(1);
+    controller.abort();
+    ok(!aborted.pending(), "pending() after an abort");
+    throws(
+      () => async.throttle({ callback: () => {}, ms: 100, leading: false, trailing: false }),
+      "RangeError",
+      "leading and trailing must not both be false"
+    );
+  },
+  "async.debounce and async.throttle: the error of a run": async ({ root: { async } }) => {
+    // In a call or in flush(), the error goes to the caller; in the timer, it
+    // comes out of the timer as it is, an uncaught exception
+    const boom = new Error("boom");
+    const failing = () => {
+      throw boom;
+    };
+    equal(thrownBy(() => async.throttle({ callback: failing, ms: 5 })()), boom, "a run in the call");
+    const flushed = async.debounce({ callback: failing, ms: LONG });
+    flushed();
+    equal(thrownBy(() => flushed.flush()), boom, "a run in flush()");
+    const caught = [];
+    const stop = catchUncaught((error) => caught.push(error));
+    try {
+      async.debounce({ callback: failing, ms: 5 })();
+      const throttled = async.throttle({ callback: (value) => value === 2 && failing(), ms: 5 });
+      throttled(1);
+      throttled(2);
+      await later(100);
+    } finally {
+      stop();
+    }
+    equal(caught.length, 2, "uncaught exceptions");
+    ok(caught.every((error) => error === boom), "each one is the error the callback threw");
   },
 };
 

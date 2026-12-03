@@ -23,8 +23,9 @@ TSSuper has three modules, `math`, `delay` and `async`. This page explains how t
 - [`async`](#async)
   - [Choosing between `delay` and `async`](#choosing-between-delay-and-async)
   - [Retrying and timing out](#retrying-and-timing-out): [`async.retry`](#asyncretry), [`async.timeout`](#asynctimeout)
+  - [Limiting how often a function runs](#limiting-how-often-a-function-runs): [Choosing between debounce and throttle](#choosing-between-debounce-and-throttle), [Leading and trailing calls](#leading-and-trailing-calls), [Errors in a delayed call](#errors-in-a-delayed-call), [`async.debounce`](#asyncdebounce), [`async.throttle`](#asyncthrottle), [Coming from lodash](#coming-from-lodash)
   - [Concurrency](#concurrency): [`async.mapLimit`](#asyncmaplimit)
-  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
+  - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.DebounceProps`, `async.ThrottleProps`, `async.DebouncedFunction`, `async.ThrottledFunction`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
 
 ## Importing
 
@@ -71,27 +72,29 @@ Notes:
 These rules apply to every function:
 
 - **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
-- **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` and `async` throw on the call; their promise never rejects because of invalid input. The one exception is a value returned by a function you pass, which can only be checked once it is returned, such as the wait returned by the `delay` function of `async.retry`: an invalid one rejects the promise with a `TypeError` or a `RangeError`.
+- **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` and `async` throw on the call; their promise never rejects because of invalid input. `async.debounce` and `async.throttle` check their props when they create a function; the function they return passes its arguments on to `callback` without checking them. The one exception is a value returned by a function you pass, which can only be checked once it is returned, such as the wait returned by the `delay` function of `async.retry`: an invalid one rejects the promise with a `TypeError` or a `RangeError`.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements is used with both classes: `delay.fixedDelay({ ms: "1000" })` throws a `TypeError` and `delay.fixedDelay({ ms: -1 })` throws a `RangeError`, with the same message. Both classes extend `Error`.
 - **Errors that aren't about the input.** They come only after the input is validated, so invalid input always gives a `TypeError` or a `RangeError`. A function that returns a promise rejects it with them; the others throw them. They come from four places:
   - **The runtime.** A runtime without an API the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`, gives a plain `Error`.
   - **A time limit.** When `async.timeout` runs out of time, it rejects with an `Error` named `TimeoutError`. Check it by its `name`: `error.name === "TimeoutError"` also matches the `DOMException` of `AbortSignal.timeout()`.
   - **The signal.** Aborting it rejects the promise with its reason (see [Stopping early with a signal](#stopping-early-with-a-signal)).
-  - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call, and `async.mapLimit` the first error.
+  - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call, and `async.mapLimit` the first error. `async.debounce` and `async.throttle` pass on the error of a call that runs at once, but a delayed call runs from a timer and has nowhere to pass its error on: see [Errors in a delayed call](#errors-in-a-delayed-call).
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)), and so are the `name` and the message of an error that isn't about the input, and which error is passed on. The reference lists them for each function, grouped by class, with the condition that throws each one.
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
 
 ### Stopping early with a signal
 
-Every function of `delay` and `async` accepts an optional `signal`, such as the `signal` of an `AbortController`, to stop it early. The rules are the same in both modules:
+Every function of `delay` and `async` accepts an optional `signal`, such as the `signal` of an `AbortController`, to stop it early. The rules are the same in both modules, except for `async.debounce` and `async.throttle`, which return a function instead of a promise (see the end of this section):
 
 - **The promise rejects with the reason.** When the signal aborts, the pending timers are cleared and the promise rejects with `signal.reason`, whatever it is: the value passed to `controller.abort(reason)`, a `DOMException` named `AbortError` after `controller.abort()` without an argument, or a `DOMException` named `TimeoutError` for `AbortSignal.timeout(ms)`. If `signal.reason` is `undefined`, as in some old runtimes and polyfills, the promise rejects with an `Error` named `AbortError` and the message `This operation was aborted`.
 - **An already aborted signal.** The function doesn't throw: it returns a promise that is already rejected with the reason, without starting any timer or calling any function you passed.
-- **The work gets its own signal.** The functions of `async` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, in `async.timeout` also when the time runs out, with the `TimeoutError` as its reason, and in `async.mapLimit` also when a call fails, with its error. Passing it on stops the work in progress, not only the wait for it.
+- **The work gets its own signal.** `async.retry`, `async.timeout` and `async.mapLimit` pass a signal to the function you give them, as in `retry((attempt, signal) => fetch(url, { signal }))`. It aborts with the same reason when your signal aborts, in `async.timeout` also when the time runs out, with the `TimeoutError` as its reason, and in `async.mapLimit` also when a call fails, with its error. Passing it on stops the work in progress, not only the wait for it.
 - **Once settled, nothing changes.** Aborting after the promise has settled does nothing.
 - **No leftover listener.** The function adds one `abort` listener to the signal and removes it when the work ends, however it ends, so one long-lived signal can be passed to any number of calls.
 - **Any abort signal.** The signal is checked by its shape, not its class: any object with a boolean `aborted` and `addEventListener` and `removeEventListener` methods is accepted, such as the `AbortSignal` of browsers, Node.js, Deno and Bun or a polyfill. Its type is `AbortSignalLike`, which `delay` and `async` both export, with the same shape.
 - **Handle the rejection.** In Node.js, a rejected promise that nothing handles crashes the process by default. If you start work without awaiting it and its signal may abort, add a `.catch`.
+
+`async.debounce` and `async.throttle` return a function, not a promise, and of the rules above only "Any abort signal" applies to them. Aborting the signal drops the waiting call without running it and turns the function off for good: calling it, `flush()` and `cancel()` do nothing, and `pending()` returns `false`. `callback` gets no signal, only the `this` and the arguments of a call. With a signal that is already aborted, they don't throw: they return a function that never runs `callback`. Each function adds one `abort` listener when it is created and removes it only when the signal aborts. Until then, the listener keeps the function and its waiting call in memory, so functions created on a long-lived signal add up listeners.
 
 `delay.fixedDelay` and `delay.fixedRepeater` can also be stopped with `cancel()`, which resolves the promise instead of rejecting it: see [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal).
 
@@ -262,6 +265,7 @@ Import its functions and types by name from `@thainanluiz/tssuper/async`, or use
 - **A loop with `delay.sleep`.** Trying something, waiting with `delay.sleep` and trying again is what `async.retry` does, with the limit on calls, the error of the last call and the signal handled for you.
 - **Waiting versus limiting.** `delay.sleep(ms)` waits for a time. `async.timeout({ task, ms })` gives other work a time limit: it rejects with a `TimeoutError` if the work takes longer, and aborts the signal it gave the work, so that the work stops too.
 - **Many tasks at once.** `async.mapLimit` runs a function over a list with at most `concurrency` calls at a time. It has no counterpart in `delay`. Unlike `Promise.all(items.map(callback))`, which starts every call at once and keeps running them after one fails, it never runs more than `concurrency` calls and starts no new one after the first failure.
+- **Calls you don't control.** `async.debounce` and `async.throttle` make a function run less often when something else calls it many times, such as typing or scrolling. `delay.fixedRepeater` is the opposite: it decides itself when to call your function.
 
 ### Retrying and timing out
 
@@ -279,6 +283,72 @@ Runs a task with a time limit and returns a promise of its result, which rejects
 
 Reference: [`timeout`](docs/api/async.md#timeout). Examples, from the basic use to the advanced ones: [`examples/async/timeout/`](examples/async/timeout/).
 
+### Limiting how often a function runs
+
+Some code is called far more often than it needs to run: a search box calls it on every key, a scroll event dozens of times a second, a button on every click. `async.debounce` and `async.throttle` wrap such a function, `callback`, in a new function to call instead, which runs `callback` less often. The new function takes the same arguments and `this` as `callback`, so TypeScript checks the calls, and returns `undefined`: what `callback` returns is ignored.
+
+#### Choosing between debounce and throttle
+
+- **`debounce` waits for a pause.** It runs `callback` once the calls stop for `ms` milliseconds, with the arguments of the last call. Use it when only the final state matters: search as the user types, but only after they stop typing; check a field when the user stops editing it; save a draft when the user pauses.
+- **`throttle` runs at a steady rate.** It runs `callback` at most once every `ms` milliseconds while the calls go on: the first call runs at once, the calls that come within the next `ms` wait, and at the end of that time the last of them runs. Use it when the updates matter while they happen: update a progress bar or a "back to top" button while the user scrolls, send the position of the mouse, lay out a page while the window is resized.
+- **A button clicked many times.** To act once and ignore the clicks that follow, as with a "Pay" button clicked twice, use `debounce` with `leading: true` and `trailing: false`: the first click runs at once, and the clicks that come before a pause of `ms` are dropped. To act at most once every `ms`, however long the clicking goes on, as with a "Refresh" button, use `throttle` with `trailing: false`.
+
+With `ms` set to 300, calls every 100 ms in two bursts run `callback` at these times:
+
+```text
+time      0 . . 3 . . 6 . . 9 . . 12    (× 100 ms)
+calls     x x x x x . . . x x
+debounce  . . . . . . . ^ . . . . ^     300 ms after the last call of each burst
+throttle  ^ . . ^ . . ^ . . ^ . . ^     at once, then every 300 ms while calls wait
+```
+
+#### Leading and trailing calls
+
+A call to the new function either runs `callback` at once, inside the call, on the leading edge, or waits: the waiting call runs later, on the trailing edge, with the `this` and the arguments of the last call. Two options choose which:
+
+- **`leading`** runs the first call of a burst at once, inside the call. It is `false` by default in `debounce` and `true` in `throttle`.
+- **`trailing`** runs the waiting call at the end. It is `true` by default in both. With `trailing: false`, the calls that come while the function waits are dropped.
+
+With both on, a call that comes alone runs once, at once: the run at the end happens only if another call came in the meantime. `leading` and `trailing` can't both be `false`, since `callback` would never run: that throws a `RangeError`.
+
+The new function has three methods:
+
+- **`cancel()`** drops the waiting call. The next call starts afresh, as the first one did.
+- **`flush()`** runs the waiting call now, if there is one.
+- **`pending()`** returns `true` when a call is waiting to run, that is, when `flush()` would run `callback`.
+
+Time is measured with `Date.now()`. With the `maxWait` of `debounce`, and in `throttle`, a call that comes after the time is up runs at once, inside the call, so `callback` still runs on time in a long synchronous loop, where no timer can fire. A waiting call keeps a Node.js process running until it runs, as any timer does.
+
+#### Errors in a delayed call
+
+A call that runs at once, on the leading edge or through `flush()`, throws the error of `callback` to the code that called it. A delayed call runs from a timer, so its error has nowhere to go: it becomes an uncaught exception, which stops a Node.js process by default and shows in the console of a browser. A promise returned by `callback` is never awaited, not even on the leading edge, so if it rejects, the rejection is unhandled. Handle errors inside `callback`, with `try`/`catch` or `.catch`, as in [`debounce/06-handle-errors.ts`](examples/async/debounce/06-handle-errors.ts). The state of the function is updated before `callback` runs, so after an error the next call works as usual.
+
+#### `async.debounce`
+
+Returns a function that runs `callback` once the calls stop for `ms` milliseconds: each call starts the wait again, and when `ms` pass without a call, the last call runs. With `leading: true`, the first call of a burst runs at once, and a burst starts when `ms` have passed since the previous call. With `maxWait`, a burst that never stops still runs the waiting call at least every `maxWait` milliseconds: the waiting call runs as soon as `ms` have passed since the last call or `maxWait` since the last run. `maxWait` can't be less than `ms`. `flush()` runs the waiting call and ends the wait; with `trailing: false`, it drops the waiting call instead.
+
+Reference: [`debounce`](docs/api/async.md#debounce). Examples, from the basic use to the advanced ones: [`examples/async/debounce/`](examples/async/debounce/).
+
+#### `async.throttle`
+
+Returns a function that runs `callback` at most once every `ms` milliseconds. Every run opens a window of `ms`: the calls that come within it wait, and at its end the last of them runs and opens another window. When no call is waiting, the window closes, and the next call runs at once. So a burst that goes on runs `callback` exactly every `ms`, and two runs are never less than `ms` apart, unless `cancel()` starts afresh or `flush()` runs one early. With `leading: false`, the first call opens a window without running, and runs at its end. With `trailing: false`, the calls that come within a window are dropped. `flush()` runs the waiting call, and the next window counts from it; with no call waiting, it does nothing. `throttle` has no `maxWait`.
+
+Reference: [`throttle`](docs/api/async.md#throttle). Examples, from the basic use to the advanced ones: [`examples/async/throttle/`](examples/async/throttle/).
+
+#### Coming from lodash
+
+`async.debounce` and `async.throttle` work like the `debounce` and `throttle` of lodash, with these differences:
+
+- **Props object:** `debounce({ callback, ms })` instead of `debounce(fn, wait)`.
+- **No result:** the new function returns `undefined`, not the result of an earlier call.
+- **Stricter input:** `ms` is required and must be positive, and a `maxWait` less than `ms`, or `leading` and `trailing` both `false`, throw a `RangeError` instead of being accepted.
+- **`flush()` and `pending()`:** `flush()` also clears the timer, and `pending()` tells whether `flush()` would run `callback`.
+- **A `signal`** turns the function off.
+- **`throttle` has its own rule:** it has no `maxWait`, and never runs twice less than `ms` apart, which the `throttle` of lodash doesn't guarantee.
+- **`maxWait` counts from the last run,** so a burst that never stops runs on a steady schedule.
+
+The rest is the same: `debounce` without `maxWait`, `throttle` with `trailing: false`, the `this` and the arguments of the last call, and errors in a delayed call.
+
 ### Concurrency
 
 #### `async.mapLimit`
@@ -289,6 +359,6 @@ Reference: [`mapLimit`](docs/api/async.md#maplimit). Examples, from the basic us
 
 <a id="async-types"></a>
 
-### Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`
+### Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.DebounceProps`, `async.ThrottleProps`, `async.DebouncedFunction`, `async.ThrottledFunction`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`
 
-[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TimeoutProps`](docs/api/async.md#timeoutprops) and [`MapLimitProps`](docs/api/async.md#maplimitprops) are the types of the props of `timeout` and `mapLimit`. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that the functions of `async` pass to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All six are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.
+[`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TimeoutProps`](docs/api/async.md#timeoutprops), [`DebounceProps`](docs/api/async.md#debounceprops), [`ThrottleProps`](docs/api/async.md#throttleprops) and [`MapLimitProps`](docs/api/async.md#maplimitprops) are the types of the props of `timeout`, `debounce`, `throttle` and `mapLimit`. [`DebouncedFunction`](docs/api/async.md#debouncedfunction) and [`ThrottledFunction`](docs/api/async.md#throttledfunction) are the types of the functions that `debounce` and `throttle` return, with the same shape. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that `retry`, `timeout` and `mapLimit` pass to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All ten are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.

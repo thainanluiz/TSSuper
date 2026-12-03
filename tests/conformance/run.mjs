@@ -199,11 +199,13 @@ function importMap(work) {
   return { imports };
 }
 
-// A page that records errors and unhandled rejections, then loads the checks
+// A page that records errors and unhandled rejections, then loads the checks.
+// An error that a check catches on purpose, with preventDefault(), is left
+// out: that check listens after this script, so the recorder waits a task
 const page = (head) =>
   "<!doctype html><meta charset=\"utf-8\"><title>conformance</title>" +
   "<script>window.__errors = [];" +
-  "addEventListener(\"error\", (event) => __errors.push(String(event.message)));" +
+  "addEventListener(\"error\", (event) => setTimeout(() => { if (!event.defaultPrevented) __errors.push(String(event.message)); }));" +
   "addEventListener(\"unhandledrejection\", (event) => __errors.push(\"unhandled rejection: \" + String(event.reason?.message ?? event.reason)));" +
   `</script>${head}`;
 

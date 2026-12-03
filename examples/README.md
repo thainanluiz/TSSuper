@@ -206,6 +206,28 @@ The files `delay/sleep.ts`, `delay/fixedDelay.ts`, `delay/fixedRepeater.ts` and 
 | [`05-cancel-from-outside.ts`](async/timeout/05-cancel-from-outside.ts) | Let the user cancel before the time runs out (`signal`) |
 | [`06-a-promise-you-already-have.ts`](async/timeout/06-a-promise-you-already-have.ts) | Stop waiting for work started elsewhere, which goes on (`task: () => promise`) |
 
+### [`async/debounce/`](async/debounce/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/debounce/01-basic.ts) | Search as the user types, once they stop typing for 300 ms |
+| [`02-one-call-per-pause.ts`](async/debounce/02-one-call-per-pause.ts) | Check an email field at each pause, with the text of the last key |
+| [`03-act-on-the-first-click.ts`](async/debounce/03-act-on-the-first-click.ts) | Pay once when "Pay" is clicked three times (`leading: true, trailing: false`) |
+| [`04-save-at-least-every.ts`](async/debounce/04-save-at-least-every.ts) | Save a draft at least once a second while the user types without pausing (`maxWait`) |
+| [`05-flush-and-cancel.ts`](async/debounce/05-flush-and-cancel.ts) | Save at once when the user leaves, drop the draft on "Discard", show "Unsaved changes" |
+| [`06-handle-errors.ts`](async/debounce/06-handle-errors.ts) | Catch the error of a delayed search inside the callback |
+| [`07-stop-with-a-signal.ts`](async/debounce/07-stop-with-a-signal.ts) | Turn the search off when the search box leaves the screen (`signal`) |
+
+### [`async/throttle/`](async/throttle/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](async/throttle/01-basic.ts) | Update a "back to top" button while the user scrolls, at most every 200 ms |
+| [`02-leading-and-trailing.ts`](async/throttle/02-leading-and-trailing.ts) | What `leading: false` and `trailing: false` change on the same scroll |
+| [`03-a-button-clicked-many-times.ts`](async/throttle/03-a-button-clicked-many-times.ts) | Refresh at most once a second, however fast "Refresh" is clicked |
+| [`04-flush-and-cancel.ts`](async/throttle/04-flush-and-cancel.ts) | Send the mouse position, at once when the mouse stops, and drop it when the mouse leaves |
+| [`05-stop-with-a-signal.ts`](async/throttle/05-stop-with-a-signal.ts) | Stop showing the progress of a download the user cancels (`signal`) |
+
 ### [`async/mapLimit/`](async/mapLimit/)
 
 | Example | What it shows |

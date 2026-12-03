@@ -8,14 +8,14 @@
 [![Types included](https://img.shields.io/npm/types/@thainanluiz/tssuper)](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/thainanluiz/TSSuper/blob/main/package.json)
 
-Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and statistics, delays, retries and timeouts, and limited concurrency.
+Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and statistics, delays, retries and timeouts, debounce and throttle, and limited concurrency.
 
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
 - **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 2.4 KB minified for one function.
 - **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
 - **Tested where it runs.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, with no Node.js-only or browser-only APIs. CI checks the packed package on Node.js, Bun, Deno, Chrome, Firefox and WebKit; see [Runtime support](#runtime-support).
-- **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and the functions of `async` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
+- **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and `retry`, `timeout` and `mapLimit` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
 > Upgrading from 0.2.x? Version 0.3.0 removes `math.sum`, `math.mean` and `math.median`, and the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md) names the replacements of each. Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
 
@@ -147,9 +147,11 @@ From `@thainanluiz/tssuper/async`, or as `async` from the root.
 | --- | --- |
 | [`retry(fn, { attempts?, delay?, shouldRetry?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncretry) | Calls `fn` until it succeeds, up to `attempts` calls in total (3 by default), waiting `delay` milliseconds after each failure. Returns a promise of the result, which rejects with the error of the last call if every call fails. |
 | [`timeout({ task, ms, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asynctimeout) | Runs `task` with a time limit of `ms` milliseconds. Returns a promise of its result, which rejects with an `Error` named `TimeoutError` if the time runs out first. `task` receives a signal that aborts at that moment, to pass on, as in `fetch(url, { signal })`. |
+| [`debounce({ callback, ms, leading?, trailing?, maxWait?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncdebounce) | Returns a function that runs `callback` once the calls stop for `ms` milliseconds, with the arguments of the last call, as for a search box that searches when the user stops typing. It has `cancel()`, `flush()` and `pending()`, and returns `undefined`. An error in a delayed call is uncaught: handle errors inside `callback`. |
+| [`throttle({ callback, ms, leading?, trailing?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncthrottle) | Returns a function that runs `callback` at most once every `ms` milliseconds while the calls go on, and never twice less than `ms` apart, as for an update while the user scrolls. Same methods and errors as `debounce`. |
 | [`mapLimit({ items, callback, concurrency, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncmaplimit) | Calls `callback` for each item, with at most `concurrency` calls at a time. Returns a promise of the results, in the order of `items`; the first failure rejects it, and no other item starts. |
 
-The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`; `RetryOptions`, `RetryContext`, `TimeoutProps`, `MapLimitProps`, `TaskSignal` and `AbortSignalLike` from `async`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on. The `AbortSignalLike` of `delay` and the one of `async` have the same shape, so the same signal fits both.
+The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`; `RetryOptions`, `RetryContext`, `TimeoutProps`, `DebounceProps`, `ThrottleProps`, `DebouncedFunction`, `ThrottledFunction`, `MapLimitProps`, `TaskSignal` and `AbortSignalLike` from `async`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on. The `AbortSignalLike` of `delay` and the one of `async` have the same shape, so the same signal fits both.
 
 ## Runtime support
 
@@ -161,7 +163,7 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 | Chrome and Edge 98, Firefox 97 and Safari 15.4, or later | **Expected to work.** The code uses no API newer than these versions (see [What the code needs](#what-the-code-needs)), but CI doesn't run on them. |
 | Node.js before 22, and runtimes below the versions above | **Not supported.** The code may still run there, as described below, but nothing checks it. |
 
-The conformance checks cover the 18 exported functions, from the package root and from the subpaths, each with a valid call and, for 13 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
+The conformance checks cover the 20 exported functions, from the package root and from the subpaths, each with a valid call and, for 15 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
 
 ### What the code needs
 

@@ -244,3 +244,150 @@ export function mapLimitMistakes() {
   // @ts-expect-error concurrency must be a number
   async.mapLimit({ items: [1], callback: (item: number) => item, concurrency: "2" });
 }
+
+// The props of debounce and throttle: A is the arguments, as a tuple, and T
+// the type of `this`. throttle has no maxWait
+export type DebouncePropsShape = Expect<
+  Equal<
+    async.DebounceProps<[query: string], { id: number }>,
+    {
+      callback: (this: { id: number }, ...args: [query: string]) => unknown;
+      ms: number;
+      leading?: boolean | undefined;
+      trailing?: boolean | undefined;
+      maxWait?: number | undefined;
+      signal?: async.AbortSignalLike | undefined;
+    }
+  >
+>;
+
+export type ThrottlePropsShape = Expect<
+  Equal<
+    async.ThrottleProps<[x: number, y: number]>,
+    {
+      callback: (this: unknown, ...args: [x: number, y: number]) => unknown;
+      ms: number;
+      leading?: boolean | undefined;
+      trailing?: boolean | undefined;
+      signal?: async.AbortSignalLike | undefined;
+    }
+  >
+>;
+
+// The returned function takes the arguments and the this of the callback,
+// and returns nothing; only pending() returns a value
+export type DebouncedFunctionShape = Expect<
+  Equal<
+    async.DebouncedFunction<[query: string], { id: number }>,
+    {
+      (this: { id: number }, ...args: [query: string]): void;
+      cancel(): void;
+      flush(): void;
+      pending(): boolean;
+    }
+  >
+>;
+
+// The two returned types have the same shape, so one can stand for the other
+export type SameLimitedShape = [
+  Expect<Equal<async.DebouncedFunction<[query: string], { id: number }>, async.ThrottledFunction<[query: string], { id: number }>>>,
+  Expect<Equal<async.DebouncedFunction<[]>, async.ThrottledFunction<[]>>>,
+  Expect<Equal<async.DebouncedFunction<number[], Window>, async.ThrottledFunction<number[], Window>>>,
+];
+
+// The defaults: no arguments known, and `this` unknown
+export type LimitedDefaults = [
+  Expect<Equal<async.DebouncedFunction<[]>, async.DebouncedFunction<[], unknown>>>,
+  Expect<Equal<async.ThrottleProps<[]>, async.ThrottleProps<[], unknown>>>,
+];
+
+const counter = { id: 1 };
+
+// Never called: it only makes the compiler infer each result
+export function limitCalls() {
+  return {
+    typed: async.debounce({ callback: (query: string) => query.length, ms: 300 }),
+    optional: async.throttle({ callback: (x: number, y?: number) => x + (y ?? 0), ms: 100 }),
+    rest: async.debounce({ callback: (...values: number[]) => values.length, ms: 100 }),
+    method: async.debounce({
+      callback(this: { id: number }, step: number) {
+        return this.id + step;
+      },
+      ms: 100,
+    }),
+    untyped: async.throttle({ callback: (value) => value, ms: 100 }),
+    none: async.debounce({ callback: () => {}, ms: 100, leading: true, trailing: undefined, maxWait: 500 }),
+    asyncCallback: async.throttle({ callback: async (url: string) => url, ms: 100, signal: controller.signal }),
+  };
+}
+
+type LimitResults = ReturnType<typeof limitCalls>;
+
+// The arguments are inferred from the callback, and the result never from
+// what it returns
+export type LimitResultTypes = [
+  Expect<Equal<LimitResults["typed"], async.DebouncedFunction<[query: string]>>>,
+  Expect<Equal<LimitResults["optional"], async.ThrottledFunction<[x: number, y?: number]>>>,
+  Expect<Equal<LimitResults["rest"], async.DebouncedFunction<number[]>>>,
+  Expect<Equal<LimitResults["method"], async.DebouncedFunction<[step: number], { id: number }>>>,
+  // A callback without annotations takes one unknown argument
+  Expect<Equal<LimitResults["untyped"], async.ThrottledFunction<[value: unknown]>>>,
+  Expect<Equal<LimitResults["none"], async.DebouncedFunction<[]>>>,
+  Expect<Equal<LimitResults["asyncCallback"], async.ThrottledFunction<[url: string]>>>,
+  Expect<Equal<ReturnType<LimitResults["typed"]>, void>>,
+  Expect<Equal<ReturnType<LimitResults["typed"]["pending"]>, boolean>>,
+];
+
+// The DOM's addEventListener takes the returned function, `this` included
+export function limitListeners(input: HTMLInputElement) {
+  input.addEventListener("input", async.debounce({ callback: (event: Event) => event.type, ms: 300 }));
+  input.addEventListener(
+    "input",
+    async.throttle({
+      callback: function (this: HTMLInputElement, event: Event) {
+        return this.value + event.type;
+      },
+      ms: 100,
+    })
+  );
+}
+
+export function limitMistakes() {
+  const search = async.debounce({ callback: (query: string) => query.length, ms: 300 });
+  // @ts-expect-error the callback takes a string
+  search(1);
+  // @ts-expect-error the callback takes one argument
+  search("a", "b");
+  const step = async.debounce({
+    callback(this: { id: number }, by: number) {
+      return this.id + by;
+    },
+    ms: 100,
+  });
+  const withMethod = { id: 1, step };
+  withMethod.step(1);
+  step.call(counter, 1);
+  const detached = withMethod.step;
+  // @ts-expect-error a method taken off its object has no this
+  detached(1);
+  const untyped = async.throttle({ callback: (value) => value, ms: 100 });
+  untyped("anything");
+  // @ts-expect-error a callback without annotations takes one argument
+  untyped(1, 2);
+  // @ts-expect-error props are required
+  async.debounce();
+  // @ts-expect-error the callback and ms go in props
+  async.throttle((value: number) => value, 100);
+  // @ts-expect-error ms is required
+  async.debounce({ callback: () => {} });
+  // @ts-expect-error callback is required
+  async.throttle({ ms: 100 });
+  // @ts-expect-error throttle has no maxWait
+  async.throttle({ callback: () => {}, ms: 100, maxWait: 200 });
+  // @ts-expect-error leading must be a boolean
+  async.debounce({ callback: () => {}, ms: 100, leading: 1 });
+  // @ts-expect-error maxWait must be a number
+  async.debounce({ callback: () => {}, ms: 100, maxWait: "500" });
+  // @ts-expect-error the controller is not a signal
+  async.throttle({ callback: () => {}, ms: 100, signal: controller });
+}

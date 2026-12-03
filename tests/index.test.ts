@@ -7,7 +7,9 @@ describe("package entry point", () => {
   });
 
   test("should expose every public function", () => {
-    expect(Object.keys(tssuper.async).sort()).toEqual(["mapLimit", "retry", "timeout"]);
+    expect(Object.keys(tssuper.async).sort()).toEqual(["debounce", "mapLimit", "retry", "throttle", "timeout"]);
+    expect(typeof tssuper.async.debounce).toBe("function");
+    expect(typeof tssuper.async.throttle).toBe("function");
     expect(typeof tssuper.async.mapLimit).toBe("function");
     expect(typeof tssuper.async.retry).toBe("function");
     expect(typeof tssuper.async.timeout).toBe("function");

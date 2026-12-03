@@ -51,7 +51,7 @@ const MODULES = {
     "sumDecimal",
   ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
-  async: ["mapLimit", "retry", "timeout"],
+  async: ["debounce", "mapLimit", "retry", "throttle", "timeout"],
 };
 
 // The tree-shaking check finds each function in a bundle by its
@@ -63,8 +63,12 @@ const declaration = (name) => `function ${name}(`;
 const DELAY = MODULES.delay;
 // The functions that take an abort signal
 const WITH_SIGNAL = [...MODULES.delay, ...MODULES.async];
-// The functions that take an ms: the delay module and timeout
-const WITH_MS = [...MODULES.delay, "timeout"];
+// The functions that reject a promise with the reason of the signal:
+// debounce and throttle return no promise
+const LIMITERS = ["debounce", "throttle"];
+const WITH_ABORT_REASON = WITH_SIGNAL.filter((name) => !LIMITERS.includes(name));
+// The functions that take an ms: the delay module, timeout, debounce and throttle
+const WITH_MS = [...MODULES.delay, "timeout", ...LIMITERS];
 
 // Other code that a bundle must keep with the functions that use it, and
 // only with them, each with the public functions that use it:
@@ -99,13 +103,18 @@ const SHARED_MARKERS = {
   [declaration("isValidDelay")]: WITH_MS,
   "ms must be a positive number": WITH_MS,
   [declaration("isAbortSignal")]: WITH_SIGNAL,
-  [declaration("abortReason")]: WITH_SIGNAL,
+  [declaration("abortReason")]: WITH_ABORT_REASON,
   "signal must be an AbortSignal if defined": WITH_SIGNAL,
   [declaration("isRetryDelay")]: ["retry"],
   [declaration("startDelay")]: ["fixedDelay", "sleep"],
   "breakAt must be a positive number": ["fixedDelay"],
   [declaration("isPromiseLike")]: ["fixedRepeater"],
   "times must be a positive integer": ["fixedRepeater"],
+  // debounce and throttle check their props with the same code, but share
+  // no algorithm: each bundle keeps its own function only
+  [declaration("checkLimitProps")]: LIMITERS,
+  "maxWait must be a positive number": LIMITERS,
+  "leading and trailing must not both be false": LIMITERS,
 };
 
 // Every marker, with the public functions whose code contains it
@@ -394,6 +403,76 @@ async function check(tssuper) {
   );
   assert.equal(callbackSignal.reason, broken);
 
+  // debounce: a burst runs once, ms after the last call, with the this and
+  // the arguments of that call; flush() runs the waiting call at once
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const debounced = [];
+  const field = { name: "field" };
+  const search = async.debounce({
+    callback(...args) {
+      debounced.push([this, ...args]);
+    },
+    ms: 20,
+  });
+  assert.equal(search.call(field, "a"), undefined);
+  search.call(field, "ab", 2);
+  assert.equal(search.pending(), true);
+  assert.deepEqual(debounced, []);
+  await wait(60);
+  assert.deepEqual(debounced, [[field, "ab", 2]]);
+  assert.equal(search.pending(), false);
+  search.call(field, "flushed");
+  search.flush();
+  assert.deepEqual(debounced.at(-1), [field, "flushed"]);
+  // throttle: the first call runs at once, the last one of the window at its end
+  const throttled = [];
+  const progress = async.throttle({ callback: (value) => throttled.push(value), ms: 20 });
+  progress(1);
+  progress(2);
+  progress(3);
+  assert.deepEqual(throttled, [1]);
+  assert.equal(progress.pending(), true);
+  await wait(60);
+  assert.deepEqual(throttled, [1, 3]);
+  assert.equal(progress.pending(), false);
+  // cancel() and an abort drop the waiting call and clear the timer (or this
+  // process would wait 10 s); an aborted signal gives a function that never runs
+  const never = () => assert.fail("a dropped call ran");
+  const cancelled = async.debounce({ callback: never, ms: 10000 });
+  cancelled(1);
+  cancelled.cancel();
+  assert.equal(cancelled.pending(), false);
+  const stopLimiters = new AbortController();
+  const abortedDebounce = async.debounce({ callback: never, ms: 10000, signal: stopLimiters.signal });
+  const abortedThrottle = async.throttle({ callback: never, ms: 10000, leading: false, signal: stopLimiters.signal });
+  abortedDebounce(1);
+  abortedThrottle(1);
+  stopLimiters.abort();
+  assert.equal(abortedDebounce.pending(), false);
+  assert.equal(abortedThrottle.pending(), false);
+  const inert = async.throttle({ callback: never, ms: 10000, signal: stopLimiters.signal });
+  inert(1);
+  inert.flush();
+  assert.equal(inert.pending(), false);
+  // An error of a run in the timer comes out of the timer as it is: an
+  // uncaught exception, here caught by a listener of the process
+  const boom = new Error("boom");
+  const failing = async.debounce({
+    callback: () => {
+      throw boom;
+    },
+    ms: 1,
+  });
+  const uncaught = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("the error of the run in the timer never came")), 1000);
+    process.once("uncaughtException", (error) => {
+      clearTimeout(timer);
+      resolve(error);
+    });
+  });
+  failing();
+  assert.equal(await uncaught, boom);
+
   // The built code keeps the error classes and messages
   assert.throws(() => math.formatNumber(null), {
     name: "TypeError",
@@ -411,6 +490,18 @@ async function check(tssuper) {
   assert.throws(() => async.retry("not a function"), {
     name: "TypeError",
     message: "fn must be a function",
+  });
+  assert.throws(() => async.debounce({ callback: () => {}, ms: 100, maxWait: 50 }), {
+    name: "RangeError",
+    message: "maxWait must be greater than or equal to ms",
+  });
+  assert.throws(() => async.throttle({ callback: () => {}, ms: 100, leading: false, trailing: false }), {
+    name: "RangeError",
+    message: "leading and trailing must not both be false",
+  });
+  assert.throws(() => async.throttle({ callback: () => {}, ms: 0 }), {
+    name: "RangeError",
+    message: "ms must be a positive number (at most 2147483647)",
   });
   assert.throws(() => math.secureRandomInt({ min: 2.5 }), {
     name: "RangeError",
@@ -568,14 +659,20 @@ await check(subpaths);
 // below is a compile error.
 const TYPES_CONSUMER = String.raw`import { async, delay, math } from "@thainanluiz/tssuper";
 import {
+  debounce,
   retry,
+  throttle,
   timeout,
   mapLimit,
   type AbortSignalLike as AsyncSignalLike,
+  type DebouncedFunction,
+  type DebounceProps,
   type MapLimitProps,
   type RetryContext,
   type RetryOptions,
   type TaskSignal,
+  type ThrottledFunction,
+  type ThrottleProps,
   type TimeoutProps,
 } from "@thainanluiz/tssuper/async";
 import {
@@ -659,6 +756,37 @@ export const callbackSignals: Promise<AsyncSignalLike[]> = mapLimit({
 });
 // @ts-expect-error only arrays: spread a Set first
 async.mapLimit({ items: new Set([1]), callback: (item: number) => item, concurrency: 1 });
+// debounce and throttle, through the root and the subpath: the returned
+// function takes the arguments of the callback
+export const searchLater: async.DebouncedFunction<[query: string]> = async.debounce({
+  callback: (query: string) => query.length,
+  ms: 300,
+});
+searchLater("tssuper");
+// @ts-expect-error the callback takes a string
+searchLater(1);
+export const debounceProps: DebounceProps<[number]> = { callback: (value) => value, ms: 100, maxWait: 500 };
+export const subpathDebounced: DebouncedFunction<[number]> = debounce(debounceProps);
+export const sameDebounce: typeof async.debounce = debounce;
+export const throttleProps: async.ThrottleProps<[x: number, y: number]> = {
+  callback: (x, y) => x + y,
+  ms: 100,
+  leading: undefined,
+  trailing: false,
+};
+export const subpathThrottled: ThrottledFunction<[number, number]> = throttle(throttleProps);
+export const sameThrottle: typeof async.throttle = throttle;
+export const waitingCall: boolean = subpathThrottled.pending();
+subpathThrottled.flush();
+subpathThrottled.cancel();
+// @ts-expect-error throttle has no maxWait
+throttle({ callback: () => {}, ms: 100, maxWait: 200 });
+// @ts-expect-error ms is required
+debounce({ callback: () => {} });
+// The two returned types have the same shape
+export const sameShape: ThrottledFunction<[string]> = searchLater;
+export const sameShapeBack: DebouncedFunction<[string]> = throttle({ callback: (_text: string) => {}, ms: 1 });
+export const limiterProps: ThrottleProps<[]> = { callback: () => {}, ms: 1, signal: undefined };
 export const clamped: number = math.clamp(15, { min: 0, max: 10 });
 export const bounds: math.ClampOptions = { min: 0 };
 export const unit: number = math.randomFloat();

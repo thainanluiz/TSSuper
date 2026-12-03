@@ -1,6 +1,7 @@
 /**
  * Asynchronous work that can fail, take too long or needs a limit:
- * {@link retry}, {@link timeout} and {@link mapLimit}.
+ * {@link retry}, {@link timeout}, {@link debounce}, {@link throttle} and
+ * {@link mapLimit}.
  *
  * Import the functions and types by name from `@thainanluiz/tssuper/async`,
  * added in 0.2.2, or use the `async` namespace of the package root. `async` is
@@ -9,21 +10,29 @@
  *
  * ## Stopping early
  *
- * Every function accepts an optional `signal`, with the same rules as in
- * `delay`: see
+ * Every function accepts an optional `signal`: see
  * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal | Stopping early with a signal}.
- * None of them returns a `cancel` function: stop them with the signal.
+ * `retry`, `timeout` and `mapLimit` return a promise and follow the same rules
+ * as `delay`. None of them returns a `cancel` function: stop them with the
+ * signal.
  *
- * Each function also passes a signal of its own to the function you give it,
- * typed {@link TaskSignal}. Pass it on to the work you start, as in
- * `fetch(url, { signal })`, so that the work stops too, not only the wait for
- * it. What aborts it:
+ * `debounce` and `throttle` return a function instead, with `cancel()`,
+ * `flush()` and `pending()`. Aborting the signal drops the waiting call and
+ * turns the function off for good.
+ *
+ * `retry`, `timeout` and `mapLimit` also pass a signal of their own to the
+ * function you give them, typed {@link TaskSignal}. Pass it on to the work you
+ * start, as in `fetch(url, { signal })`, so that the work stops too, not only
+ * the wait for it. What aborts it:
  *
  * - `retry`: your `signal`, with the same reason.
  * - `timeout`: the end of the time limit, with the `TimeoutError` the promise
  *   rejects with, or your `signal`, with the same reason.
  * - `mapLimit`: the first failure, with its error, or your `signal`, with the
  *   same reason. The same signal goes to every call.
+ *
+ * `debounce` and `throttle` pass `callback` only the `this` and the arguments
+ * of a call.
  *
  * @module async
  */

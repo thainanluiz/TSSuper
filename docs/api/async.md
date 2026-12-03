@@ -1,7 +1,8 @@
 # async
 
 Asynchronous work that can fail, take too long or needs a limit:
-[retry](#retry), [timeout](#timeout) and [mapLimit](#maplimit).
+[retry](#retry), [timeout](#timeout), [debounce](#debounce), [throttle](#throttle) and
+[mapLimit](#maplimit).
 
 Import the functions and types by name from `@thainanluiz/tssuper/async`,
 added in 0.2.2, or use the `async` namespace of the package root. `async` is
@@ -10,15 +11,20 @@ misread next to the `async` keyword, so these examples import by name.
 
 ## Stopping early
 
-Every function accepts an optional `signal`, with the same rules as in
-`delay`: see
+Every function accepts an optional `signal`: see
 [Stopping early with a signal](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal).
-None of them returns a `cancel` function: stop them with the signal.
+`retry`, `timeout` and `mapLimit` return a promise and follow the same rules
+as `delay`. None of them returns a `cancel` function: stop them with the
+signal.
 
-Each function also passes a signal of its own to the function you give it,
-typed [TaskSignal](#tasksignal). Pass it on to the work you start, as in
-`fetch(url, { signal })`, so that the work stops too, not only the wait for
-it. What aborts it:
+`debounce` and `throttle` return a function instead, with `cancel()`,
+`flush()` and `pending()`. Aborting the signal drops the waiting call and
+turns the function off for good.
+
+`retry`, `timeout` and `mapLimit` also pass a signal of their own to the
+function you give them, typed [TaskSignal](#tasksignal). Pass it on to the work you
+start, as in `fetch(url, { signal })`, so that the work stops too, not only
+the wait for it. What aborts it:
 
 - `retry`: your `signal`, with the same reason.
 - `timeout`: the end of the time limit, with the `TimeoutError` the promise
@@ -26,7 +32,136 @@ it. What aborts it:
 - `mapLimit`: the first failure, with its error, or your `signal`, with the
   same reason. The same signal goes to every call.
 
+`debounce` and `throttle` pass `callback` only the `this` and the arguments
+of a call.
+
 ## Functions
+
+### debounce()
+
+> **debounce**\<`A`, `T`\>(`props`): [`DebouncedFunction`](#debouncedfunction)\<`A`, `T`\>
+
+Make a function that runs `callback` once the calls stop for `ms`
+milliseconds, with the `this` and the arguments of the last call.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-a"></a> `A` *extends* `unknown`[] |
+| <a id="type-parameter-t"></a> `T` |
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `props` | [`DebounceProps`](#debounceprops)\<`A`, `T`\> | The function to run and its timing, `{ callback, ms, leading, trailing, maxWait, signal }`. |
+
+#### Returns
+
+[`DebouncedFunction`](#debouncedfunction)\<`A`, `T`\>
+
+The function to call instead of `callback`, with the methods
+`cancel()`, `flush()` and `pending()`. It returns `undefined`.
+
+#### Remarks
+
+**Calls.** Call the returned function instead of `callback`: it takes the
+same `this` and arguments, which it passes on without checking them, and
+returns `undefined`, since `callback` runs later. Each call starts the wait
+again, and when `ms` pass without a call, the last call runs, on the
+trailing edge. Only the last call runs: the arguments of the others are
+dropped.
+
+**Leading and trailing.** With `leading: true`, the first call of a burst
+runs at once, inside the call, and a burst starts when `ms` have passed
+since the previous call. With both `leading` and `trailing`, a call that
+comes alone runs once, at once: the run at the end happens only if another
+call came in the meantime. With `trailing: false`, the calls that come
+while the function waits are dropped. `leading` and `trailing` can't both be
+`false`.
+
+**maxWait.** A burst that never stops never ends, so without `maxWait` it
+never runs on the trailing edge. With `maxWait`, the waiting call runs as
+soon as `ms` have passed since the last call or `maxWait` since the last
+run, so a burst that goes on runs at least every `maxWait` milliseconds.
+
+**Methods.** `cancel()` drops the waiting call; the next call starts
+afresh, as the first one did. `flush()` runs the waiting call now, if there
+is one, and ends the wait; with `trailing: false`, it drops the waiting call
+instead. `pending()` returns `true` when a call is waiting to run, that is,
+when `flush()` would run `callback`.
+
+**Time.** It is measured with `Date.now()`. With `maxWait`, a call that
+comes after the time is up runs at once, inside the call, so `callback`
+still runs on time in a long synchronous loop, where no timer can fire. If
+the system clock jumps, the waiting call runs at the end of the current
+wait, never later. A waiting call keeps a Node.js process running until it
+runs, as any timer does.
+
+**Errors.** A call that runs at once, on the leading edge or through
+`flush()`, throws the error of `callback` to the code that called it. A
+delayed call runs from a timer, so its error becomes an uncaught
+exception, which stops a Node.js process by default. A promise returned by
+`callback` is never awaited, not even on the leading edge, so if it
+rejects, the rejection is unhandled. Handle errors inside `callback`, with
+`try`/`catch` or `.catch`. The state is updated before `callback` runs, so
+after an error the next call works as usual, and `callback` can call the
+function again: that counts as a new call.
+
+**Stopping early.** Aborting `signal` drops the waiting call without
+running it and turns the function off for good: calling it, `flush()` and
+`cancel()` do nothing, and `pending()` returns `false`. With a signal that
+is already aborted, `debounce` doesn't throw: it returns a function that
+never runs `callback`. The function adds one `abort` listener when it is
+created and removes it only when the signal aborts, so functions created on
+a long-lived signal add up listeners.
+
+Invalid props throw when `debounce` is called: a `TypeError` for a value of
+the wrong type and a `RangeError` for a value of the right type that is not
+allowed.
+
+#### Throws
+
+`TypeError`
+- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example a callback passed in place of the props).
+- `callback must be a function`: `callback` is not a function, for example `undefined` or a promise.
+- `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"300"`, `null` or missing.
+- `leading must be a boolean if defined`: `leading` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+- `trailing must be a boolean if defined`: `trailing` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+- `maxWait must be a positive number if defined (at most 2147483647)`: `maxWait` is defined but is not a number, for example `"500"` or `null`.
+- `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
+
+#### Throws
+
+`RangeError`
+- `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+- `maxWait must be a positive number if defined (at most 2147483647)`: `maxWait` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+- `maxWait must be greater than or equal to ms`: `maxWait` is less than `ms`.
+- `leading and trailing must not both be false`: `leading` and `trailing` are both `false`, so `callback` would never run.
+
+#### Example
+
+```ts
+import { debounce } from "@thainanluiz/tssuper/async";
+
+// Three calls in a row: one run, 300 ms after the last call, with its argument
+const log = debounce({ callback: (text: string) => console.log(text), ms: 300 }); // => tss
+log("t");
+log("ts");
+log("tss");
+```
+
+#### See
+
+ - [examples/async/debounce/](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/debounce), from the basic use to the advanced ones
+ - [Choosing between debounce and throttle](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-debounce-and-throttle)
+
+#### Since
+
+0.3.1
+
+***
 
 ### mapLimit()
 
@@ -39,7 +174,7 @@ get the results in the order of the items.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t"></a> `T` |
+| <a id="type-parameter-t-1"></a> `T` |
 | <a id="type-parameter-r"></a> `R` |
 
 #### Parameters
@@ -253,6 +388,128 @@ const response = await retry((attempt, signal) => fetch("https://example.com/dat
 
 ***
 
+### throttle()
+
+> **throttle**\<`A`, `T`\>(`props`): [`ThrottledFunction`](#throttledfunction)\<`A`, `T`\>
+
+Make a function that runs `callback` at most once every `ms` milliseconds,
+with the `this` and the arguments of the last call.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-a-1"></a> `A` *extends* `unknown`[] |
+| <a id="type-parameter-t-2"></a> `T` |
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `props` | [`ThrottleProps`](#throttleprops)\<`A`, `T`\> | The function to run and its timing, `{ callback, ms, leading, trailing, signal }`. |
+
+#### Returns
+
+[`ThrottledFunction`](#throttledfunction)\<`A`, `T`\>
+
+The function to call instead of `callback`, with the methods
+`cancel()`, `flush()` and `pending()`. It returns `undefined`.
+
+#### Remarks
+
+**Calls.** Call the returned function instead of `callback`: it takes the
+same `this` and arguments, which it passes on without checking them, and
+returns `undefined`. Every run opens a window of `ms`: the calls that come
+within it wait, and at its end the last of them runs, on the trailing edge,
+and opens another window. When no call is waiting, the window closes, and
+the next call runs at once, on the leading edge. So a burst that goes on
+runs `callback` exactly every `ms`, and two runs are never less than `ms`
+apart, unless `cancel()` starts afresh or `flush()` runs one early.
+
+**Leading and trailing.** With `leading: false`, a call that comes when no
+window is open opens one without running, and runs at its end. With
+`trailing: false`, the calls that come within a window are dropped. With
+both on, a call that comes alone runs once, at once. `leading` and
+`trailing` can't both be `false`. There is no `maxWait`: a waiting call
+never waits more than `ms`.
+
+**Methods.** `cancel()` drops the waiting call and closes the window; the
+next call starts afresh, as the first one did. `flush()` runs the waiting
+call now, if there is one, and the next window counts from that run; with
+no call waiting, it does nothing. `pending()` returns `true` when a call is
+waiting to run, that is, when `flush()` would run `callback`.
+
+**Time.** It is measured with `Date.now()`. A call that comes after the
+window is over, while its timer could not fire (in a long synchronous
+loop), gets what the timer would have done: the waiting call runs at once,
+inside the call, with the arguments of this last call; if no call was
+waiting, the call runs at once with `leading`, or opens a new window
+without `leading`. If the system clock jumps, the waiting call runs at the
+end of the current window, never later. A waiting call keeps a Node.js
+process running until it runs, as any timer does.
+
+**Errors.** A call that runs at once, on the leading edge or through
+`flush()`, throws the error of `callback` to the code that called it. A
+delayed call runs from a timer, so its error becomes an uncaught
+exception, which stops a Node.js process by default. A promise returned by
+`callback` is never awaited, not even on the leading edge, so if it
+rejects, the rejection is unhandled. Handle errors inside `callback`, with
+`try`/`catch` or `.catch`. The state is updated before `callback` runs, so
+after an error the next call works as usual, and `callback` can call the
+function again: that call waits for the window the run opened.
+
+**Stopping early.** Aborting `signal` drops the waiting call without
+running it and turns the function off for good: calling it, `flush()` and
+`cancel()` do nothing, and `pending()` returns `false`. With a signal that
+is already aborted, `throttle` doesn't throw: it returns a function that
+never runs `callback`. The function adds one `abort` listener when it is
+created and removes it only when the signal aborts, so functions created on
+a long-lived signal add up listeners.
+
+Invalid props throw when `throttle` is called: a `TypeError` for a value of
+the wrong type and a `RangeError` for a value of the right type that is not
+allowed.
+
+#### Throws
+
+`TypeError`
+- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example a callback passed in place of the props).
+- `callback must be a function`: `callback` is not a function, for example `undefined` or a promise.
+- `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"100"`, `null` or missing.
+- `leading must be a boolean if defined`: `leading` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+- `trailing must be a boolean if defined`: `trailing` is defined but is not a boolean, for example `null`, `"true"` or `1`.
+- `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
+
+#### Throws
+
+`RangeError`
+- `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
+- `leading and trailing must not both be false`: `leading` and `trailing` are both `false`, so `callback` would never run.
+
+#### Example
+
+```ts
+import { throttle } from "@thainanluiz/tssuper/async";
+import { sleep } from "@thainanluiz/tssuper/delay";
+
+const runs: number[] = [];
+const save = throttle({ callback: (n: number) => runs.push(n), ms: 300 });
+for (let n = 1; n <= 5; n++) save(n); // the first runs at once, the last 300 ms later
+await sleep(300);
+console.log(runs); // => [1, 5]
+```
+
+#### See
+
+ - [examples/async/throttle/](https://github.com/thainanluiz/TSSuper/tree/main/examples/async/throttle), from the basic use to the advanced ones
+ - [Choosing between debounce and throttle](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-debounce-and-throttle)
+
+#### Since
+
+0.3.1
+
+***
+
 ### timeout()
 
 > **timeout**\<`R`\>(`props`): `Promise`\<`Awaited`\<`R`\>\>
@@ -363,6 +620,127 @@ const response = await retry(
 
 ## Type Aliases
 
+### DebounceProps
+
+> **DebounceProps**\<`A`, `T`\> = `object`
+
+The props of [debounce](#debounce). `A` is the type of the arguments of
+`callback`, as a tuple, and `T` the type of its `this`: the function that
+`debounce` returns takes the same.
+
+#### Since
+
+0.3.1
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-a-2"></a> `A` *extends* `unknown`[] |
+| <a id="type-parameter-t-3"></a> `T` |
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-callback"></a> `callback` | (`this`, ...`args`) => `unknown` | The function to run less often. It runs with the `this` and the arguments of the last call, and what it returns is ignored, even a promise. **Since** 0.3.1 |
+| <a id="property-ms"></a> `ms` | `number` | The pause in milliseconds that ends a burst of calls: `callback` runs once `ms` pass without a call. A positive number up to 2147483647, as in `delay`. **Since** 0.3.1 |
+| <a id="property-leading"></a> `leading?` | `boolean` | Run the first call of a burst at once, inside the call. A burst starts when `ms` have passed since the previous call. Defaults to `false` when omitted or `undefined`. **Since** 0.3.1 |
+| <a id="property-trailing"></a> `trailing?` | `boolean` | Run the waiting call when the burst ends, with the `this` and the arguments of the last call. With `false`, the calls that come while the function waits are dropped. Defaults to `true` when omitted or `undefined`. `leading` and `trailing` can't both be `false`. **Since** 0.3.1 |
+| <a id="property-maxwait"></a> `maxWait?` | `number` | The longest a call can wait, in milliseconds: in a burst that never stops, the waiting call runs as soon as `maxWait` have passed since the last run. A positive number up to 2147483647, and not less than `ms`. Without it, or with `undefined`, a burst that never stops never runs on the trailing edge. **Since** 0.3.1 |
+| <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the waiting call is dropped and the function never runs `callback` again. `undefined` is the same as omitting it. **Since** 0.3.1 |
+
+***
+
+### DebouncedFunction()
+
+> **DebouncedFunction**\<`A`, `T`\> = `void`
+
+The function that [debounce](#debounce) returns: call it instead of `callback`,
+with the same `this` and arguments. It returns `undefined`.
+
+#### Remarks
+
+It has the same shape as [ThrottledFunction](#throttledfunction), so one can stand for
+the other.
+
+#### Since
+
+0.3.1
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-a-3"></a> `A` *extends* `unknown`[] |
+| <a id="type-parameter-t-4"></a> `T` |
+
+> **DebouncedFunction**(`this`, ...`args`): `void`
+
+Runs `callback` at once (on the leading edge) or after a pause of `ms`
+(on the trailing edge), with the `this` and the arguments of the last
+call. Returns `undefined`.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `this` | `T` |
+| ...`args` | `A` |
+
+#### Returns
+
+`void`
+
+#### Methods
+
+##### cancel()
+
+> **cancel**(): `void`
+
+Drops the waiting call and clears the timer. The next call starts afresh,
+as the first one did.
+
+###### Returns
+
+`void`
+
+###### Since
+
+0.3.1
+
+##### flush()
+
+> **flush**(): `void`
+
+Runs the waiting call now, if there is one, and ends the wait. With
+`trailing: false`, it drops the waiting call instead.
+
+###### Returns
+
+`void`
+
+###### Since
+
+0.3.1
+
+##### pending()
+
+> **pending**(): `boolean`
+
+Returns `true` when a call is waiting to run, that is, when `flush()`
+would run `callback`.
+
+###### Returns
+
+`boolean`
+
+###### Since
+
+0.3.1
+
+***
+
 ### MapLimitProps
 
 > **MapLimitProps**\<`T`, `R`\> = `object`
@@ -379,7 +757,7 @@ results.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-1"></a> `T` |
+| <a id="type-parameter-t-5"></a> `T` |
 | <a id="type-parameter-r-3"></a> `R` |
 
 #### Properties
@@ -387,9 +765,9 @@ results.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-items"></a> `items` | readonly `T`[] | The items to map, an array. Typed arrays, sets and other iterables are not accepted: spread them into an array first, as in `[...set]`. Its `length` is read once, when `mapLimit` is called, and each item when its call starts; a hole of a sparse array is passed as `undefined`. **Since** 0.2.2 |
-| <a id="property-callback"></a> `callback` | (`item`, `index`, `signal`) => `R` | Called with each item, its index and a signal, at most `concurrency` at a time. The signal is the same for every call: it aborts at the first failure (with that error) or when `signal` aborts (with its reason). It can return a value or a promise. **Since** 0.2.2 |
+| <a id="property-callback-1"></a> `callback` | (`item`, `index`, `signal`) => `R` | Called with each item, its index and a signal, at most `concurrency` at a time. The signal is the same for every call: it aborts at the first failure (with that error) or when `signal` aborts (with its reason). It can return a value or a promise. **Since** 0.2.2 |
 | <a id="property-concurrency"></a> `concurrency` | `number` | The most calls in progress at a time, a positive integer up to 9007199254740991. There is no "no limit" value: pass `items.length`. **Since** 0.2.2 |
-| <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, no other call starts, the signal given to `callback` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+| <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, no other call starts, the signal given to `callback` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ***
 
@@ -430,7 +808,7 @@ The options of [retry](#retry).
 | <a id="property-attempts"></a> `attempts?` | `number` | The number of calls in all, a positive integer up to 9007199254740991: `attempts: 1` calls `fn` once, without retrying. Defaults to `3` when omitted or `undefined`. **Since** 0.2.2 |
 | <a id="property-delay"></a> `delay?` | `number` \| ((`context`) => `number`) | The wait before each new call, in milliseconds: a number from 0 to 2147483647 (fractions are allowed), or a function that gets the [RetryContext](#retrycontext) of the call that failed and returns one. `0` retries on the next turn of the event loop. Defaults to `0` when omitted or `undefined`. **Since** 0.2.2 |
 | <a id="property-shouldretry"></a> `shouldRetry?` | (`error`, `attempt`) => `boolean` | Called with the error and the number of the call that failed, when calls are left, to decide whether to retry: `false` rejects the promise with that error at once, and any other value retries. Defaults to retrying on every error. **Since** 0.2.2 |
-| <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the wait or the call in progress is abandoned, the signal given to `fn` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+| <a id="property-signal-2"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the wait or the call in progress is abandoned, the signal given to `fn` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ***
 
@@ -467,6 +845,127 @@ const response = await retry(load);
 
 ***
 
+### ThrottleProps
+
+> **ThrottleProps**\<`A`, `T`\> = `object`
+
+The props of [throttle](#throttle). `A` is the type of the arguments of
+`callback`, as a tuple, and `T` the type of its `this`: the function that
+`throttle` returns takes the same. There is no `maxWait`: a waiting call
+never waits more than `ms`.
+
+#### Since
+
+0.3.1
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-a-4"></a> `A` *extends* `unknown`[] |
+| <a id="type-parameter-t-6"></a> `T` |
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-callback-2"></a> `callback` | (`this`, ...`args`) => `unknown` | The function to run less often. It runs with the `this` and the arguments of the call that runs, and what it returns is ignored, even a promise. **Since** 0.3.1 |
+| <a id="property-ms-1"></a> `ms` | `number` | The shortest time between two runs, in milliseconds: every run opens a window of `ms`. A positive number up to 2147483647, as in `delay`. **Since** 0.3.1 |
+| <a id="property-leading-1"></a> `leading?` | `boolean` | Run a call that comes when no window is open at once, inside the call. With `false`, that call opens a window without running and runs at its end. Defaults to `true` when omitted or `undefined`. **Since** 0.3.1 |
+| <a id="property-trailing-1"></a> `trailing?` | `boolean` | Run the last call that came within a window when the window ends. With `false`, the calls that come within a window are dropped. Defaults to `true` when omitted or `undefined`. `leading` and `trailing` can't both be `false`. **Since** 0.3.1 |
+| <a id="property-signal-3"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the waiting call is dropped and the function never runs `callback` again. `undefined` is the same as omitting it. **Since** 0.3.1 |
+
+***
+
+### ThrottledFunction()
+
+> **ThrottledFunction**\<`A`, `T`\> = `void`
+
+The function that [throttle](#throttle) returns: call it instead of `callback`,
+with the same `this` and arguments. It returns `undefined`.
+
+#### Remarks
+
+It has the same shape as [DebouncedFunction](#debouncedfunction), so one can stand for
+the other.
+
+#### Since
+
+0.3.1
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-a-5"></a> `A` *extends* `unknown`[] |
+| <a id="type-parameter-t-7"></a> `T` |
+
+> **ThrottledFunction**(`this`, ...`args`): `void`
+
+Runs `callback` at once when no window is open (on the leading edge), or
+at the end of the window (on the trailing edge), with the `this` and the
+arguments of the last call. Returns `undefined`.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `this` | `T` |
+| ...`args` | `A` |
+
+#### Returns
+
+`void`
+
+#### Methods
+
+##### cancel()
+
+> **cancel**(): `void`
+
+Drops the waiting call, clears the timer and closes the window. The next
+call starts afresh, as the first one did.
+
+###### Returns
+
+`void`
+
+###### Since
+
+0.3.1
+
+##### flush()
+
+> **flush**(): `void`
+
+Runs the waiting call now, if there is one, and the next window counts
+from that run. With no call waiting, it does nothing.
+
+###### Returns
+
+`void`
+
+###### Since
+
+0.3.1
+
+##### pending()
+
+> **pending**(): `boolean`
+
+Returns `true` when a call is waiting to run, that is, when `flush()`
+would run `callback`.
+
+###### Returns
+
+`boolean`
+
+###### Since
+
+0.3.1
+
+***
+
 ### TimeoutProps
 
 > **TimeoutProps**\<`R`\> = `object`
@@ -489,8 +988,8 @@ promise, whose awaited value the promise of `timeout` resolves with.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-task"></a> `task` | (`signal`) => `R` | The work to limit, called right away with a signal that aborts when the time runs out (with the timeout error) or when `signal` aborts (with its reason). It can return a value or a promise. A promise you already have can be passed as `() => promise`, but then only the wait for it stops. **Since** 0.2.2 |
-| <a id="property-ms"></a> `ms` | `number` | The time limit in milliseconds, counted from the call to `timeout`: a positive number up to 2147483647, as in `delay`. **Since** 0.2.2 |
-| <a id="property-signal-2"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the signal given to `task` aborts with the same reason and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
+| <a id="property-ms-2"></a> `ms` | `number` | The time limit in milliseconds, counted from the call to `timeout`: a positive number up to 2147483647, as in `delay`. **Since** 0.2.2 |
+| <a id="property-signal-4"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the signal given to `task` aborts with the same reason and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ## Interfaces
 

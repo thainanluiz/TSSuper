@@ -1,0 +1,39 @@
+/**
+ * The function that {@link debounce} returns: call it instead of `callback`,
+ * with the same `this` and arguments. It returns `undefined`.
+ *
+ * @remarks
+ * It has the same shape as {@link ThrottledFunction}, so one can stand for
+ * the other.
+ *
+ * @since 0.3.1
+ */
+export type DebouncedFunction<A extends unknown[], T = unknown> = {
+  /**
+   * Runs `callback` at once (on the leading edge) or after a pause of `ms`
+   * (on the trailing edge), with the `this` and the arguments of the last
+   * call. Returns `undefined`.
+   */
+  (this: T, ...args: A): void;
+  /**
+   * Drops the waiting call and clears the timer. The next call starts afresh,
+   * as the first one did.
+   *
+   * @since 0.3.1
+   */
+  cancel(): void;
+  /**
+   * Runs the waiting call now, if there is one, and ends the wait. With
+   * `trailing: false`, it drops the waiting call instead.
+   *
+   * @since 0.3.1
+   */
+  flush(): void;
+  /**
+   * Returns `true` when a call is waiting to run, that is, when `flush()`
+   * would run `callback`.
+   *
+   * @since 0.3.1
+   */
+  pending(): boolean;
+};

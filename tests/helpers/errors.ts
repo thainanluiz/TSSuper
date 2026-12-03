@@ -27,3 +27,16 @@ export function expectError(
     `Expected the function to throw ${type.name}("${message}"), but it did not throw`
   );
 }
+
+/**
+ * What `fn` throws, to compare by identity with `toBe` (`toThrow` compares
+ * only the message). Fails the test if `fn` does not throw.
+ */
+export function thrownBy(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Expected the function to throw, but it did not throw");
+}

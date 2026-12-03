@@ -53,6 +53,41 @@ export const mapped: Promise<string[]> = async.mapLimit({
   signal: maybeSignal,
 });
 
+// debounce and throttle: every option may be undefined too
+export const debounced = async.debounce({
+  callback: (value: number) => value,
+  ms: 100,
+  leading: undefined,
+  trailing: undefined,
+  maxWait: maybeBound,
+  signal: maybeSignal,
+});
+export const throttled = async.throttle({
+  callback: () => {},
+  ms: 100,
+  leading: undefined,
+  trailing: undefined,
+  signal: maybeSignal,
+});
+export const sameShape: async.ThrottledFunction<[number]> = debounced;
+const counter = {
+  id: 1,
+  add: async.debounce({
+    callback(this: { id: number }, by: number) {
+      return this.id + by;
+    },
+    ms: 100,
+  }),
+};
+counter.add(1);
+const detached = counter.add;
+// @ts-expect-error a method taken off its object has no this
+detached(1);
+const untyped = async.throttle({ callback: (value) => value, ms: 100 });
+untyped("anything");
+// @ts-expect-error a callback without annotations takes one argument
+untyped(1, 2);
+
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;
 // @ts-expect-error exactOptionalPropertyTypes rejects undefined here
@@ -101,6 +136,13 @@ export const runtimeTaskSignal = async.timeout({
   },
   ms: 100,
 });
+// debounce and throttle take the runtime's signals
+export const limitedBySignal = [
+  async.debounce({ callback: () => {}, ms: 100, signal: controller.signal }),
+  async.throttle({ callback: () => {}, ms: 100, signal: AbortSignal.timeout(50) }),
+];
+// @ts-expect-error the controller is not a signal
+async.debounce({ callback: () => {}, ms: 100, signal: controller });
 `;
 
 const ENVIRONMENTS: ReadonlyArray<readonly [label: string, options: ts.CompilerOptions, extraRoots: string[], source: string]> = [
@@ -139,7 +181,20 @@ export const likeTaskSignal = async.timeout({
     "with the DOM typings only",
     { lib: ["lib.es2020.d.ts", "lib.dom.d.ts"], types: [] },
     [],
-    `${COMMON}${WITH_ABORT_CONTROLLER}`,
+    `${COMMON}${WITH_ABORT_CONTROLLER}
+// A listener of the DOM, with its this
+declare const input: HTMLInputElement;
+input.addEventListener("input", async.debounce({ callback: (event: Event) => event.type, ms: 300 }));
+input.addEventListener(
+  "input",
+  async.throttle({
+    callback: function (this: HTMLInputElement, event: Event) {
+      return this.value + event.type;
+    },
+    ms: 100,
+  })
+);
+`,
   ],
   [
     "with the Node.js typings only",
@@ -148,6 +203,11 @@ export const likeTaskSignal = async.timeout({
     `${COMMON}${WITH_ABORT_CONTROLLER}
 // @ts-expect-error no DOM here
 export type Dom = HTMLElement;
+
+// A listener of a Node.js emitter
+import { EventEmitter } from "node:events";
+const emitter = new EventEmitter();
+emitter.on("change", async.debounce({ callback: (value: number) => value, ms: 100, signal: new AbortController().signal }));
 `,
   ],
 ];
