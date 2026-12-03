@@ -8,12 +8,12 @@
 [![Types included](https://img.shields.io/npm/types/@thainanluiz/tssuper)](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/thainanluiz/TSSuper/blob/main/package.json)
 
-Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and statistics, delays, retries and timeouts, debounce and throttle, and limited concurrency.
+Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and statistics, delays, retries and timeouts, debounce and throttle, limited concurrency, and type guards.
 
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
 - **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 2.4 KB minified for one function.
-- **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result.
+- **Strict about input.** Every function validates its input and throws a `TypeError` or `RangeError` with a clear, documented message, instead of returning a wrong result. The type guards of `is` do the opposite job: they accept any value, never throw, and tell you, and TypeScript, what it is.
 - **Tested where it runs.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, with no Node.js-only or browser-only APIs. CI checks the packed package on Node.js, Bun, Deno, Chrome, Firefox and WebKit; see [Runtime support](#runtime-support).
 - **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and `retry`, `timeout` and `mapLimit` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
@@ -49,12 +49,17 @@ Deno 2.9 and later don't install an npm package published less than 24 hours ago
 import { randomInt, round } from "@thainanluiz/tssuper/math";
 import { sleep } from "@thainanluiz/tssuper/delay";
 import { retry } from "@thainanluiz/tssuper/async";
+import { isArray } from "@thainanluiz/tssuper/is";
 
 // A random integer from 1 to 6, both inclusive
 console.log(randomInt({ min: 1, max: 6 })); // => 4 (1 to 6)
 
 // Round to 2 decimal places, halves away from zero
 console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
+
+// Check data of unknown type, such as parsed JSON: TypeScript then knows it's an array
+const tags: unknown = JSON.parse('["sale", "new"]');
+if (isArray(tags)) console.log(tags.length); // => 2
 
 // Wait half a second
 await sleep(500);
@@ -95,9 +100,10 @@ Each module has its own subpath, which exports its functions and types by name. 
 import { randomInt, round } from "@thainanluiz/tssuper/math";
 import { fixedDelay, fixedRepeater, sleep } from "@thainanluiz/tssuper/delay";
 import { retry } from "@thainanluiz/tssuper/async";
+import { isPlainObject, assert } from "@thainanluiz/tssuper/is";
 
 // From the root
-import { math, delay, async } from "@thainanluiz/tssuper";
+import { math, delay, async, is } from "@thainanluiz/tssuper";
 ```
 
 `async` is a valid name for an import or a variable, but `async.retry(...)` next to the `async` keyword is easy to misread, so these docs import the functions of `async` by name from its subpath.
@@ -151,6 +157,18 @@ From `@thainanluiz/tssuper/async`, or as `async` from the root.
 | [`throttle({ callback, ms, leading?, trailing?, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncthrottle) | Returns a function that runs `callback` at most once every `ms` milliseconds while the calls go on, and never twice less than `ms` apart, as for an update while the user scrolls. Same methods and errors as `debounce`. |
 | [`mapLimit({ items, callback, concurrency, signal? })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#asyncmaplimit) | Calls `callback` for each item, with at most `concurrency` calls at a time. Returns a promise of the results, in the order of `items`; the first failure rejects it, and no other item starts. |
 
+### `is`
+
+From `@thainanluiz/tssuper/is`, or as `is` from the root. The guards take any value, return `true` or `false` and never throw; when they return `true`, TypeScript narrows the type of the value. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#type-guards-and-assert) explains narrowing, and why there is no guard where `typeof` already does the job.
+
+| Function | What it does |
+| --- | --- |
+| [`isDefined(value)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#isisdefined) | Returns `true` when `value` isn't `undefined`; `null` counts as defined. As a callback, `items.filter(isDefined)` drops the `undefined` items, also for TypeScript. |
+| [`isNonNullable(value)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#isisnonnullable) | Returns `true` when `value` is neither `null` nor `undefined`, as in `items.filter(isNonNullable)`. |
+| [`isArray(value)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#isisarray) | Returns `true` for an array, as `Array.isArray` does, but narrows `unknown` to `unknown[]` instead of `any[]`, and takes a `readonly` array out of a union. |
+| [`isPlainObject(value)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#isisplainobject) | Returns `true` for an object made by `{}`, `JSON.parse` or `Object.create(null)`, and `false` for arrays, dates, maps, class instances and other objects. |
+| [`assert(value, message?)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#isassert) | Throws an `Error` named `AssertionError` when `value` is falsy, with `message` or `Assertion failed`, and otherwise narrows like an `if`, for the rest of the scope. `message` can be a function, called only when the check fails. |
+
 The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomIntProps`, `RoundOptions`, `ClampOptions` and the deprecated `FormatNumberProps` from `math`; `FixedDelayProps`, `FixedRepeaterProps`, `SleepOptions` and `AbortSignalLike` from `delay`; `RetryOptions`, `RetryContext`, `TimeoutProps`, `DebounceProps`, `ThrottleProps`, `DebouncedFunction`, `ThrottledFunction`, `MapLimitProps`, `TaskSignal` and `AbortSignalLike` from `async`. From the root, they are `math.RandomIntProps`, `delay.AbortSignalLike` and so on. The `AbortSignalLike` of `delay` and the one of `async` have the same shape, so the same signal fits both.
 
 ## Runtime support
@@ -163,7 +181,7 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 | Chrome and Edge 98, Firefox 97 and Safari 15.4, or later | **Expected to work.** The code uses no API newer than these versions (see [What the code needs](#what-the-code-needs)), but CI doesn't run on them. |
 | Node.js before 22, and runtimes below the versions above | **Not supported.** The code may still run there, as described below, but nothing checks it. |
 
-The conformance checks cover the 20 exported functions, from the package root and from the subpaths, each with a valid call and, for 15 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
+The conformance checks cover the 25 exported functions, from the package root and from the subpaths, each with a valid call and, for 16 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
 
 ### What the code needs
 
@@ -178,7 +196,7 @@ Dropping a tested runtime, or raising one of the minimum versions above, is a br
 
 ## Documentation
 
-- [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md): importing, conventions and the list of functions, with links to the reference of [`math`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md) and [`delay`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md), generated from the source code.
+- [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md): importing, conventions and the list of functions, with links to the reference of [`math`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md), [`delay`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md), [`async`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/async.md) and [`is`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/is.md), generated from the source code.
 - [Examples](https://github.com/thainanluiz/TSSuper/tree/main/examples)
 - [Changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md)
 - [Migration guide from 0.0.12 to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md)

@@ -6,10 +6,11 @@
 import * as root from "@thainanluiz/tssuper";
 import * as async from "@thainanluiz/tssuper/async";
 import * as delay from "@thainanluiz/tssuper/delay";
+import * as is from "@thainanluiz/tssuper/is";
 import * as math from "@thainanluiz/tssuper/math";
 import { run, runtime } from "./checks.mjs";
 
-run(root, { async, delay, math }).then(
+run(root, { async, delay, is, math }).then(
   (results) => {
     window.__conformance = { runtime: runtime(), results };
   },

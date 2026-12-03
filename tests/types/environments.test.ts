@@ -15,7 +15,7 @@ const consumerPath = toPosix(join(__dirname, "environment-consumer.ts"));
 
 // Valid in every environment
 const COMMON = `
-import { async, delay, math } from "../../src";
+import { async, delay, is, math } from "../../src";
 
 type IsEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
@@ -87,6 +87,20 @@ const untyped = async.throttle({ callback: (value) => value, ms: 100 });
 untyped("anything");
 // @ts-expect-error a callback without annotations takes one argument
 untyped(1, 2);
+
+// The is module: the guards and assert narrow, and their types need nothing
+// of the runtime
+export function readConfig(raw: unknown): Record<PropertyKey, unknown> {
+  is.assert(is.isPlainObject(raw), () => "config must be an object");
+  return raw;
+}
+export const present: number[] = [1, undefined, 2].filter(is.isDefined);
+export const known: string[] = ["a", null, undefined].filter(is.isNonNullable);
+export const asList = (value: string | readonly string[]): readonly string[] => (is.isArray(value) ? value : [value]);
+export function required(value: string | undefined): string {
+  is.assert(value !== undefined, "value is required");
+  return value;
+}
 
 type Strict = { value?: number };
 declare const maybeNumber: number | undefined;

@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { tssuper } from "./helpers/subject";
 
 describe("package entry point", () => {
-  test("should expose the async, delay and math namespaces", () => {
-    expect(Object.keys(tssuper).sort()).toEqual(["async", "delay", "math"]);
+  test("should expose the async, delay, is and math namespaces", () => {
+    expect(Object.keys(tssuper).sort()).toEqual(["async", "delay", "is", "math"]);
   });
 
   test("should expose every public function", () => {
@@ -13,6 +13,12 @@ describe("package entry point", () => {
     expect(typeof tssuper.async.mapLimit).toBe("function");
     expect(typeof tssuper.async.retry).toBe("function");
     expect(typeof tssuper.async.timeout).toBe("function");
+    expect(Object.keys(tssuper.is).sort()).toEqual(["assert", "isArray", "isDefined", "isNonNullable", "isPlainObject"]);
+    expect(typeof tssuper.is.assert).toBe("function");
+    expect(typeof tssuper.is.isArray).toBe("function");
+    expect(typeof tssuper.is.isDefined).toBe("function");
+    expect(typeof tssuper.is.isNonNullable).toBe("function");
+    expect(typeof tssuper.is.isPlainObject).toBe("function");
     expect(Object.keys(tssuper.math).sort()).toEqual([
       "clamp",
       "formatNumber",

@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+### Added
+
+- A new module, `is`, from `@thainanluiz/tssuper/is` or as `is` from the package root, with four type guards and an `assert` function. A type guard checks a value whose type TypeScript doesn't know, such as the result of `JSON.parse`, returns `true` or `false`, and narrows the type of the value when it returns `true`. The guards accept any value and never throw, and cover the cases where the built-in checks fall short: `isDefined` and `isNonNullable` keep the values that aren't `undefined`, or `null` either, also as a callback of `filter`; `isArray` narrows to `unknown[]` instead of the `any[]` of `Array.isArray`; and `isPlainObject` tells an object made by `{}` or `JSON.parse` from arrays, dates, class instances and other objects. `assert(value, message?)` throws an `Error` named `AssertionError` when `value` is falsy, and otherwise narrows like an `if`, for the rest of the scope; the message can be a function, called only when the check fails. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#is) explains narrowing, and when to use a guard instead of `typeof`, `Array.isArray` or `instanceof`. See the [reference of `is`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/is.md).
+
 ## [0.3.1] - 2026-12-03
 
 This release adds `debounce` and `throttle` to the `async` module. It contains no breaking changes, so a caret range such as `^0.3.0` includes it.

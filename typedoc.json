@@ -1,6 +1,6 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "entryPoints": ["src/math/docs.ts", "src/delay/docs.ts", "src/async/docs.ts"],
+  "entryPoints": ["src/math/docs.ts", "src/delay/docs.ts", "src/async/docs.ts", "src/is/docs.ts"],
   "tsconfig": "src/tsconfig.json",
   "name": "@thainanluiz/tssuper",
   "readme": "none",

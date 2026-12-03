@@ -6,4 +6,4 @@
  * same suite against another build of the package, change this file only.
  */
 export * as tssuper from "../../src";
-export { async, math, delay } from "../../src";
+export { async, math, delay, is } from "../../src";

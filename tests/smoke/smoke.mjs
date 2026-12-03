@@ -52,6 +52,7 @@ const MODULES = {
   ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
   async: ["debounce", "mapLimit", "retry", "throttle", "timeout"],
+  is: ["assert", "isArray", "isDefined", "isNonNullable", "isPlainObject"],
 };
 
 // The tree-shaking check finds each function in a bundle by its
@@ -115,6 +116,9 @@ const SHARED_MARKERS = {
   [declaration("checkLimitProps")]: LIMITERS,
   "maxWait must be a positive number": LIMITERS,
   "leading and trailing must not both be false": LIMITERS,
+  // The guards share no code; only assert has messages
+  "Assertion failed": ["assert"],
+  "message must be a string or a function": ["assert"],
 };
 
 // Every marker, with the public functions whose code contains it
@@ -228,7 +232,7 @@ async function check(tssuper) {
     assert.deepEqual(Object.keys(tssuper[module]).sort(), [...functions].sort(), module);
   }
 
-  const { async, delay, math } = tssuper;
+  const { async, delay, is, math } = tssuper;
   assert.equal(math.clamp(15, { min: 0, max: 10 }), 10);
   assert.equal(math.clamp(-5, { min: 0 }), 0);
   assert.equal(math.clamp(5), 5);
@@ -473,6 +477,40 @@ async function check(tssuper) {
   failing();
   assert.equal(await uncaught, boom);
 
+  // is: the guards answer true or false for any value, a revoked proxy
+  // included, and assert throws an Error named AssertionError
+  assert.equal(is.isDefined(null), true);
+  assert.equal(is.isDefined(undefined), false);
+  assert.equal(is.isNonNullable(0), true);
+  assert.equal(is.isNonNullable(null), false);
+  assert.equal(is.isArray([]), true);
+  assert.equal(is.isArray({ length: 0 }), false);
+  assert.equal(is.isPlainObject({ a: 1 }), true);
+  assert.equal(is.isPlainObject(Object.create(null)), true);
+  assert.equal(is.isPlainObject(new Date()), false);
+  const revocable = Proxy.revocable([], {});
+  revocable.revoke();
+  assert.equal(is.isArray(revocable.proxy), false);
+  assert.equal(is.isPlainObject(revocable.proxy), false);
+  assert.deepEqual([1, undefined, null].filter(is.isDefined), [1, null]);
+  assert.deepEqual([1, undefined, null].filter(is.isNonNullable), [1]);
+  assert.equal(is.assert(1), undefined);
+  assert.throws(() => is.assert(0), (error) => {
+    assert.equal(error.constructor, Error);
+    assert.equal(error.name, "AssertionError");
+    assert.equal(error.message, "Assertion failed");
+    assert.equal(String(error), "AssertionError: Assertion failed");
+    return true;
+  });
+  let built = 0;
+  const lazy = () => {
+    built++;
+    return "built when it fails";
+  };
+  is.assert(true, lazy);
+  assert.throws(() => is.assert("", lazy), { name: "AssertionError", message: "built when it fails" });
+  assert.equal(built, 1);
+
   // The built code keeps the error classes and messages
   assert.throws(() => math.formatNumber(null), {
     name: "TypeError",
@@ -553,6 +591,10 @@ async function check(tssuper) {
     name: "TypeError",
     message: "signal must be an AbortSignal if defined",
   });
+  assert.throws(() => is.assert(true, 404), {
+    name: "TypeError",
+    message: "message must be a string or a function if defined",
+  });
 }
 
 module.exports = { MODULES, check };
@@ -609,10 +651,11 @@ check(subpaths).catch((error) => {
 const IMPORT_ROOT = String.raw`import assert from "node:assert/strict";
 import shared from "./check.cjs";
 import * as tssuper from "@thainanluiz/tssuper";
-import { async, delay, math } from "@thainanluiz/tssuper";
+import { async, delay, is, math } from "@thainanluiz/tssuper";
 
 assert.match(import.meta.resolve("@thainanluiz/tssuper"), /\/dist\/index\.mjs$/);
 assert.equal(async, tssuper.async);
+assert.equal(is, tssuper.is);
 assert.equal(math, tssuper.math);
 assert.equal(delay, tssuper.delay);
 await assert.rejects(import("@thainanluiz/tssuper/dist/index.mjs"), {
@@ -621,18 +664,22 @@ await assert.rejects(import("@thainanluiz/tssuper/dist/index.mjs"), {
 await shared.check(tssuper);
 `;
 
-// Static named imports, as users write them: a missing export fails to link
+// Static named imports, as users write them: a missing export fails to link.
+// Each one is renamed with its module in front (math_clamp), since is.assert
+// would clash with the assert of node:assert
 const IMPORT_SUBPATHS = [
   `import assert from "node:assert/strict";`,
   `import shared from "./check.cjs";`,
   `import * as tssuper from "@thainanluiz/tssuper";`,
   ...Object.entries(MODULES).flatMap(([module, functions]) => [
     `import * as ${module}Subpath from "@thainanluiz/tssuper/${module}";`,
-    `import { ${functions.join(", ")} } from "@thainanluiz/tssuper/${module}";`,
+    `import { ${functions.map((name) => `${name} as ${module}_${name}`).join(", ")} } from "@thainanluiz/tssuper/${module}";`,
   ]),
   "",
   `const subpaths = { ${Object.keys(MODULES).map((module) => `${module}: ${module}Subpath`).join(", ")} };`,
-  `const named = { ${Object.entries(MODULES).map(([module, functions]) => `${module}: { ${functions.join(", ")} }`).join(", ")} };`,
+  `const named = { ${Object.entries(MODULES)
+    .map(([module, functions]) => `${module}: { ${functions.map((name) => `${name}: ${module}_${name}`).join(", ")} }`)
+    .join(", ")} };`,
   String.raw`const { MODULES, check } = shared;
 
 for (const module of Object.keys(MODULES)) {
@@ -657,7 +704,8 @@ await check(subpaths);
 
 // The same consumer is compiled in every mode of TYPE_MODES. A wrong type
 // below is a compile error.
-const TYPES_CONSUMER = String.raw`import { async, delay, math } from "@thainanluiz/tssuper";
+const TYPES_CONSUMER = String.raw`import { async, delay, is, math } from "@thainanluiz/tssuper";
+import { assert, isArray, isDefined, isNonNullable, isPlainObject } from "@thainanluiz/tssuper/is";
 import {
   debounce,
   retry,
@@ -702,6 +750,36 @@ import {
   type FixedDelayProps,
   type SleepOptions,
 } from "@thainanluiz/tssuper/delay";
+
+// is, through the root and the subpath: the guards and assert narrow with the
+// published declarations
+declare const input: unknown;
+declare const maybeName: string | undefined;
+declare const words: string | readonly string[];
+export function readConfig(raw: unknown): Record<PropertyKey, unknown> {
+  assert(isPlainObject(raw), () => "config must be an object");
+  return raw;
+}
+export function rootAssert(value: string | undefined): string {
+  is.assert(value, "value is required");
+  return value;
+}
+export function nameOrEmpty(): string {
+  return is.isDefined(maybeName) ? maybeName : "";
+}
+export const definedItems: number[] = [1, undefined].filter(isDefined);
+export const presentItems: number[] = [1, null, undefined].filter(isNonNullable);
+export const rootPresentItems: number[] = [1, null].filter(is.isNonNullable);
+export const list: readonly string[] = isArray(words) ? words : [words];
+export const unknownList: unknown[] = is.isArray(input) ? input : [];
+export const sameIs: [typeof is.assert, typeof is.isPlainObject] = [assert, isPlainObject];
+export function destructured(value: string | undefined) {
+  const { assert: loose } = is;
+  // @ts-expect-error an assertion function needs a name with an explicit type
+  loose(value);
+}
+// @ts-expect-error the message is text, or a function that gives it
+assert(input, 404);
 
 // retry, through the root and the subpath. This consumer has neither the DOM
 // nor the Node.js typings, so the signal given to fn is the AbortSignalLike

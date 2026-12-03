@@ -7,6 +7,7 @@ const root = require("@thainanluiz/tssuper");
 const subpaths = {
   async: require("@thainanluiz/tssuper/async"),
   delay: require("@thainanluiz/tssuper/delay"),
+  is: require("@thainanluiz/tssuper/is"),
   math: require("@thainanluiz/tssuper/math"),
 };
 

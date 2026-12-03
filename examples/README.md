@@ -8,7 +8,7 @@ For every parameter, default, limit, error message and edge case, see the [API r
 
 Each file answers one question about the function, starting with "what is this for, and how do I call it?":
 
-1. **A folder per function, files numbered from basic to advanced:** `01-basic.ts`, then `02-…`, `03-…`, about five in all, named `NN-what-it-shows.ts` in kebab-case, as in `retry/04-retry-only-some-errors.ts`.
+1. **A folder per function, files numbered from basic to advanced:** `01-basic.ts`, then `02-…`, `03-…`, one for each real use of the function, up to about five, named `NN-what-it-shows.ts` in kebab-case, as in `retry/04-retry-only-some-errors.ts`.
 2. **One idea per file.** `01-basic.ts` shows the main use. Each later file adds one thing: an option, handling an error, stopping early or combining the function with another one.
 3. **At most 25 lines for `01-basic.ts`, and 35 for the others**, comments and output included.
 4. **A real task, named in the first comment**, such as "Fetch the titles of several pages, at most 2 requests at a time".
@@ -237,6 +237,48 @@ The files `delay/sleep.ts`, `delay/fixedDelay.ts`, `delay/fixedRepeater.ts` and 
 | [`03-at-most-n-at-once.ts`](async/mapLimit/03-at-most-n-at-once.ts) | Resize photos 2 at a time, with a log of each start and end |
 | [`04-stop-at-the-first-failure.ts`](async/mapLimit/04-stop-at-the-first-failure.ts) | Stop uploading files when one upload fails |
 | [`05-cancel-from-outside.ts`](async/mapLimit/05-cancel-from-outside.ts) | Let the user cancel a newsletter halfway (`signal`) |
+
+## `is`
+
+### [`is/isDefined/`](is/isDefined/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](is/isDefined/01-basic.ts) | Show the users found for a list of ids, dropping the ids no user has (`filter(isDefined)`) |
+| [`02-null-is-a-value.ts`](is/isDefined/02-null-is-a-value.ts) | List the sale prices that have loaded, keeping the `null` of a product that isn't on sale |
+| [`03-with-assert.ts`](is/isDefined/03-with-assert.ts) | Start a server only with the port from the settings (`assert`) |
+
+### [`is/isNonNullable/`](is/isNonNullable/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](is/isNonNullable/01-basic.ts) | Send a newsletter to the contacts with an email, which is `null` in some rows and missing in others |
+| [`02-optional-chaining.ts`](is/isNonNullable/02-optional-chaining.ts) | Print the cities of shipping labels from orders with no customer or no city |
+
+### [`is/isArray/`](is/isArray/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](is/isArray/01-basic.ts) | Count the items of a shopping list read from storage, which may be broken |
+| [`02-check-each-item.ts`](is/isArray/02-check-each-item.ts) | Add up saved scores, checking each item, where `Array.isArray` would let a text through |
+| [`03-one-or-many.ts`](is/isArray/03-one-or-many.ts) | Send an email to one address or a `readonly` list of them |
+
+### [`is/isPlainObject/`](is/isPlainObject/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](is/isPlainObject/01-basic.ts) | Read the event of a webhook, whose body must be a JSON object |
+| [`02-data-that-json-can-hold.ts`](is/isPlainObject/02-data-that-json-can-hold.ts) | Save a draft as JSON, refusing a `Map` that would be saved as `{}` |
+| [`03-merge-settings.ts`](is/isPlainObject/03-merge-settings.ts) | Merge saved settings over the defaults, going into plain objects only |
+
+### [`is/assert/`](is/assert/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](is/assert/01-basic.ts) | Show the total of the order the user clicked on, which must exist |
+| [`02-check-parsed-data.ts`](is/assert/02-check-parsed-data.ts) | Check a settings file field by field, without nested `if`s |
+| [`03-lazy-message.ts`](is/assert/03-lazy-message.ts) | Import rows with a message built only when a row fails (`message` as a function) |
+| [`04-handle-the-error.ts`](is/assert/04-handle-the-error.ts) | Tell an outdated save file from other errors, by the `AssertionError` name |
 
 
 ## Running an example

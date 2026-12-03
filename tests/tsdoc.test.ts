@@ -25,6 +25,7 @@ const TYPED_TAG = /@(param|returns|throws)\s*\{(?!@link)/;
 const MODULES = {
   async: "src/async/index.ts",
   delay: "src/delay/index.ts",
+  is: "src/is/index.ts",
   math: "src/math/index.ts",
 };
 
@@ -149,7 +150,7 @@ describe("TSDoc in src", () => {
   });
 
   test("should give every export of the modules one @since version", () => {
-    const values: Record<string, string[]> = { async: [], delay: [], math: [] };
+    const values: Record<string, string[]> = { async: [], delay: [], is: [], math: [] };
     const missing: string[] = [];
 
     for (const { module, name, isValue, declarations } of exportsOfModules()) {
@@ -170,9 +171,55 @@ describe("TSDoc in src", () => {
     // export it fails to reach cannot pass unchecked
     expect(values["async"]?.sort()).toEqual(Object.keys(tssuper.async).sort());
     expect(values["delay"]?.sort()).toEqual(Object.keys(tssuper.delay).sort());
+    expect(values["is"]?.sort()).toEqual(Object.keys(tssuper.is).sort());
     expect(values["math"]?.sort()).toEqual(Object.keys(tssuper.math).sort());
 
     expect(missing).toEqual([]);
+  }, 30_000);
+
+  // A guard narrows only the value given to it, and .filter(guard) passes
+  // the index as a second argument: one parameter, a type predicate on it,
+  // and no @throws, since a guard never throws. An assertion function
+  // declared as a const without a type gives TS2775 where it is called, so
+  // assert is a function declaration
+  test("should declare the guards and the assertion of is as functions that narrow", () => {
+    const names: string[] = [];
+    const problems: string[] = [];
+
+    for (const { module, name, isValue, declarations } of exportsOfModules()) {
+      if (module !== "is" || !isValue) continue;
+      names.push(name);
+      for (const declaration of declarations) {
+        const at = `${locate(declaration)} is.${name}`;
+        if (!ts.isFunctionDeclaration(declaration)) {
+          problems.push(`${at} must be a function declaration`);
+          continue;
+        }
+        const [first, ...others] = declaration.parameters;
+        const predicate = declaration.type !== undefined && ts.isTypePredicateNode(declaration.type) ? declaration.type : undefined;
+        const onFirst =
+          first !== undefined &&
+          predicate !== undefined &&
+          ts.isIdentifier(first.name) &&
+          ts.isIdentifier(predicate.parameterName) &&
+          predicate.parameterName.text === first.name.text;
+        if (name.startsWith("is")) {
+          if (first === undefined || others.length > 0) problems.push(`${at} must take one parameter`);
+          if (predicate === undefined || predicate.assertsModifier !== undefined || !onFirst) {
+            problems.push(`${at} must return a type predicate on its parameter`);
+          }
+          if (tagTexts(declaration, "throws").length > 0) problems.push(`${at} never throws, so it has no @throws`);
+        } else if (name.startsWith("assert")) {
+          if (predicate?.assertsModifier === undefined || !onFirst) problems.push(`${at} must assert its first parameter`);
+          if (tagTexts(declaration, "throws").length === 0) problems.push(`${at} must say what it throws with @throws`);
+        } else {
+          problems.push(`${at}: a function of is starts with is or assert`);
+        }
+      }
+    }
+
+    expect(names.sort()).toEqual(["assert", "isArray", "isDefined", "isNonNullable", "isPlainObject"]);
+    expect(problems).toEqual([]);
   }, 30_000);
 
   test("should keep @deprecated, with a link to what to use instead, on the deprecated exports only", () => {

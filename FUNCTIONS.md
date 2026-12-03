@@ -1,6 +1,6 @@
 # API reference
 
-TSSuper has three modules, `math`, `delay` and `async`. This page explains how to import them and the conventions every function follows, and lists the functions and types of each module. The reference of each module, with every parameter, limit, default, error message and edge case, is generated from the documentation comments in the source code: [`math`](docs/api/math.md), [`delay`](docs/api/delay.md) and [`async`](docs/api/async.md). Editors show the same documentation when you hover over a function or a type. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
+TSSuper has four modules, `math`, `delay`, `async` and `is`. This page explains how to import them and the conventions every function follows, and lists the functions and types of each module. The reference of each module, with every parameter, limit, default, error message and edge case, is generated from the documentation comments in the source code: [`math`](docs/api/math.md), [`delay`](docs/api/delay.md), [`async`](docs/api/async.md) and [`is`](docs/api/is.md). Editors show the same documentation when you hover over a function or a type. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
 
 ## Contents
 
@@ -26,6 +26,12 @@ TSSuper has three modules, `math`, `delay` and `async`. This page explains how t
   - [Limiting how often a function runs](#limiting-how-often-a-function-runs): [Choosing between debounce and throttle](#choosing-between-debounce-and-throttle), [Leading and trailing calls](#leading-and-trailing-calls), [Errors in a delayed call](#errors-in-a-delayed-call), [`async.debounce`](#asyncdebounce), [`async.throttle`](#asyncthrottle), [Coming from lodash](#coming-from-lodash)
   - [Concurrency](#concurrency): [`async.mapLimit`](#asyncmaplimit)
   - [Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.DebounceProps`, `async.ThrottleProps`, `async.DebouncedFunction`, `async.ThrottledFunction`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`](#async-types)
+- [`is`](#is)
+  - [Type guards and `assert`](#type-guards-and-assert)
+  - [Choosing between a guard and `typeof`, `Array.isArray` or `instanceof`](#choosing-between-a-guard-and-typeof-arrayisarray-or-instanceof)
+  - [Missing values](#missing-values): [`is.isDefined`](#isisdefined), [`is.isNonNullable`](#isisnonnullable)
+  - [Arrays and objects](#arrays-and-objects): [`is.isArray`](#isisarray), [`is.isPlainObject`](#isisplainobject)
+  - [Assertions](#assertions): [`is.assert`](#isassert)
 
 ## Importing
 
@@ -38,46 +44,50 @@ From its subpath, which exports the module's functions and types by name (added 
 import { randomInt, round, type RandomIntProps } from "@thainanluiz/tssuper/math";
 import { fixedDelay, fixedRepeater, sleep, type FixedDelayProps } from "@thainanluiz/tssuper/delay";
 import { retry, type RetryOptions } from "@thainanluiz/tssuper/async";
+import { isPlainObject, assert } from "@thainanluiz/tssuper/is";
 
 // CommonJS
 const { randomInt, round } = require("@thainanluiz/tssuper/math");
 const { fixedDelay, fixedRepeater, sleep } = require("@thainanluiz/tssuper/delay");
 const { retry } = require("@thainanluiz/tssuper/async");
+const { isPlainObject, assert } = require("@thainanluiz/tssuper/is");
 ```
 
 From the package root, which exports each module as a namespace:
 
 ```ts
 // ES modules and TypeScript
-import { math, delay, async } from "@thainanluiz/tssuper";
+import { math, delay, async, is } from "@thainanluiz/tssuper";
 
 // CommonJS
-const { math, delay, async } = require("@thainanluiz/tssuper");
+const { math, delay, async, is } = require("@thainanluiz/tssuper");
 ```
 
 `async` is a valid name for an import or a variable, but `async.retry(...)` next to the `async` keyword is easy to misread. Code examples in these docs import the functions of `async` by name from its subpath.
 
 Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
 
-**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes 0.5 to 2.4 KB minified (0.3 to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 7.2 KB minified for `math`, 3.0 KB for `delay` and 3.9 KB for `async` (2.6, 1.2 and 1.4 KB gzipped). Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
+**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes from 56 bytes (`is.isDefined`) to 2.4 KB minified (up to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 7.2 KB minified for `math`, 3.0 KB for `delay` and 3.9 KB for `async` (2.6, 1.2 and 1.4 KB gzipped), and 0.8 KB for `is`. Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
 
 Notes:
 
 - TypeScript finds the types of the subpaths with every `moduleResolution` setting, including the legacy `node` (`node10`).
 - The subpaths need a tool that reads the `exports` field of `package.json`, as Node.js, Deno, Bun and current bundlers do. With a tool that ignores it, such as webpack 4, import from the root.
-- With ES modules, `math`, `delay` and `async` are module namespace objects, like the result of `import * as math from "..."`: they have no prototype and can't be extended. Use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`. With CommonJS, they are plain objects.
+- With ES modules, `math`, `delay`, `async` and `is` are module namespace objects, like the result of `import * as math from "..."`: they have no prototype and can't be extended. Use `Object.hasOwn(math, "randomInt")` or `"randomInt" in math` instead of `math.hasOwnProperty("randomInt")`. With CommonJS, they are plain objects.
 
 ## Conventions
 
 These rules apply to every function:
 
-- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
+- **Arguments.** A function takes a single object argument, its props. The exception, from 0.2.0 on, is a new function whose only required input is a single value, such as `delay.sleep(ms, options?)` or `math.clamp(value, options?)`: it takes that value as its first argument, followed by an optional options object. Functions added earlier, such as `delay.fixedDelay`, keep their props object. The guards of `is` take only the value, and `is.assert(value, message?)` takes a message after it instead of an options object, as `assert` does everywhere else. Any object is accepted as props or options, including class instances (properties can be getters) and objects without a prototype; `null`, primitives, arrays and functions are not. Unknown properties are ignored.
 - **Validation on the call.** The input is checked when the function is called, before any timer starts, in this order: the argument first (for a function that takes a value and options, such as `delay.sleep`, the value, then the options object), then each property in the order its type declares it, which is the order of the property tables in the reference, with its type checked before its value, and relations between properties, such as `min` greater than `max`, last. The first failure is thrown. The functions of `delay` and `async` throw on the call; their promise never rejects because of invalid input. `async.debounce` and `async.throttle` check their props when they create a function; the function they return passes its arguments on to `callback` without checking them. The one exception is a value returned by a function you pass, which can only be checked once it is returned, such as the wait returned by the `delay` function of `async.retry`: an invalid one rejects the promise with a `TypeError` or a `RangeError`.
+- **Guards accept any value.** The guards of `is` take one value of any type and return `true` or `false`. No value is invalid for them, and they never throw, not even for a revoked proxy, which makes `Array.isArray` throw. `is.assert` checks only its `message`.
 - **Two error classes.** A `TypeError` means a value has the wrong type, such as a string instead of a number, `null`, or a missing required property. A `RangeError` means the type is right but the value is not allowed, such as a number out of range, `NaN`, or a fraction where an integer is required. A message that describes both requirements is used with both classes: `delay.fixedDelay({ ms: "1000" })` throws a `TypeError` and `delay.fixedDelay({ ms: -1 })` throws a `RangeError`, with the same message. Both classes extend `Error`.
-- **Errors that aren't about the input.** They come only after the input is validated, so invalid input always gives a `TypeError` or a `RangeError`. A function that returns a promise rejects it with them; the others throw them. They come from four places:
+- **Errors that aren't about the input.** They come only after the input is validated, so invalid input always gives a `TypeError` or a `RangeError`. A function that returns a promise rejects it with them; the others throw them. They come from five places:
   - **The runtime.** A runtime without an API the function needs, such as `crypto.getRandomValues()` for `math.secureRandomInt`, gives a plain `Error`.
   - **A time limit.** When `async.timeout` runs out of time, it rejects with an `Error` named `TimeoutError`. Check it by its `name`: `error.name === "TimeoutError"` also matches the `DOMException` of `AbortSignal.timeout()`.
   - **The signal.** Aborting it rejects the promise with its reason (see [Stopping early with a signal](#stopping-early-with-a-signal)).
+  - **A failed assertion.** When its value is falsy, `is.assert` throws an `Error` named `AssertionError`, with your message or `Assertion failed`. Check it by its `name`, as for the `TimeoutError`.
   - **Your own code.** An error thrown by a function you pass, or a rejection of the promise it returns, is passed on as it came, never wrapped. `async.retry` passes on the error of the last call, and `async.mapLimit` the first error. `async.debounce` and `async.throttle` pass on the error of a call that runs at once, but a delayed call runs from a timer and has nowhere to pass its error on: see [Errors in a delayed call](#errors-in-a-delayed-call).
 - **Exact messages.** The class and the text of every error message are part of the public API (see the [versioning policy](docs/versioning.md)), and so are the `name` and the message of an error that isn't about the input, and which error is passed on. The reference lists them for each function, grouped by class, with the condition that throws each one.
 - **Optional means omitted or `undefined`.** An optional property that is absent or set to `undefined` takes its default. `null` is a value of the wrong type.
@@ -362,3 +372,77 @@ Reference: [`mapLimit`](docs/api/async.md#maplimit). Examples, from the basic us
 ### Types: `async.RetryOptions`, `async.RetryContext`, `async.TimeoutProps`, `async.DebounceProps`, `async.ThrottleProps`, `async.DebouncedFunction`, `async.ThrottledFunction`, `async.MapLimitProps`, `async.TaskSignal`, `async.AbortSignalLike`
 
 [`RetryOptions`](docs/api/async.md#retryoptions) is the type of the options of `retry`, and [`RetryContext`](docs/api/async.md#retrycontext) the type of the argument of its `delay` function: the number of the call that failed and its error. [`TimeoutProps`](docs/api/async.md#timeoutprops), [`DebounceProps`](docs/api/async.md#debounceprops), [`ThrottleProps`](docs/api/async.md#throttleprops) and [`MapLimitProps`](docs/api/async.md#maplimitprops) are the types of the props of `timeout`, `debounce`, `throttle` and `mapLimit`. [`DebouncedFunction`](docs/api/async.md#debouncedfunction) and [`ThrottledFunction`](docs/api/async.md#throttledfunction) are the types of the functions that `debounce` and `throttle` return, with the same shape. [`TaskSignal`](docs/api/async.md#tasksignal) is the type of the signal that `retry`, `timeout` and `mapLimit` pass to your function: the `AbortSignal` of the DOM or Node.js typings when your project has them, so you can pass it to `fetch` without a cast, and `AbortSignalLike` otherwise. [`AbortSignalLike`](docs/api/async.md#abortsignallike) is the type of the `signal` option, with the same shape as `delay.AbortSignalLike`. All ten are exported as types of the `async` namespace, and by name from `@thainanluiz/tssuper/async`.
+
+## `is`
+
+Type guards, which check a value of unknown type and tell TypeScript what it is, and `assert`, which stops the code when a check fails. Import them by name from `@thainanluiz/tssuper/is`. From the package root, their names keep the prefix: `is.isDefined`, `is.assert`.
+
+### Type guards and `assert`
+
+TypeScript checks the types of your code, not of the data it receives. A value that comes from outside, such as the result of `JSON.parse`, the data of a message from another window or a value read from storage, is typed `unknown`, or `any`, which turns the checks off, and TypeScript can't tell what it is.
+
+A **type guard** checks such a value while the code runs, returns `true` or `false`, and tells TypeScript what the value is when it returns `true`. Inside `if (isArray(value)) { … }`, `value` is an array; after the block, it is `unknown` again. TypeScript calls this *narrowing*. The return type of a guard says what it narrows to, as in `isArray(value): value is unknown[]`. A guard narrows only to values it returns `true` for, so the type TypeScript gives the value in the `else` branch is right too.
+
+**`assert(value, message?)`** throws when `value` is falsy, and returns nothing otherwise. Its return type, `asserts value`, tells TypeScript that the code after the call runs only when `value` is truthy, so it narrows like an `if`, without the block, by the expression you pass: after `assert(typeof name === "string", "name must be a string")`, `name` is a `string` until the end of the scope.
+
+- **A guard or `assert`?** Use a guard when both answers are normal and the code does something in each case, such as a field that may be missing. Use `assert` when a false answer means a bug, or data the code can't go on with, and an error is the right outcome.
+- **`assert` checks truthiness**, as `assert` of Node.js does: `assert(0)` and `assert("")` throw. To check that a count is defined, write `assert(count !== undefined)`.
+- **Call `assert` by a declared name.** TypeScript narrows through an assertion function only when every name in the call has a declared type. Calling it by its import, renamed or not, as `is.assert(...)` from the root, or from `import * as` works. Taken out of a namespace, as in `const { assert } = is`, its calls fail to compile with error TS2775; give the variable a type to fix it: `const check: typeof is.assert = is.assert`.
+- **A guard checks the value, not what it contains.** `isArray` tells that a value is an array, and its items are still `unknown`. To check an object with several properties, check each one, as in [`assert/02-check-parsed-data.ts`](examples/is/assert/02-check-parsed-data.ts); a schema library checks a whole shape at once.
+- **In JavaScript**, the guards are functions that return `true` or `false`, and `assert` throws in the same way. Only the narrowing, which the type checker does, is lost.
+
+### Choosing between a guard and `typeof`, `Array.isArray` or `instanceof`
+
+The module has a guard only where a built-in check gets the answer or the type wrong. Where it doesn't, use the built-in check.
+
+| You might write | What it lets through, or loses | Use instead |
+| --- | --- | --- |
+| `value !== undefined` | Nothing where you write it. As a callback, `items.filter((item) => item !== undefined)` narrows only from TypeScript 5.5 on | `items.filter(isDefined)` |
+| `value != null`, or `value !== null && value !== undefined` | The same | `items.filter(isNonNullable)` |
+| `Array.isArray(value)` | Narrows `unknown` to `any[]`, which turns off the checks of the items, and doesn't take a `readonly` array out of a union | `isArray(value)`: `unknown[]`, and the right type in both branches |
+| `typeof value === "object" && value !== null` | Arrays, dates, maps, class instances, `Math`: anything that is an object | `isPlainObject(value)`: only objects made by `{}`, `JSON.parse` or `Object.create(null)` |
+| `if (!condition) throw new Error(message)` | Nothing: it narrows too | `assert(condition, message)`, the same in one line, with an error named `AssertionError` |
+
+**Why there is no `isString`.** `typeof value === "string"`, `typeof value === "function"`, `value === null` and `value instanceof Date` narrow exactly, also a value of type `unknown`, and from TypeScript 5.5 on also as a callback of `filter`. A guard would only repeat them. The same holds for the other types that `typeof` tells apart. A number has one more question, whether `NaN` and `Infinity` count: `typeof value === "number" && Number.isFinite(value)` narrows to `number` and leaves the `else` branch right, while `Number.isFinite(value)` alone doesn't narrow. An error has its own catch: `value instanceof Error` narrows, but is `false` for an error from another realm, such as an iframe.
+
+### Missing values
+
+- **`isDefined` or `isNonNullable`?** `isDefined` drops only `undefined` and keeps `null`: use it where `null` means something, such as a price set to `null` for a product that isn't on sale. `isNonNullable` drops both.
+
+#### `is.isDefined`
+
+Returns `true` when the value isn't `undefined`; `null` counts as defined. It narrows the type to the same type without `undefined`: `string | null | undefined` becomes `string | null`, and `unknown` becomes `{} | null`. Its main use is as a callback: `items.filter(isDefined)` narrows the array in every version of TypeScript. Where you write the check yourself, `value !== undefined` does the same.
+
+Reference: [`isDefined`](docs/api/is.md#isdefined). Examples, from the basic use to the advanced ones: [`examples/is/isDefined/`](examples/is/isDefined/).
+
+#### `is.isNonNullable`
+
+Returns `true` when the value is neither `null` nor `undefined`. It narrows the type to `NonNullable<T>`: `string | null | undefined` becomes `string`, and `unknown` becomes `{}`. As with `isDefined`, its main use is as a callback, `items.filter(isNonNullable)`; where you write the check yourself, `value != null` does the same.
+
+Reference: [`isNonNullable`](docs/api/is.md#isnonnullable). Examples, from the basic use to the advanced ones: [`examples/is/isNonNullable/`](examples/is/isNonNullable/).
+
+### Arrays and objects
+
+#### `is.isArray`
+
+Returns `true` for an array, as `Array.isArray` does, including an array from another realm, and narrows the type better. `unknown` becomes `unknown[]`, not `any[]`, so TypeScript still checks what you do with the items. A `readonly` array is taken out of a union: `string | readonly string[]` becomes `readonly string[]`, and `string` in the `else` branch, where `Array.isArray` leaves the whole union. A typed array, such as a `Uint8Array`, isn't an array, and `any` stays `any`.
+
+Reference: [`isArray`](docs/api/is.md#isarray). Examples, from the basic use to the advanced ones: [`examples/is/isArray/`](examples/is/isArray/).
+
+#### `is.isPlainObject`
+
+Returns `true` for a plain object: one made by an object literal, `new Object()`, `JSON.parse` or `Object.create(null)`, also in another realm. Precisely, an object whose prototype is `null` or has no prototype itself, and that has no `Symbol.toStringTag` and no `Symbol.iterator`. So it returns `false` for arrays, dates, maps, sets, errors, promises, functions, class instances, objects made by `Object.create` from another object, `Math`, `JSON`, `arguments` and module namespaces. It narrows `unknown` to `Record<PropertyKey, unknown>`, whose properties are `unknown` until you check them; from a union such as `Settings | string`, it keeps `Settings` with its properties. Use it to check that parsed JSON is an object before you read its fields, and to tell data that `JSON.stringify` or a merge can go through from objects that keep their data elsewhere.
+
+Reference: [`isPlainObject`](docs/api/is.md#isplainobject). Examples, from the basic use to the advanced ones: [`examples/is/isPlainObject/`](examples/is/isPlainObject/).
+
+### Assertions
+
+#### `is.assert`
+
+`assert(value, message?)` throws an `Error` named `AssertionError` when `value` is falsy, and returns nothing otherwise. Its return type, `asserts value`, narrows the expression you pass for the rest of the scope: `assert(order !== undefined)` narrows `order`, and `assert(isPlainObject(data))` narrows `data`.
+
+`message` is the message of the error, `Assertion failed` by default. It can also be a function that returns the message, called only when the check fails, so a message that takes work to build costs nothing while the checks pass. If the function returns `undefined`, the default message is used, and if it throws, its error is thrown instead. A `message` that is neither a string nor a function throws a `TypeError` on every call, even when `value` is truthy, so the mistake shows at once and not on the day the check fails.
+
+The error is a plain `Error`, not a class of its own: check it with `error.name === "AssertionError"`, which also matches the error of `assert` from Node.js. If that `assert`, or the one of a test runner, is in the same file, rename one of them: `import { assert as check } from "@thainanluiz/tssuper/is"`.
+
+Reference: [`assert`](docs/api/is.md#assert). Examples, from the basic use to the advanced ones: [`examples/is/assert/`](examples/is/assert/).

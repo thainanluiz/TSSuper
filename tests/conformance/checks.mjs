@@ -6,7 +6,9 @@
  * real timers, AbortController and AbortSignal.timeout, crypto, the signal
  * given to the work (taken by the runtime's own fetch), the order of timers
  * of the same delay, the clock of a busy loop, an exception that no code can
- * catch, and the exact sum and mean.
+ * catch, the exact sum and mean, and the objects the guards inspect (module
+ * namespaces, proxies, and in browsers the objects of an iframe and
+ * document.all).
  *
  * Web APIs only (no node:*), so the same file runs on Node.js, Bun, Deno and
  * in browsers. run.mjs installs the packed package in a temporary project and
@@ -19,6 +21,7 @@
 export const MODULES = {
   async: ["debounce", "mapLimit", "retry", "throttle", "timeout"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
+  is: ["assert", "isArray", "isDefined", "isNonNullable", "isPlainObject"],
   math: [
     "clamp",
     "formatNumber",
@@ -574,6 +577,96 @@ export const CHECKS = {
       "leading and trailing must not both be false"
     );
   },
+  // is: the guards with the runtime's own objects. They answer true or
+  // false for any value, a revoked proxy included
+  "is: the guards": ({ root }) => {
+    const { is } = root;
+    equal(is.isDefined(undefined), false, "isDefined(undefined)");
+    equal(is.isDefined(null), true, "isDefined(null)");
+    equal(is.isNonNullable(null), false, "isNonNullable(null)");
+    equal(is.isNonNullable(0), true, "isNonNullable(0)");
+    equal(is.isArray([]), true, "isArray([])");
+    equal(is.isArray(new Proxy([], {})), true, "isArray of a proxy of []");
+    equal(is.isArray(new Uint8Array(1)), false, "isArray of a Uint8Array");
+    equal(is.isArray({ length: 0 }), false, "isArray({ length: 0 })");
+    equal(is.isPlainObject({ a: 1 }), true, "isPlainObject({ a: 1 })");
+    equal(is.isPlainObject(Object.create(null)), true, "isPlainObject(Object.create(null))");
+    equal(is.isPlainObject(new Proxy({}, {})), true, "isPlainObject of a proxy of {}");
+    equal(is.isPlainObject(JSON.parse('{"__proto__":null}')), true, "isPlainObject of JSON.parse");
+    equal(is.isPlainObject(structuredClone({ a: 1 })), true, "isPlainObject of structuredClone");
+    equal(is.isPlainObject(new Date(0)), false, "isPlainObject(new Date())");
+    equal(is.isPlainObject(new Map()), false, "isPlainObject(new Map())");
+    equal(is.isPlainObject(new (class Point {})()), false, "isPlainObject of an instance of a class");
+    equal(is.isPlainObject(Math), false, "isPlainObject(Math)");
+    equal(is.isPlainObject({ [Symbol.toStringTag]: "Custom" }), false, "isPlainObject with Symbol.toStringTag");
+    // A module namespace has Symbol.toStringTag "Module", and on Bun another
+    // prototype than null. The root is one where the ESM build is imported
+    // as it is; a bundle or require gives a plain object instead
+    if (Object.prototype.toString.call(root) === "[object Module]") {
+      equal(is.isPlainObject(root), false, "isPlainObject of a module namespace");
+    }
+    const { proxy, revoke } = Proxy.revocable([], {});
+    revoke();
+    equal(is.isArray(proxy), false, "isArray of a revoked proxy");
+    equal(is.isPlainObject(proxy), false, "isPlainObject of a revoked proxy");
+    const trap = () => {
+      throw new Error("trap");
+    };
+    equal(is.isPlainObject(new Proxy({}, { getPrototypeOf: trap })), false, "isPlainObject when getPrototypeOf throws");
+    equal(is.isPlainObject(new Proxy({}, { has: trap })), false, "isPlainObject when has throws");
+    equal([1, undefined, null].filter(is.isDefined).length, 2, "filter(isDefined)");
+  },
+
+  "is.assert": ({ root: { is } }) => {
+    equal(is.assert(1), undefined, "assert(1)");
+    throws(() => is.assert(0), "AssertionError", "Assertion failed");
+    throws(() => is.assert(null, "user must be signed in"), "AssertionError", "user must be signed in");
+    let built = 0;
+    const lazy = () => {
+      built++;
+      return "built when it fails";
+    };
+    is.assert(true, lazy);
+    equal(built, 0, "calls of the message function when the assertion holds");
+    throws(() => is.assert("", lazy), "AssertionError", "built when it fails");
+    equal(built, 1, "calls of the message function when it fails");
+    throws(() => is.assert(false, () => undefined), "AssertionError", "Assertion failed");
+    const error = thrownBy(() => is.assert(false));
+    equal(error?.constructor, Error, "the class of the error");
+    equal(String(error), "AssertionError: Assertion failed", "String(error)");
+    equal(Object.prototype.toString.call(error), "[object Error]", "the tag of the error");
+    throws(() => is.assert(true, 404), "TypeError", "message must be a string or a function if defined");
+  },
+
+  // An iframe gives the objects of another realm, with an Object.prototype
+  // and an Array of their own; document.all is an object that typeof calls
+  // "undefined" and that == null and ! take for null and false
+  "is: an iframe and document.all (in browsers only)": ({ root: { is } }) => {
+    if (typeof document === "undefined") return;
+    const frame = document.createElement("iframe");
+    document.documentElement.appendChild(frame);
+    try {
+      const other = frame.contentWindow;
+      ok(!(new other.Array() instanceof Array), "the iframe is another realm");
+      equal(is.isPlainObject(new other.Object()), true, "isPlainObject of an object of the iframe");
+      equal(is.isPlainObject(other.Object.create(null)), true, "isPlainObject of Object.create(null) of the iframe");
+      equal(is.isPlainObject(other.JSON.parse('{"a":1}')), true, "isPlainObject of JSON.parse of the iframe");
+      equal(is.isPlainObject(new other.Date(0)), false, "isPlainObject of a Date of the iframe");
+      equal(is.isPlainObject(new other.Array()), false, "isPlainObject of an array of the iframe");
+      equal(is.isArray(new other.Array()), true, "isArray of an array of the iframe");
+      equal(is.isArray(other.JSON.parse("[1]")), true, "isArray of JSON.parse of the iframe");
+    } finally {
+      frame.remove();
+    }
+    const all = document.all;
+    equal(typeof all, "undefined", "typeof document.all");
+    equal(is.isDefined(all), true, "isDefined(document.all)");
+    equal(is.isNonNullable(all), true, "isNonNullable(document.all)");
+    equal(is.isArray(all), false, "isArray(document.all)");
+    equal(is.isPlainObject(all), false, "isPlainObject(document.all)");
+    throws(() => is.assert(all), "AssertionError", "Assertion failed");
+  },
+
   "async.debounce and async.throttle: the error of a run": async ({ root: { async } }) => {
     // In a call or in flush(), the error goes to the caller; in the timer, it
     // comes out of the timer as it is, an uncaught exception

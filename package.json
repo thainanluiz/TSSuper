@@ -1,7 +1,7 @@
 {
   "name": "@thainanluiz/tssuper",
   "version": "0.3.1",
-  "description": "Zero-dependency TypeScript utilities: random numbers, rounding, statistics, cancellable delays, retries, timeouts, debounce, throttle and limited concurrency.",
+  "description": "Zero-dependency TypeScript utilities: random numbers, rounding, statistics, cancellable delays, retries, timeouts, debounce, throttle, limited concurrency, type guards and assert.",
   "type": "commonjs",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -16,6 +16,9 @@
       ],
       "async": [
         "./dist/async/index.d.ts"
+      ],
+      "is": [
+        "./dist/is/index.d.ts"
       ]
     }
   },
@@ -58,6 +61,16 @@
       "require": {
         "types": "./dist/async/index.d.ts",
         "default": "./dist/async/index.js"
+      }
+    },
+    "./is": {
+      "import": {
+        "types": "./dist/is/index.d.mts",
+        "default": "./dist/is/index.mjs"
+      },
+      "require": {
+        "types": "./dist/is/index.d.ts",
+        "default": "./dist/is/index.js"
       }
     },
     "./package.json": "./package.json"
@@ -105,6 +118,11 @@
     "debounce",
     "throttle",
     "concurrency",
+    "type-guard",
+    "type-guards",
+    "assert",
+    "narrowing",
+    "plain-object",
     "abort-signal",
     "promise",
     "zero-dependency",
