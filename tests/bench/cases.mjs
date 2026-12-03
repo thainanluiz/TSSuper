@@ -25,14 +25,6 @@ export const SIZES = [2, 100, 10_000, 1_000_000];
 /** The largest size, whose cases take milliseconds per call. */
 export const LARGE = 1_000_000;
 
-/**
- * The case every run measures, to read the others against the machine's
- * speed: a for loop that adds 1e6 numbers. Not reduce: Node.js inlines its
- * callback or not depending on what ran before, so the same reduce took
- * 0.5 ms in one run and 7 ms in another, where the loop took 0.6 to 0.7 ms.
- */
-export const ANCHOR = "for loop, prices, n=1000000";
-
 /** The calls of one sample of a case that takes nanoseconds. */
 const CALLS = 1000;
 
@@ -53,7 +45,13 @@ const near = (value, expected) =>
 
 const naiveSum = (values) => values.reduce((total, value) => total + value, 0);
 
-/** The naive sum the cases measure; used by them only, so its JIT state is theirs. */
+/**
+ * The naive sum the sums and means are read against, used by those cases
+ * only, so its JIT state is theirs. A for loop, not reduce: Node.js inlines
+ * the callback of reduce or not depending on what ran before, so the same
+ * reduce of 1e6 values took 0.5 ms in one run and 7 ms in another, where the
+ * loop took 0.6 to 0.7 ms.
+ */
 function loopSum(values) {
   let total = 0;
   for (let i = 0; i < values.length; i++) total += values[i];
@@ -171,14 +169,14 @@ export function defineCases({ math, async }) {
       group: "statistics",
       fn: "sumDecimal",
       n: LARGE,
-      native: ANCHOR,
+      native: `for loop, prices, n=${LARGE}`,
       call: () => math.sumDecimal(values),
       check: (v) => near(v, sum()),
     });
   }
 
   // reduce, as most code adds numbers. Its time on Node.js depends on whether
-  // the callback was inlined (see ANCHOR), so it is only for information
+  // the callback was inlined (see loopSum), so it is only for information
   {
     const sum = once(() => naiveSum(prices));
     add({

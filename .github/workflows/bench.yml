@@ -7,7 +7,9 @@ name: Benchmark
 # breaks.
 #
 # The job summary shows each case against the committed baseline
-# (tests/bench/baseline), and the artifact "bench-baseline" holds node.json
+# (tests/bench/baseline). It flags a change only when the runner has the
+# baseline's CPU model: the runners come with several, and a CPU model alone
+# changes some cases by more than twice. The artifact "bench-baseline" holds node.json
 # and bun.json in the layout of that folder. To make a run the new baseline,
 # replace the two files with its artifact and commit them; the summary prints
 # the commands with the run's id. gh run download does not overwrite a file,

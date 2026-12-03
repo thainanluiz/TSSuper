@@ -18,5 +18,4 @@ export type Case = {
 
 export declare const SIZES: readonly number[];
 export declare const LARGE: number;
-export declare const ANCHOR: string;
 export declare function defineCases(library: Library): { cases: Case[]; dispose: () => void };

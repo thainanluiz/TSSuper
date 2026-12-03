@@ -11,12 +11,15 @@ export type Result = {
   rmePercent: number;
   samples: number;
   perElementNs: number | null;
-  anchorRatio: number;
 };
 
-/** A run of the benchmark, as tests/bench/run.mjs saves it. */
+/**
+ * A run of the benchmark, as tests/bench/run.mjs saves it (schema 2). A file
+ * of schema 1 also has an anchor and a ratio to it per case, which the
+ * comparison ignores.
+ */
 export type Run = {
-  schema: 1;
+  schema: 1 | 2;
   package: string;
   commit: string | null;
   date: string;
@@ -24,18 +27,16 @@ export type Run = {
   machine: { os: string; arch: string; cpu: string; cores: number };
   tinybench: string;
   githubRun: string | null;
-  anchor: string;
   cases: Result[];
 };
 
 export type Change = {
   name: string;
   change: number | null;
-  anchorChange: number | null;
   flag: "slower" | "faster" | "new" | "gone" | null;
 };
 
-export type Comparison = { changes: Change[]; notes: string[] };
+export type Comparison = { comparable: boolean; changes: Change[]; notes: string[] };
 
 export declare const FLAG_ABOVE: number;
 export declare function formatNs(ns: number): string;

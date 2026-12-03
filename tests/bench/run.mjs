@@ -6,17 +6,15 @@
  *   bun tests/bench/run.mjs [options]    Bun, after npm run build
  *
  * Options:
- *   --filter <text>    only the cases whose name contains the text (the
- *                      anchor is always measured)
+ *   --filter <text>    only the cases whose name contains the text
  *   --save <file>      write the results as JSON, as the baseline files of
  *                      tests/bench/baseline (node.json, bun.json)
  *   --compare <file>   show how each case changed against a saved JSON
  *   --summary <file>   append the report in Markdown (a job summary)
  *
- * To compare a change on one machine, save a run before it and compare a
- * run after it with that file. Against a file from another machine, read the
- * change against the anchor (a for loop adding 1e6 prices, measured every
- * run).
+ * To compare a change, save a run before it and compare a run after it with
+ * that file, on the same machine. Only runs on the same CPU model and runtime
+ * are comparable: report.mjs flags nothing between others (see FLAG_ABOVE).
  *
  * The numbers never make it fail: it exits with an error only when a case
  * breaks. Run nothing else meanwhile: two benchmarks running together slow
@@ -29,7 +27,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { Bench } from "tinybench";
-import { ANCHOR, LARGE, defineCases } from "./cases.mjs";
+import { LARGE, defineCases } from "./cases.mjs";
 import { compare, environmentLabel, formatNs, markdownReport, textReport } from "./report.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -63,7 +61,7 @@ function commit() {
 
 const machineCpus = cpus();
 const run = {
-  schema: 1,
+  schema: 2,
   package: readJson(join(root, "package.json")).version,
   commit: commit(),
   date: new Date().toISOString(),
@@ -76,7 +74,6 @@ const run = {
   },
   tinybench: readJson(join(root, "node_modules", "tinybench", "package.json")).version,
   githubRun: process.env.GITHUB_RUN_ID ?? null,
-  anchor: ANCHOR,
   cases: [],
 };
 
@@ -118,9 +115,7 @@ function collectGarbage() {
 }
 
 const { cases, dispose } = defineCases(library);
-const selected = cases.filter(
-  (testCase) => testCase.name === ANCHOR || options.filter === undefined || testCase.name.includes(options.filter)
-);
+const selected = cases.filter((testCase) => options.filter === undefined || testCase.name.includes(options.filter));
 
 console.log(environmentLabel(run));
 console.log(`${selected.length} cases\n`);
@@ -162,9 +157,7 @@ try {
     );
   }
 
-  // Each time against the anchor's, in this same run; rounded to 4
-  // significant digits, which is more than the noise allows
-  const anchor = measured.find((entry) => entry.name === ANCHOR);
+  // Rounded to 4 significant digits, which is more than the noise allows
   const round = (value) => (value === null ? null : Number(value.toPrecision(4)));
   run.cases = measured.map((entry) => ({
     ...entry,
@@ -172,7 +165,6 @@ try {
     meanNs: round(entry.meanNs),
     rmePercent: round(entry.rmePercent),
     perElementNs: round(entry.perElementNs),
-    anchorRatio: round(entry.p50Ns / anchor.p50Ns),
   }));
 } finally {
   dispose();
@@ -181,7 +173,12 @@ try {
 let comparison;
 if (options.compare !== undefined) {
   if (existsSync(options.compare)) {
-    comparison = compare(run, readJson(options.compare));
+    // With a filter, the cases left out of this run are not "gone"
+    const previous = readJson(options.compare);
+    previous.cases = previous.cases.filter(
+      (result) => options.filter === undefined || result.name.includes(options.filter)
+    );
+    comparison = compare(run, previous);
   } else {
     console.log(`\nNo results at ${options.compare}: nothing to compare with.`);
   }

@@ -29,6 +29,7 @@ npm ci
 | `npm run test:smoke` | Builds and packs the package as `npm publish` would, installs the tarball in a temporary project, and checks it from CommonJS, ES modules and TypeScript. |
 | `npm run test:examples` | Builds the package, runs every example in `examples/` and checks that it prints what it documents, with `// =>` comments or an `Example output` block (see [Checking the output](examples/README.md#checking-the-output)). It also runs, with the same rules, the code blocks with `// =>` in the TSDoc comments of `src/`, the README and `FUNCTIONS.md`, and the fixtures of the checker itself. |
 | `npm run test:conformance` | Builds and packs the package, then runs the conformance checks on it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit, both from a bundle and from an import map. Without options it uses the runtimes and browsers it finds and skips the others with a warning; `-- --runtime <name>` picks one, and `-- --all`, which CI uses, requires all six. See [Testing on other runtimes](#testing-on-other-runtimes). |
+| `npm run bench` | Builds the package and measures its functions on Node.js, each next to native code that does a similar job. It only reports: it fails when a case breaks, never because of the times. See [Running the benchmark](#running-the-benchmark). |
 | `npm run docs` | Generates the reference of each module in `docs/api/` from the TSDoc comments in `src/`, with TypeDoc. It fails on any warning, such as an export or a property without documentation, an unknown tag or a broken link. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
@@ -67,6 +68,66 @@ npm run test:conformance -- --all            # all six, as CI runs it
 ```
 
 Without a runtime or a browser, the command skips it with a warning, so you can run it with only Node.js installed. With `--all`, a missing one fails the run. Deno needs no permission from you: the command gives it only read access to the temporary project it creates.
+
+### Running the benchmark
+
+The benchmark in `tests/bench/` measures the build in `dist/` with [tinybench](https://github.com/tinylibs/tinybench). It times each function next to native code that does a similar job, such as a `for` loop that adds the same numbers, `Float64Array.prototype.sort`, `Math.random` or `Promise.all`. It runs on Node.js and on Bun, installed as in [Testing on other runtimes](#testing-on-other-runtimes):
+
+```sh
+npm run bench                          # Node.js: builds the package, then measures every case
+npm run bench -- --filter sumDecimal   # only the cases whose name contains "sumDecimal"
+npm run build                          # Bun: build first, as the script reads dist/
+bun tests/bench/run.mjs
+```
+
+A full run takes about a minute. Run nothing else meanwhile: two benchmarks running at the same time slow each other down. The options go after `--` with npm and right after the script with Bun:
+
+- `--filter <text>`: only the cases whose name contains the text.
+- `--save <file>`: writes the results as JSON, in the format of the baseline.
+- `--compare <file>`: shows how each case changed against a saved JSON.
+- `--summary <file>`: appends the report in Markdown, as the workflow does for its job summary.
+
+**It never fails because of the times.** Before measuring, it runs each case once and checks the result, and it exits with an error only when a case throws or returns an unexpected result. The times depend on the machine and on its load, so they only inform. `npm test` also runs every case once, against `src/` and without timing it, so a renamed function or a changed parameter fails the tests rather than the next benchmark.
+
+**Reading the report.** For each case it shows:
+
+- the median time per call (p50);
+- the time per element, for the cases that work on an array;
+- the relative margin of error and the number of samples;
+- its time as a multiple of its native counterpart's, such as `1.5x for loop`.
+
+**Comparing two runs.** To see what a change does, measure it on one machine, in one session: save a run before the change, outside the repository, and compare a run after it with that file. Run it again to confirm a change before you rely on it.
+
+```sh
+npm run bench -- --save ../bench-before.json      # before the change
+npm run bench -- --compare ../bench-before.json   # after it
+```
+
+The comparison shows the change of each case's time per call, in the Change column. With `--filter`, it compares only the cases that match. A function of the package whose time changed by more than 1.5 times, either way, is flagged `⚠ slower` or `faster`. The native cases are references and are never flagged, and a smaller change shows in the column without a flag. A flag only informs.
+
+Flags need two runs on the same runtime and version, and on the same CPU model and number of cores: a CPU model alone changes some cases by more than twice. When the two runs differ in any of these, a note says so and nothing is flagged.
+
+**The baseline.** `tests/bench/baseline/node.json` and `bun.json` hold one run of the [Benchmark workflow](.github/workflows/bench.yml), on a GitHub runner, with the Node.js and Bun versions set in the workflow. Each file records:
+
+- the version of the package and the commit it measured, which is not the commit that added the file;
+- the date and the id of the workflow run;
+- the runtime and its version;
+- the machine: operating system, architecture, CPU model and number of cores;
+- the version of tinybench.
+
+Its numbers describe that runner at that commit. They are neither a target nor a promise of speed, and a run on another machine will differ. Each run of the workflow compares against them, but it flags a change only when its runner has the baseline's CPU model: GitHub's runners come with several. Don't save a local run over them: the baseline comes only from the workflow.
+
+**Updating the baseline.** The Benchmark workflow runs only when a maintainer starts it, from Actions > Benchmark > Run workflow, and it never fails because of the times. It measures Node.js and then Bun on the same runner, shows each against the committed baseline in the job summary, and uploads the two files as the artifact `bench-baseline`, kept for 90 days. To make a run the new baseline:
+
+1. Run the commands that its job summary prints, which include the id of the run. They need the [GitHub CLI](https://cli.github.com/), logged in:
+
+   ```sh
+   rm -f tests/bench/baseline/node.json tests/bench/baseline/bun.json
+   gh run download <run id> --repo thainanluiz/TSSuper --name bench-baseline --dir tests/bench/baseline
+   ```
+
+   The old files go first because `gh run download` doesn't overwrite a file.
+2. Commit `node.json` and `bun.json`.
 
 ## Project structure
 

@@ -3,13 +3,13 @@
  * - each case runs once, against src, and its result is checked, so a renamed
  *   function or a changed parameter breaks npm test, not the next benchmark;
  * - the cases cover the functions and sizes the baseline keeps;
- * - the report compares two runs against the anchor, and flags only what
- *   changed beyond FLAG_ABOVE.
+ * - the report compares two runs, and flags only the functions of the
+ *   package that changed beyond FLAG_ABOVE, between comparable runs.
  * npm run bench measures the build (tests/bench/run.mjs).
  */
 import { afterAll, describe, expect, test } from "vitest";
 import { tssuper } from "../helpers/subject";
-import { ANCHOR, LARGE, SIZES, defineCases, type Case } from "./cases.mjs";
+import { SIZES, defineCases, type Case } from "./cases.mjs";
 import {
   FLAG_ABOVE,
   compare,
@@ -34,13 +34,11 @@ describe("the cases of the benchmark", () => {
     expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
   });
 
-  test("should measure the anchor, a native case of 1e6 values", () => {
-    expect(cases.find((testCase) => testCase.name === ANCHOR)).toMatchObject({ fn: null, n: LARGE });
-  });
-
-  test("should read each case against a native case that exists", () => {
+  test("should read each function of the package against a native case that exists", () => {
     const natives = new Set(cases.filter((testCase) => testCase.fn === null).map((testCase) => testCase.name));
-    const wrong = cases.filter((testCase) => testCase.native !== null && !natives.has(testCase.native));
+    const wrong = cases.filter(
+      (testCase) => (testCase.fn !== null || testCase.native !== null) && !natives.has(testCase.native ?? "")
+    );
     expect(wrong.map((testCase) => testCase.name)).toEqual([]);
   });
 
@@ -69,10 +67,10 @@ describe("the cases of the benchmark", () => {
 });
 
 describe("the report", () => {
-  const result = (name: string, p50Ns: number, anchorRatio: number): Result => ({
+  const result = (name: string, p50Ns: number, fn: string | null = name): Result => ({
     name,
     group: "statistics",
-    fn: null,
+    fn,
     n: null,
     calls: 1,
     native: null,
@@ -81,23 +79,23 @@ describe("the report", () => {
     rmePercent: 1,
     samples: 10,
     perElementNs: null,
-    anchorRatio,
   });
   const runOf = (cases: Result[], changes: Partial<Run> = {}): Run => ({
-    schema: 1,
+    schema: 2,
     package: "0.3.2",
     commit: "73a3f66aa",
     date: "2026-12-03T12:00:00.000Z",
-    runtime: { name: "node", version: "24.11.0" },
-    machine: { os: "linux 6.8", arch: "x64", cpu: "A CPU", cores: 4 },
+    runtime: { name: "node", version: "24.22.3" },
+    machine: { os: "linux 7.0", arch: "x64", cpu: "A CPU", cores: 4 },
     tinybench: "6.2.3",
     githubRun: null,
-    anchor: "anchor",
     cases,
     ...changes,
   });
+  const flags = ({ changes }: { changes: { name: string; flag: string | null }[] }) =>
+    changes.map(({ name, flag }) => [name, flag]);
 
-  test("should print times with a unit", () => {
+  test("should print times, changes and ratios with a unit", () => {
     expect([0.85, 95, 1349, 13_489, 104_000_000, 1_200_000_000].map(formatNs)).toEqual([
       "0.85 ns",
       "95 ns",
@@ -110,67 +108,82 @@ describe("the report", () => {
     expect([0.94, 9.96, 69.5, 6230].map(formatRatio)).toEqual(["0.9x", "10.0x", "70x", "6230x"]);
   });
 
-  test("should not flag a case when the whole machine is slower", () => {
-    const before = runOf([result("anchor", 100, 1), result("sum", 1000, 10)]);
-    const after = runOf([result("anchor", 200, 1), result("sum", 2000, 10)]);
-    const { changes, notes } = compare(after, before);
-    expect(changes.map(({ name, change, anchorChange, flag }) => [name, change, anchorChange, flag])).toEqual([
-      ["anchor", 1, 0, null],
-      ["sum", 1, 0, null],
-    ]);
-    expect(notes).toEqual([]);
-  });
-
-  test("should flag a case that changed beyond the limit against the anchor, either way", () => {
+  test("should flag a function of the package beyond the limit either way, on the same CPU and runtime", () => {
     const limit = 1 + FLAG_ABOVE;
-    const before = runOf([result("anchor", 100, 1), result("slower", 100, 1), result("faster", 100, 1), result("same", 100, 1)]);
+    const before = runOf([result("slower", 100), result("faster", 100), result("within", 100), result("native", 100, null)]);
     const after = runOf([
-      result("anchor", 100, 1),
-      result("slower", 100 * limit * 1.01, limit * 1.01),
-      result("faster", 100 / (limit * 1.01), 1 / (limit * 1.01)),
-      result("same", 100 * limit * 0.99, limit * 0.99),
+      result("slower", 100 * limit * 1.01),
+      result("faster", 100 / (limit * 1.01)),
+      result("within", 100 * limit * 0.99),
+      result("native", 100 * limit * 2, null),
     ]);
-    expect(compare(after, before).changes.map(({ name, flag }) => [name, flag])).toEqual([
-      ["anchor", null],
+    const comparison = compare(after, before);
+    expect(comparison.comparable).toBe(true);
+    expect(comparison.notes).toEqual([]);
+    expect(flags(comparison)).toEqual([
       ["slower", "slower"],
       ["faster", "faster"],
-      ["same", null],
+      ["within", null],
+      ["native", null],
     ]);
+    expect(comparison.changes[3]?.change).toBeCloseTo(2 * limit - 1);
   });
 
-  test("should list the new and the gone cases, and say when the runs differ", () => {
-    const before = runOf([result("anchor", 100, 1), result("old", 100, 1)]);
-    const after = runOf([result("anchor", 100, 1), result("new", 100, 1)], {
-      runtime: { name: "bun", version: "1.4.4" },
-      machine: { os: "linux 6.8", arch: "x64", cpu: "Another CPU", cores: 4 },
-    });
-    const { changes, notes } = compare(after, before);
-    expect(changes.map(({ name, flag }) => [name, flag])).toEqual([
-      ["anchor", null],
+  test("should flag nothing between different CPUs or runtimes, and say why", () => {
+    const before = runOf([result("sum", 100)]);
+    const twice = [result("sum", 300)];
+    const otherCpu = compare(runOf(twice, { machine: { os: "linux 7.0", arch: "x64", cpu: "Another CPU", cores: 4 } }), before);
+    const otherVersion = compare(runOf(twice, { runtime: { name: "node", version: "26.12.1" } }), before);
+    const otherRuntime = compare(runOf(twice, { runtime: { name: "bun", version: "1.4.4" } }), before);
+    for (const comparison of [otherCpu, otherVersion, otherRuntime]) {
+      expect(comparison.comparable).toBe(false);
+      expect(flags(comparison)).toEqual([["sum", null]]);
+      expect(comparison.changes[0]?.change).toBe(2);
+    }
+    const nothing = "Nothing is flagged: only runs on the same CPU model and runtime are comparable.";
+    expect(otherCpu.notes).toEqual([
+      "Different CPUs (A CPU, 4 cores, before): a CPU model alone changes some cases by more than twice.",
+      nothing,
+    ]);
+    expect(otherVersion.notes).toEqual(["Different versions of the runtime (Node.js 24.22.3 before).", nothing]);
+    expect(otherRuntime.notes).toEqual(["Different runtimes (Node.js 24.22.3 before): the changes compare two engines.", nothing]);
+  });
+
+  test("should list the new and the gone cases", () => {
+    const comparison = compare(runOf([result("kept", 100), result("new", 100)]), runOf([result("kept", 100), result("old", 100)]));
+    expect(flags(comparison)).toEqual([
+      ["kept", null],
       ["new", "new"],
       ["old", "gone"],
     ]);
-    expect(notes).toEqual([
-      "Different runtimes (Node.js 24.11.0 before): the changes compare two engines.",
-      "Different machines (A CPU, 4 cores, before): read the change against the anchor.",
-    ]);
+  });
+
+  test("should read a baseline of schema 1, with its anchor, as one of schema 2", () => {
+    const old = {
+      ...runOf([{ ...result("sum", 100), anchorRatio: 0.5 } as Result]),
+      schema: 1 as const,
+      anchor: "for loop",
+    };
+    expect(flags(compare(runOf([result("sum", 200)]), old))).toEqual([["sum", "slower"]]);
   });
 
   test("should print one row per case, and the gone ones, in both formats", () => {
-    const before = runOf([result("anchor", 100, 1), result("gone", 100, 1)]);
-    const after = runOf([result("anchor", 100, 1), { ...result("sum | n=2", 300, 3), native: "anchor", perElementNs: 150 }]);
+    const before = runOf([result("loop", 100, null), result("gone", 100)]);
+    const after = runOf([result("loop", 100, null), { ...result("sum | n=2", 300), native: "loop", perElementNs: 150 }]);
     const comparison = compare(after, before);
 
     const text = textReport(after, comparison).split("\n");
-    expect(text[0]).toBe("Node.js 24.11.0 · linux 6.8 x64 · A CPU (4 cores) · @thainanluiz/tssuper 0.3.2 (73a3f66) · tinybench 6.2.3 · 2026-12-03T12:00:00.000Z");
-    expect(text.find((line) => line.startsWith("sum | n=2"))).toMatch(/^sum \| n=2 +300 ns +150 ns +±1\.0% +10 +3\.0x anchor +new$/);
+    expect(text[0]).toBe(
+      "Node.js 24.22.3 · linux 7.0 x64 · A CPU (4 cores) · @thainanluiz/tssuper 0.3.2 (73a3f66) · tinybench 6.2.3 · 2026-12-03T12:00:00.000Z"
+    );
+    expect(text.find((line) => line.startsWith("sum | n=2"))).toMatch(/^sum \| n=2 +300 ns +150 ns +±1\.0% +10 +3\.0x loop +new$/);
     expect(text.find((line) => line.startsWith("gone"))).toMatch(/^gone +gone$/);
 
     const markdown = markdownReport(after, comparison).split("\n");
     const table = markdown.filter((line) => line.startsWith("|"));
-    expect(markdown[0]).toBe("### Node.js 24.11.0");
+    expect(markdown[0]).toBe("### Node.js 24.22.3");
     expect(table).toHaveLength(2 + 3);
-    expect(table[3]).toBe("| sum \\| n=2 | 300 ns | 150 ns | ±1.0% | 10 | 3.0x anchor |  |  | new |");
+    expect(table[3]).toBe("| sum \\| n=2 | 300 ns | 150 ns | ±1.0% | 10 | 3.0x loop |  | new |");
     // Every row has as many cells as the header
     const cells = (line: string) => line.split(/(?<!\\)\|/).length;
     expect(new Set(table.map(cells)).size).toBe(1);
