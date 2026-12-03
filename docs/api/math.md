@@ -6,10 +6,8 @@ Random numbers, rounding, limits and statistics: [randomInt](#randomint),
 [meanBinary](#meanbinary), [medianDecimal](#mediandecimal) and [medianBinary](#medianbinary). Only
 [secureRandomInt](#securerandomint) is suitable for values that must be hard to
 predict. [formatNumber](#formatnumber) is deprecated: use [round](#round), which rounds
-the same way. [sum](#sum), [mean](#mean) and [median](#median) are deprecated
-too: [sumBinary](#sumbinary), [meanBinary](#meanbinary) and [medianBinary](#medianbinary) give the
-same results, the decimal functions add the numbers as JavaScript prints
-them, and version 0.3.0 removes the three.
+the same way. The decimal statistics use the numbers as JavaScript prints
+them, and the binary ones the values it stores.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -177,92 +175,6 @@ console.log(round(1.005, { decimalPlaces: 2 })); // => 1.01
 #### Since
 
 0.0.7
-
-***
-
-### ~~mean()~~
-
-> **mean**(`values`): `number`
-
-The arithmetic mean of an array of numbers: the exact mean, rounded once to
-the nearest number.
-
-#### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `values` | readonly `number`[] | The numbers to average, a non-empty array of finite numbers. |
-
-#### Returns
-
-`number`
-
-The mean. It is never `-0`.
-
-#### Deprecated
-
-`mean` keeps working, but it averages the binary values of the
-numbers exactly, and that surprises with values typed by people:
-`mean([0.1, 0.2])` is `0.15000000000000002`. Version 0.3.0 replaces it with
-`meanDecimal`, which averages the decimal values as JavaScript prints them,
-and `meanBinary`, which keeps what `mean` does today, and removes `mean`.
-Until then, keep amounts of money in integer cents, or round the mean with
-[round](#round).
-
-#### Remarks
-
-**One rounding.** Adding the numbers one by one and dividing by the length
-rounds at every step, and dividing the exact [sum](#sum) still rounds twice.
-`mean` returns the exact mean rounded once (to the nearest number, ties to
-even), so the mean of any number of copies of a value is that value. The
-order of the values doesn't change the result.
-
-**Always finite.** The mean of finite numbers is finite, even when their sum
-is too large for a number: `mean([Number.MAX_VALUE, Number.MAX_VALUE])`
-returns `Number.MAX_VALUE`.
-
-**Input.** It accepts the same input as [sum](#sum), except an empty array,
-which has no mean: only an array whose elements are all finite numbers.
-Typed arrays, sets and other iterables throw a `TypeError` without being
-read, so spread them into an array first, as in `mean([...set])`. A hole of
-a sparse array counts as `undefined`. The array is not changed. Keeping the
-mean exact takes about as long as [sum](#sum), several times as long as a
-plain `reduce`, and a few times longer than that when the values add up
-beyond `Number.MAX_VALUE`.
-
-The result is never `-0`: `mean([-0])` and `mean([-0, 0])` return `0`.
-
-Invalid input throws a `TypeError` for a value of the wrong type and a
-`RangeError` for a value of the right type that is not allowed.
-
-#### Throws
-
-`TypeError`
-- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
-- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
-
-#### Throws
-
-`RangeError`
-- `values must be a non-empty array`: `values` is an empty array.
-- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
-
-#### Example
-
-```ts
-import { mean } from "@thainanluiz/tssuper/math";
-
-console.log(mean([4, 5, 3, 5, 4])); // => 4.2
-console.log(mean([0.1, 0.2])); // => 0.15000000000000002
-```
-
-#### See
-
-[examples/math/mean/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/mean), from the basic use to the advanced ones
-
-#### Since
-
-0.2.1
 
 ***
 
@@ -439,92 +351,6 @@ console.log(meanDecimal([0.1, 0.2, 0.4])); // => 0.23333333333333334
 #### Since
 
 0.3.0
-
-***
-
-### ~~median()~~
-
-> **median**(`values`): `number`
-
-The median of an array of numbers: the middle value in numeric order or,
-for an even length, the exact midpoint of the two middle values, rounded
-once.
-
-#### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `values` | readonly `number`[] | The numbers, a non-empty array of finite numbers. It is not changed. |
-
-#### Returns
-
-`number`
-
-The median. It is never `-0`.
-
-#### Deprecated
-
-`median` keeps working, but with an even number of values it
-returns the exact midpoint of the two binary values in the middle, and that
-surprises with values typed by people: `median([0.1, 0.2])` is
-`0.15000000000000002`. With an odd number of values, it returns one of them,
-unchanged. Version 0.3.0 replaces it with a new function and removes
-`median`. Until then, keep amounts of money in integer cents, or round the
-median with [round](#round).
-
-#### Remarks
-
-**Sorted by value, on a copy.** The values are copied and sorted
-numerically, so the array passed in is not changed. This avoids two
-pitfalls of `sort()`: it changes the array, and without a comparator it
-sorts numbers as text, so `[10, 9, 1, 2].sort()` gives `[1, 10, 2, 9]`.
-
-**Even length.** The median is the midpoint of the two middle values,
-rounded once to the nearest number (ties to even). It never overflows:
-`median([Number.MAX_VALUE, Number.MAX_VALUE])` returns `Number.MAX_VALUE`.
-
-**Input.** It accepts the same input as [sum](#sum), except an empty array,
-which has no median: only an array whose elements are all finite numbers.
-Typed arrays, sets and other iterables throw a `TypeError` without being
-read, so spread them into an array first, as in `median([...set])`. A hole
-of a sparse array counts as `undefined`. The values are checked before they
-are copied, so a value that is not a number is never converted. The copy
-takes 8 bytes per value, and sorting it takes time proportional to
-`n log n`.
-
-The result is never `-0`: `median([-0])` and `median([-0, 0])` return `0`.
-
-Invalid input throws a `TypeError` for a value of the wrong type and a
-`RangeError` for a value of the right type that is not allowed.
-
-#### Throws
-
-`TypeError`
-- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
-- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
-
-#### Throws
-
-`RangeError`
-- `values must be a non-empty array`: `values` is an empty array.
-- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
-
-#### Example
-
-```ts
-import { median } from "@thainanluiz/tssuper/math";
-
-console.log(median([3, 1, 2])); // => 2
-console.log(median([10, 9, 1, 2])); // => 5.5
-```
-
-#### See
-
-[examples/math/median/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/median), from the basic use to the advanced ones
-
-#### Since
-
-0.2.1
 
 ***
 
@@ -1054,95 +880,6 @@ console.log(code); // => 048213 (000000 to 999999)
 #### See
 
 [examples/math/secureRandomInt/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/secureRandomInt), from the basic use to the advanced ones
-
-#### Since
-
-0.2.1
-
-***
-
-### ~~sum()~~
-
-> **sum**(`values`): `number`
-
-Add an array of numbers: the exact sum, rounded once to the nearest number.
-
-#### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `values` | readonly `number`[] | The numbers to add, an array of finite numbers. |
-
-#### Returns
-
-`number`
-
-The sum, `0` for an empty array. It is never `-0`.
-
-#### Deprecated
-
-`sum` keeps working, but it adds the binary values of the
-numbers exactly, as `Math.sumPrecise` does, and that surprises with values
-typed by people: `sum([0.1, 0.2])` is `0.30000000000000004`, and
-`sum([19.99, 5.01, 0.1])` is `25.099999999999998`, where adding them one by
-one gives `25.1`. Version 0.3.0 replaces it with `sumDecimal`, which adds the
-decimal values as JavaScript prints them, and `sumBinary`, which keeps what
-`sum` does today, and removes `sum`. Until then, keep amounts of money in
-integer cents, or round the total with [round](#round).
-
-#### Remarks
-
-**One rounding.** Adding the numbers one by one, as `reduce` does, rounds
-after each step, and the errors add up. `sum` keeps the running sum exact
-and rounds only the final result (to the nearest number, ties to even), so
-`[1e16, 1, -1e16]` gives `1` where adding in order gives `0`. The order of
-the values doesn't change the result.
-
-This is the result of the standard `Math.sumPrecise`, which not every
-runtime has yet, with one difference: `sum` never returns `-0`, so `sum([])`
-and `sum([-0, -0])` return `0`, where `Math.sumPrecise` returns `-0`.
-
-**Overflow.** A partial sum too large for a number doesn't change the
-result: `sum([1e308, 1e308, -1e308])` returns `1e308`, where adding in order
-gives `Infinity`. Only when the exact sum itself rounds above
-`Number.MAX_VALUE` is the result `Infinity`, or `-Infinity` below
-`-Number.MAX_VALUE`: `sum([Number.MAX_VALUE, Number.MAX_VALUE])` returns
-`Infinity`. It never throws for this.
-
-**Input.** Only arrays are accepted: typed arrays, sets and other iterables
-throw a `TypeError` without being read, so spread them into an array first,
-as in `sum([...set])`. Every element must be a finite number; a hole of a
-sparse array counts as `undefined`. The array is not changed, and there is
-no limit on its length: it is read in a loop, without spreading it into a
-call. Keeping the sum exact takes several times as long as a plain
-`reduce`, more when the magnitudes of the numbers are far apart.
-
-Invalid input throws a `TypeError` for a value of the wrong type and a
-`RangeError` for a value of the right type that is not allowed.
-
-#### Throws
-
-`TypeError`
-- `values must be an array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
-- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
-
-#### Throws
-
-`RangeError`
-- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
-
-#### Example
-
-```ts
-import { sum } from "@thainanluiz/tssuper/math";
-
-console.log(sum([1e16, 1, -1e16])); // => 1
-console.log(sum([0.1, 0.2])); // => 0.30000000000000004
-```
-
-#### See
-
-[examples/math/sum/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sum), from the basic use to the advanced ones
 
 #### Since
 

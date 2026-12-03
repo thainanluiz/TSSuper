@@ -52,7 +52,7 @@ npm test -- -t "validation order"       # tests whose full name matches a regula
 
 ### Testing on other runtimes
 
-The test suite runs on Node.js. `npm run test:conformance` checks the packed package where users run it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit. For each of the 15 functions it makes a valid call, and for most of them it checks an exact error message. It also checks what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of `math.sum` and `math.mean` (see [Runtime support](README.md#runtime-support)).
+The test suite runs on Node.js. `npm run test:conformance` checks the packed package where users run it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit. For each of the 18 functions it makes a valid call, and for most of them it checks an exact error message. It also checks what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of `math.sum` and `math.mean` (see [Runtime support](README.md#runtime-support)).
 
 What it needs, besides Node.js:
 

@@ -1,5 +1,5 @@
 import { checkValues } from "../utils/checkValues";
-import { exactMedian } from "../utils/exactMedian";
+import { middleValues } from "../utils/middleValues";
 
 /**
  * The median of an array of numbers by their binary values: the middle value
@@ -74,5 +74,14 @@ export function medianBinary(values: readonly number[]): number {
     throw new RangeError("values must be a non-empty array");
   }
 
-  return exactMedian(values);
+  const [below, above] = middleValues(values);
+
+  // (a + b) / 2 rounds once, and gives a itself when both are the same value
+  // (an odd length): doubling and halving are exact. When a + b overflows,
+  // both are huge and of the same sign, so halving each is exact and
+  // a / 2 + b / 2 rounds once too.
+  let result = (below + above) / 2;
+  if (!Number.isFinite(result)) result = below / 2 + above / 2;
+
+  return result === 0 ? 0 : result;
 }

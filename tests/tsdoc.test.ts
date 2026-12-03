@@ -37,11 +37,6 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const DEPRECATED: Record<string, readonly string[]> = {
   "math.FormatNumberProps": ["{@link round}", "{@link RoundOptions}", "1.0.0"],
   "math.formatNumber": ["{@link round}", "1.0.0"],
-  // Replaced in 0.3.0 by functions that don't exist yet: their names go in
-  // code, not in a {@link}, and round is the link, to use in the meantime
-  "math.sum": ["0.3.0", "`sumDecimal`", "`sumBinary`", "{@link round}"],
-  "math.mean": ["0.3.0", "`meanDecimal`", "`meanBinary`", "{@link round}"],
-  "math.median": ["0.3.0", "{@link round}"],
 };
 
 /**

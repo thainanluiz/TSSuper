@@ -39,17 +39,14 @@ const MODULES = {
   math: [
     "clamp",
     "formatNumber",
-    "mean",
     "meanBinary",
     "meanDecimal",
-    "median",
     "medianBinary",
     "medianDecimal",
     "randomFloat",
     "randomInt",
     "round",
     "secureRandomInt",
-    "sum",
     "sumBinary",
     "sumDecimal",
   ],
@@ -85,30 +82,18 @@ const SHARED_MARKERS = {
   // Each function keeps only its own source of randomness
   "Math.random": ["randomFloat", "randomInt"],
   getRandomValues: ["secureRandomInt"],
-  [declaration("exactAdd")]: ["mean", "meanBinary", "sum", "sumBinary"],
-  [declaration("exactRound")]: ["mean", "meanBinary", "sum", "sumBinary"],
-  [declaration("exactSum")]: ["sum", "sumBinary"],
-  [declaration("exactMean")]: ["mean", "meanBinary"],
-  [declaration("nextNumber")]: ["mean", "meanBinary"],
-  [declaration("subtractProduct")]: ["mean", "meanBinary"],
-  // The sorted copy and its two middle values, for every median; the binary
-  // midpoint, for the binary ones only
-  [declaration("middleValues")]: ["median", "medianBinary", "medianDecimal"],
-  [declaration("exactMedian")]: ["median", "medianBinary"],
+  [declaration("exactAdd")]: ["meanBinary", "sumBinary"],
+  [declaration("exactRound")]: ["meanBinary", "sumBinary"],
+  [declaration("exactSum")]: ["sumBinary"],
+  [declaration("exactMean")]: ["meanBinary"],
+  [declaration("nextNumber")]: ["meanBinary"],
+  [declaration("subtractProduct")]: ["meanBinary"],
+  // The sorted copy and its two middle values, for both medians
+  [declaration("middleValues")]: ["medianBinary", "medianDecimal"],
   // The decimal forms keep their own code, and none of the binary one
   [declaration("decimalSum")]: ["meanDecimal", "medianDecimal", "sumDecimal"],
   [declaration("roundQuotient")]: ["meanDecimal", "medianDecimal", "sumDecimal"],
-  [declaration("checkValues")]: [
-    "mean",
-    "meanBinary",
-    "meanDecimal",
-    "median",
-    "medianBinary",
-    "medianDecimal",
-    "sum",
-    "sumBinary",
-    "sumDecimal",
-  ],
+  [declaration("checkValues")]: ["meanBinary", "meanDecimal", "medianBinary", "medianDecimal", "sumBinary", "sumDecimal"],
   [declaration("roundDecimal")]: ["formatNumber", "round"],
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: WITH_MS,
@@ -258,16 +243,10 @@ async function check(tssuper) {
   assert.equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01);
   assert.equal(math.round(1.005, { decimalPlaces: 2 }), 1.01);
   assert.equal(math.round(-2.5), -3);
-  // The exact sum, rounded once
-  assert.equal(math.sum([0.1, 0.2, 0.3]), 0.6);
-  assert.equal(math.sum([1e308, 1e308, -1e308]), 1e308);
-  assert.equal(math.sum([]), 0);
-  // The exact mean, rounded once, and the median of a sorted copy
-  assert.equal(math.mean([0.1, 0.2, 0.3]), 0.2);
-  assert.equal(math.mean([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE);
+  // The binary forms: the exact sum, mean and median of the binary values,
+  // rounded once
   const unsorted = [10, 9, 1, 2];
-  assert.equal(math.median(unsorted), 5.5);
-  // The binary forms that replace sum, mean and median in 0.3.0
+  assert.equal(math.sumBinary([]), 0);
   assert.equal(math.sumBinary([0.1, 0.2]), 0.30000000000000004);
   assert.equal(math.sumBinary([1e308, 1e308, -1e308]), 1e308);
   assert.equal(math.meanBinary([0.1, 0.2, 0.3]), 0.2);
@@ -445,13 +424,9 @@ async function check(tssuper) {
     name: "RangeError",
     message: "min must be less than or equal to max (max defaults to 1)",
   });
-  assert.throws(() => math.sum([1, , 3]), {
+  assert.throws(() => math.sumBinary([1, , 3]), {
     name: "TypeError",
     message: "values[1] must be a finite number",
-  });
-  assert.throws(() => math.mean([]), {
-    name: "RangeError",
-    message: "values must be a non-empty array",
   });
   assert.throws(() => math.sumBinary(new Set([1])), {
     name: "TypeError",
@@ -474,10 +449,6 @@ async function check(tssuper) {
     message: "values must be a non-empty array",
   });
   assert.throws(() => math.medianDecimal(["0.1"]), {
-    name: "TypeError",
-    message: "values[0] must be a finite number",
-  });
-  assert.throws(() => math.median(["3"]), {
     name: "TypeError",
     message: "values[0] must be a finite number",
   });
@@ -610,17 +581,14 @@ import {
 import {
   clamp,
   formatNumber,
-  mean,
   meanBinary,
   meanDecimal,
-  median,
   medianBinary,
   medianDecimal,
   randomFloat,
   randomInt,
   round,
   secureRandomInt,
-  sum,
   sumBinary,
   sumDecimal,
   type ClampOptions,
@@ -721,9 +689,10 @@ math.round(1.005, 2);
 math.randomFloat(1, 2);
 // @ts-expect-error the bounds of secureRandomInt go in the props
 math.secureRandomInt(1, 6);
-export const total: number = math.sum([0.1, 0.2, 0.3]);
-// @ts-expect-error sum takes an array, not a typed array
-math.sum(new Float64Array(2));
+// @ts-expect-error sum was removed in 0.3.0: sumDecimal and sumBinary replace it
+math.sum([0.1, 0.2, 0.3]);
+// @ts-expect-error sumDecimal takes an array, not a typed array
+math.sumDecimal(new Float64Array(2));
 // @ts-expect-error ms is required
 delay.fixedDelay({});
 
@@ -749,16 +718,6 @@ export const subpathSecureRange: SecureRandomIntProps = secureRange;
 export const sameSecureRandomInt: typeof math.secureRandomInt = secureRandomInt;
 export const forwardedSecureRange: SecureRandomIntProps = { min: maybeBound, max: maybeBound };
 declare const readonlyValues: readonly number[];
-export const subpathTotal: number = sum(readonlyValues);
-export const tupleTotal: number = sum([1, 2, 3] as const);
-export const sameSum: typeof math.sum = sum;
-export const average: number = math.mean([0.1, 0.2, 0.3]);
-export const middle: number = math.median([10, 9, 1] as const);
-export const subpathAverage: number = mean(readonlyValues);
-export const subpathMiddle: number = median(readonlyValues);
-export const sameStatistics: [typeof math.mean, typeof math.median] = [mean, median];
-// @ts-expect-error median takes an array, not a Set
-median(new Set([1]));
 export const binaryTotal: number = math.sumBinary([0.1, 0.2] as const);
 export const subpathBinaryAverage: number = meanBinary(readonlyValues);
 export const subpathBinaryMiddle: number = medianBinary(readonlyValues);

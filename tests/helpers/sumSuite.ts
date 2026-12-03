@@ -1,8 +1,7 @@
 /**
- * The tests of a function that sums like math.sum: the exact sum of the
- * binary values, rounded once (what Math.sumPrecise gives). Shared by sum,
- * deprecated and removed in 0.3.0, and sumBinary, which keeps its behavior,
- * so both get the same cases.
+ * The tests of a function that sums like math.sumBinary: the exact sum of the
+ * binary values, rounded once (what Math.sumPrecise gives). Written for sum,
+ * which sumBinary replaced in 0.3.0 with the same behavior.
  */
 import { describe, expect, test } from "vitest";
 import { expectError } from "./errors";

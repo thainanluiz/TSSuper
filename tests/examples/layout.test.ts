@@ -1,10 +1,14 @@
 /**
  * Where the examples are: a folder per exported function,
  * examples/<module>/<function>/, with its examples numbered from 01 without
- * gaps (01-basic.ts, 02-..., from the most basic use to the most advanced),
- * and, next to the folders, only the index files that the type declarations
- * of published versions link to. tests/examples/run.mjs runs the examples;
- * this only checks where they are.
+ * gaps (01-basic.ts, 02-..., from the most basic use to the most advanced).
+ *
+ * No link of a published version may break: every path in examples/ that a
+ * published package links to (its type declarations, README and CHANGELOG)
+ * stays. Next to the folders, an index file of comments only points to a
+ * folder; the folder of a removed function keeps only a README.md that points
+ * to the folders of its replacements. tests/examples/run.mjs runs the
+ * examples; this only checks where they are.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -19,24 +23,47 @@ const WITHOUT_FOLDER: Record<string, string> = {
   "math.formatNumber": "deprecated: its index file points to the folder of math.round",
 };
 
-// The example files the type declarations of published versions link to
-// (with @see, up to 0.2.1), as paths in examples/. They stay as index files,
-// and no other file may sit next to the folders.
+// Every path in examples/ that a published version links to (src, README.md
+// and CHANGELOG.md of v0.1.0 to v0.2.3, which go in the package), a folder
+// with a trailing /. A new release that links to a new path adds it here.
 const PUBLISHED = [
+  "async/mapLimit/",
+  "async/retry/",
+  "async/timeout/",
+  "delay/fixedDelay/",
   "delay/fixedDelay.ts",
+  "delay/fixedRepeater/",
   "delay/fixedRepeater.ts",
   "delay/fixedRepeaterAsync.ts",
+  "delay/sleep/",
   "delay/sleep.ts",
+  "math/clamp/",
   "math/clamp.ts",
   "math/formatNumber.ts",
+  "math/mean/",
   "math/mean.ts",
+  "math/median/",
   "math/median.ts",
+  "math/randomFloat/",
   "math/randomFloat.ts",
+  "math/randomInt/",
   "math/randomInt.ts",
+  "math/round/",
   "math/round.ts",
+  "math/round/06-replace-format-number.ts",
+  "math/secureRandomInt/",
   "math/secureRandomInt.ts",
+  "math/sum/",
   "math/sum.ts",
 ];
+
+// The published folders of functions removed since (sum, mean and median in
+// 0.3.0): each keeps only a README.md, which points to the folders of what
+// replaces the function
+const REMOVED_FOLDERS = ["math/mean/", "math/median/", "math/sum/"];
+
+// The index files: the published files next to the folders of a module
+const INDEX_FILES = PUBLISHED.filter((path) => /^[^/]+\/[^/]+\.ts$/.test(path));
 
 // The files in examples/ itself, besides the folders of the modules
 const AT_THE_ROOT = ["README.md", "tsconfig.json"];
@@ -66,6 +93,11 @@ function functionFolders(): string[] {
       .filter((name) => isFolder(join(examplesDir, module, name)))
       .map((name) => `${module}/${name}`)
   );
+}
+
+/** The folders of its module that a text names as examples/<module>/<function>/. */
+function namedFolders(module: string, text: string): string[] {
+  return functionFolders().filter((folder) => folder.startsWith(`${module}/`) && text.includes(`examples/${folder}/`));
 }
 
 describe("examples layout", () => {
@@ -110,8 +142,10 @@ describe("examples layout", () => {
       for (const entry of entries(join(examplesDir, module))) {
         const path = `${module}/${entry}`;
         if (isFolder(join(examplesDir, path))) {
-          if (!functions.includes(entry)) unexpected.push(`examples/${path}/: no exported function ${module}.${entry}`);
-        } else if (!PUBLISHED.includes(path)) {
+          if (!functions.includes(entry) && !REMOVED_FOLDERS.includes(`${path}/`)) {
+            unexpected.push(`examples/${path}/: no exported function ${module}.${entry}`);
+          }
+        } else if (!INDEX_FILES.includes(path)) {
           unexpected.push(`examples/${path}: only the index files that published versions link to sit next to the folders`);
         }
       }
@@ -119,29 +153,48 @@ describe("examples layout", () => {
     expect(unexpected).toEqual([]);
   });
 
-  test("should keep every example file that published versions link to", () => {
-    const missing = PUBLISHED.filter((path) => !existsSync(join(examplesDir, path))).map((path) => `examples/${path}`);
+  test("should keep every path that published versions link to", () => {
+    const missing = PUBLISHED.filter((path) => {
+      const full = join(examplesDir, path);
+      return path.endsWith("/") ? !isFolder(full) : !existsSync(full) || isFolder(full);
+    }).map((path) => `examples/${path}`);
     expect(missing).toEqual([]);
   });
 
   test("should keep only comments in an index file, pointing to a folder of its module", () => {
     const problems: string[] = [];
-    const folders = functionFolders();
-    for (const path of PUBLISHED) {
-      const [module] = path.split("/");
+    for (const path of INDEX_FILES) {
+      const [module = ""] = path.split("/");
       if (!existsSync(join(examplesDir, path))) continue;
       const text = readFileSync(join(examplesDir, path), "utf8");
       const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
       if (file.statements.length > 0) problems.push(`examples/${path}: has code, but an index file has only comments`);
-      const pointsTo = folders.filter((folder) => folder.startsWith(`${module}/`) && text.includes(`examples/${folder}/`));
-      if (pointsTo.length === 0) problems.push(`examples/${path}: names no folder of examples/${module}/`);
+      if (namedFolders(module, text).length === 0) problems.push(`examples/${path}: names no folder of examples/${module}/`);
     }
     expect(problems).toEqual([]);
   });
 
-  test("should name only modules and functions that exist in its lists", () => {
+  test("should keep only a README.md in the folder of a removed function, pointing to a folder of its module", () => {
+    const problems: string[] = [];
+    for (const folder of REMOVED_FOLDERS) {
+      const [module = ""] = folder.split("/");
+      const full = join(examplesDir, folder);
+      if (!isFolder(full)) continue;
+      const files = entries(full);
+      if (files.join() !== "README.md") problems.push(`examples/${folder}: keeps ${files.join(", ") || "nothing"}, not only README.md`);
+      if (!files.includes("README.md")) continue;
+      const text = readFileSync(join(full, "README.md"), "utf8");
+      if (namedFolders(module, text).length === 0) problems.push(`examples/${folder}README.md: names no folder of examples/${module}/`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("should name only modules, functions and paths that fit, in its lists", () => {
     const names = MODULES.flatMap((module) => functionsOf(module).map((name) => `${module}.${name}`));
     expect(Object.keys(WITHOUT_FOLDER).filter((name) => !names.includes(name))).toEqual([]);
     expect(PUBLISHED.filter((path) => !MODULES.includes(path.split("/")[0] as Module))).toEqual([]);
+    // A removed folder is a published one, of a function that no longer exists
+    expect(REMOVED_FOLDERS.filter((folder) => !PUBLISHED.includes(folder))).toEqual([]);
+    expect(REMOVED_FOLDERS.filter((folder) => names.includes(folder.slice(0, -1).replace("/", ".")))).toEqual([]);
   });
 });

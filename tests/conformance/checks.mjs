@@ -21,17 +21,14 @@ export const MODULES = {
   math: [
     "clamp",
     "formatNumber",
-    "mean",
     "meanBinary",
     "meanDecimal",
-    "median",
     "medianBinary",
     "medianDecimal",
     "randomFloat",
     "randomInt",
     "round",
     "secureRandomInt",
-    "sum",
     "sumBinary",
     "sumDecimal",
   ],
@@ -86,38 +83,6 @@ const within = (elapsed, ms, what) =>
 // the test) running and shows
 const LONG = 60_000;
 
-// The checks of an exact binary sum, rounded once, for the function `name`
-function binarySum(name) {
-  return ({ root: { math } }) => {
-    const sum = math[name];
-    equal(sum([0.1, 0.2, 0.3]), 0.6, name);
-    // Negatives that cancel. Math.sumPrecise gets these wrong on Bun (by one
-    // ulp and more), so this fails if the sum ever relies on it
-    equal(sum([-0.1, 0.3, -0.2]), -(2 ** -55), `${name} with negatives`);
-    equal(sum([-1.5]), -1.5, `${name} of one negative`);
-    equal(sum([1e308, 1e308, -1e308]), 1e308, `${name} past the largest number`);
-    throws(() => sum([1, Number.NaN]), "RangeError", "values[1] must be a finite number");
-  };
-}
-
-// The checks of an exact binary mean and median, for the functions named
-function binaryMeanAndMedian(meanName, medianName) {
-  return ({ root: { math } }) => {
-    const mean = math[meanName];
-    const median = math[medianName];
-    equal(mean([0.1, 0.2, 0.3]), 0.2, meanName);
-    // These go through the BigInt and DataView.getBigUint64 path of the mean
-    const max = Number.MAX_VALUE;
-    equal(mean([max, max, max, max, max]), max, `${meanName} of 5 times the largest number`);
-    equal(mean([5e-324, 5e-324, 0]), 5e-324, `${meanName} of the smallest numbers`);
-    const values = [10, 9, 1, 2];
-    equal(median(values), 5.5, medianName);
-    equal(values.join(), "10,9,1,2", `${medianName} leaves the array alone`);
-    equal(median([max, max]), max, `${medianName} of the largest numbers`);
-    throws(() => mean([]), "RangeError", "values must be a non-empty array");
-  };
-}
-
 export const CHECKS = {
   "the root and each subpath export the same functions": ({ root, subpaths }) => {
     equal(Object.keys(root).sort().join(), Object.keys(MODULES).sort().join(), "modules of the root");
@@ -142,11 +107,27 @@ export const CHECKS = {
     equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01, "formatNumber");
     throws(() => math.round(1, { decimalPlaces: 101 }), "RangeError", "decimalPlaces must be an integer (between 0 and 100)");
   },
-  // sum and sumBinary (which replaces it in 0.3.0) take the same checks
-  "math.sum: the exact sum, rounded once": binarySum("sum"),
-  "math.sumBinary: the exact sum, rounded once": binarySum("sumBinary"),
-  "math.mean and math.median": binaryMeanAndMedian("mean", "median"),
-  "math.meanBinary and math.medianBinary": binaryMeanAndMedian("meanBinary", "medianBinary"),
+  "math.sumBinary: the exact sum, rounded once": ({ root: { math } }) => {
+    equal(math.sumBinary([0.1, 0.2, 0.3]), 0.6, "sumBinary");
+    // Negatives that cancel. Math.sumPrecise gets these wrong on Bun (by one
+    // ulp and more), so this fails if the sum ever relies on it
+    equal(math.sumBinary([-0.1, 0.3, -0.2]), -(2 ** -55), "sumBinary with negatives");
+    equal(math.sumBinary([-1.5]), -1.5, "sumBinary of one negative");
+    equal(math.sumBinary([1e308, 1e308, -1e308]), 1e308, "sumBinary past the largest number");
+    throws(() => math.sumBinary([1, Number.NaN]), "RangeError", "values[1] must be a finite number");
+  },
+  "math.meanBinary and math.medianBinary": ({ root: { math } }) => {
+    equal(math.meanBinary([0.1, 0.2, 0.3]), 0.2, "meanBinary");
+    // These go through the BigInt and DataView.getBigUint64 path of the mean
+    const max = Number.MAX_VALUE;
+    equal(math.meanBinary([max, max, max, max, max]), max, "meanBinary of 5 times the largest number");
+    equal(math.meanBinary([5e-324, 5e-324, 0]), 5e-324, "meanBinary of the smallest numbers");
+    const values = [10, 9, 1, 2];
+    equal(math.medianBinary(values), 5.5, "medianBinary");
+    equal(values.join(), "10,9,1,2", "medianBinary leaves the array alone");
+    equal(math.medianBinary([max, max]), max, "medianBinary of the largest numbers");
+    throws(() => math.meanBinary([]), "RangeError", "values must be a non-empty array");
+  },
   // The decimal forms read String(x) of the runtime and add in BigInt
   "math.sumDecimal and math.meanDecimal: the decimal values, rounded once": ({ root: { math } }) => {
     const max = Number.MAX_VALUE;

@@ -5,10 +5,8 @@
  * {@link meanBinary}, {@link medianDecimal} and {@link medianBinary}. Only
  * {@link secureRandomInt} is suitable for values that must be hard to
  * predict. {@link formatNumber} is deprecated: use {@link round}, which rounds
- * the same way. {@link sum}, {@link mean} and {@link median} are deprecated
- * too: {@link sumBinary}, {@link meanBinary} and {@link medianBinary} give the
- * same results, the decimal functions add the numbers as JavaScript prints
- * them, and version 0.3.0 removes the three.
+ * the same way. The decimal statistics use the numbers as JavaScript prints
+ * them, and the binary ones the values it stores.
  *
  * Import the functions and types by name from `@thainanluiz/tssuper/math`,
  * added in 0.2.0, or use the `math` namespace of the package root, added in

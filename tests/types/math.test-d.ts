@@ -198,76 +198,18 @@ export function secureRandomIntMistakes() {
 declare const numbers: number[];
 declare const readonlyNumbers: readonly number[];
 
-// sum takes the array itself, and promises not to change it
-export type SumSignature = Expect<Equal<typeof math.sum, (values: readonly number[]) => number>>;
-
-// Never called: it only makes the compiler check each call
-export function sumCalls() {
-  return [
-    math.sum([]),
-    math.sum([1, 2, 3]),
-    math.sum(numbers),
-    math.sum(readonlyNumbers),
-    math.sum([0.1, 0.2, 0.3] as const),
-  ] as const;
+// sum, mean and median were removed in 0.3.0
+export function removedIn030() {
+  // @ts-expect-error sum was removed: use sumDecimal or sumBinary
+  math.sum([1, 2]);
+  // @ts-expect-error mean was removed: use meanDecimal or meanBinary
+  math.mean([1, 2]);
+  // @ts-expect-error median was removed: use medianDecimal or medianBinary
+  math.median([1, 2]);
 }
 
-export type SumGivesNumber = Expect<Equal<ReturnType<typeof sumCalls>[number], number>>;
-
-export function sumMistakes() {
-  // @ts-expect-error only arrays: spread a typed array first
-  math.sum(new Float64Array(2));
-  // @ts-expect-error only arrays: spread a Set first
-  math.sum(new Set([1, 2]));
-  // @ts-expect-error every element must be a number
-  math.sum([1, "2"] as (number | string)[]);
-  // @ts-expect-error the values are required
-  math.sum();
-  // @ts-expect-error the values go in one array
-  math.sum(1, 2);
-  // @ts-expect-error sum takes the array, not props
-  math.sum({ values: [1, 2] });
-}
-
-// mean and median take the array itself too, and promise not to change it
-export type StatisticsSignatures = [
-  Expect<Equal<typeof math.mean, (values: readonly number[]) => number>>,
-  Expect<Equal<typeof math.median, (values: readonly number[]) => number>>,
-];
-
-// Never called: it only makes the compiler check each call
-export function statisticsCalls() {
-  return [
-    math.mean([1, 2, 3]),
-    math.mean(numbers),
-    math.mean(readonlyNumbers),
-    math.mean([0.1, 0.2, 0.3] as const),
-    math.median([10, 9, 1]),
-    math.median(numbers),
-    math.median(readonlyNumbers),
-    math.median([10, 9, 1] as const),
-  ] as const;
-}
-
-export type StatisticsGiveNumber = Expect<Equal<ReturnType<typeof statisticsCalls>[number], number>>;
-
-export function statisticsMistakes() {
-  // @ts-expect-error only arrays: spread a typed array first
-  math.mean(new Float64Array(2));
-  // @ts-expect-error only arrays: spread a Set first
-  math.median(new Set([1, 2]));
-  // @ts-expect-error every element must be a number
-  math.mean([1, "2"] as (number | string)[]);
-  // @ts-expect-error every element must be a number
-  math.median(["3"]);
-  // @ts-expect-error the values are required
-  math.median();
-  // @ts-expect-error the values go in one array
-  math.mean(1, 2);
-}
-
-// The binary forms that replace sum, mean and median in 0.3.0 take the array
-// in the same way
+// The binary forms, which replace sum, mean and median, take the array itself,
+// and promise not to change it
 export type BinarySignatures = [
   Expect<Equal<typeof math.sumBinary, (values: readonly number[]) => number>>,
   Expect<Equal<typeof math.meanBinary, (values: readonly number[]) => number>>,
@@ -289,10 +231,18 @@ export type BinaryGiveNumber = Expect<Equal<ReturnType<typeof binaryCalls>[numbe
 export function binaryMistakes() {
   // @ts-expect-error only arrays: spread a Set first
   math.sumBinary(new Set([1, 2]));
+  // @ts-expect-error only arrays: spread a typed array first
+  math.meanBinary(new Float64Array(2));
   // @ts-expect-error every element must be a number
   math.meanBinary([1, "2"] as (number | string)[]);
+  // @ts-expect-error every element must be a number
+  math.medianBinary(["3"]);
+  // @ts-expect-error the values are required
+  math.medianBinary();
   // @ts-expect-error the values go in one array
   math.medianBinary(1, 2);
+  // @ts-expect-error the values go in an array, not in props
+  math.sumBinary({ values: [1, 2] });
 }
 
 // The decimal forms take the array in the same way

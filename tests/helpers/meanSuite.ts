@@ -1,7 +1,7 @@
 /**
- * The tests of a function that averages like math.mean: the exact mean of the
- * binary values, rounded once. Shared by mean, deprecated and removed in
- * 0.3.0, and meanBinary, which keeps its behavior, so both get the same cases.
+ * The tests of a function that averages like math.meanBinary: the exact mean
+ * of the binary values, rounded once. Written for mean, which meanBinary
+ * replaced in 0.3.0 with the same behavior.
  */
 import { describe, expect, test } from "vitest";
 import { expectError } from "./errors";

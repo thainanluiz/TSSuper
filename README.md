@@ -17,7 +17,7 @@ Small, typed utilities for TypeScript and JavaScript: random numbers, rounding a
 - **Tested where it runs.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, with no Node.js-only or browser-only APIs. CI checks the packed package on Node.js, Bun, Deno, Chrome, Firefox and WebKit; see [Runtime support](#runtime-support).
 - **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and the functions of `async` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
-> Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
+> Upgrading from 0.2.x? Version 0.3.0 removes `math.sum`, `math.mean` and `math.median`, and the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md) names the replacements of each. Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
 
 ## Install
 
@@ -125,9 +125,6 @@ From `@thainanluiz/tssuper/math`, or as `math` from the root.
 | [`sumBinary(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathsumbinary) | Returns the exact sum of the stored binary values of an array of numbers, rounded once, as `Math.sumPrecise` does. For computed values, such as scientific data: `[1e16, 1, -1e16]` sums to `1`, where adding one by one gives `0`. |
 | [`meanBinary(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathmeanbinary) | Returns the exact mean of the stored binary values of an array of numbers, rounded once, and always finite for finite numbers. An empty array throws. |
 | [`medianBinary(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathmedianbinary) | Returns the middle value of an array of numbers, in numeric order, or the exact midpoint of the two stored values in the middle. The array passed in is not changed. An empty array throws. |
-| [`sum(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathsum) | **Deprecated** since 0.2.3: it adds the binary values, so `[0.1, 0.2]` sums to `0.30000000000000004`. Version 0.3.0 replaces it with `sumDecimal` and `sumBinary`. Returns the exact sum of the binary values of an array of numbers, rounded once. |
-| [`mean(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathmean) | **Deprecated** since 0.2.3: it averages the binary values, so `[0.1, 0.2]` gives `0.15000000000000002`. Version 0.3.0 replaces it with `meanDecimal` and `meanBinary`. An empty array throws. |
-| [`median(values)`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathmedian) | **Deprecated** since 0.2.3: with an even number of values, it takes the midpoint of the binary values, so `[0.1, 0.2]` gives `0.15000000000000002`. Version 0.3.0 replaces it. Returns the middle value of an array of numbers, in numeric order. The array passed in is not changed. |
 | [`formatNumber({ number, decimalPlaces })`](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#mathformatnumber) | **Deprecated.** Use `round`, which rounds the same way and takes the number directly. |
 
 ### `delay`
@@ -164,7 +161,7 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 | Chrome and Edge 98, Firefox 97 and Safari 15.4, or later | **Expected to work.** The code uses no API newer than these versions (see [What the code needs](#what-the-code-needs)), but CI doesn't run on them. |
 | Node.js before 22, and runtimes below the versions above | **Not supported.** The code may still run there, as described below, but nothing checks it. |
 
-The conformance checks cover the 15 exported functions, from the package root and from the subpaths, each with a valid call and, for 10 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
+The conformance checks cover the 18 exported functions, from the package root and from the subpaths, each with a valid call and, for 13 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
 
 ### What the code needs
 

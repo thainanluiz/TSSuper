@@ -1,10 +1,10 @@
 /**
  * The tests of a function that takes the median: the middle value of a sorted
  * copy, or, for an even count, the exact midpoint of the two middle values,
- * rounded once. The midpoint is by the binary values (median, deprecated and
- * removed in 0.3.0, and medianBinary, which keeps its behavior) or by the
- * decimal values, as JavaScript prints them (medianDecimal). Every case is
- * the same for both, but for the two where the midpoints differ.
+ * rounded once. The midpoint is by the binary values (medianBinary, which
+ * replaced median in 0.3.0 with the same behavior) or by the decimal values,
+ * as JavaScript prints them (medianDecimal). Every case is the same for both,
+ * but for the two where the midpoints differ.
  */
 import { describe, expect, test } from "vitest";
 import { expectError } from "./errors";

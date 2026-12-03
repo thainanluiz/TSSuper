@@ -10,9 +10,10 @@ TSSuper has three modules, `math`, `delay` and `async`. This page explains how t
 - [`math`](#math)
   - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat), [`math.secureRandomInt`](#mathsecurerandomint)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
-  - [Statistics](#statistics): [Choosing between decimal and binary](#choosing-between-decimal-and-binary), [`math.sumDecimal`](#mathsumdecimal), [`math.meanDecimal`](#mathmeandecimal), [`math.medianDecimal`](#mathmediandecimal), [`math.sumBinary`](#mathsumbinary), [`math.meanBinary`](#mathmeanbinary), [`math.medianBinary`](#mathmedianbinary), and the deprecated [`math.sum`](#mathsum), [`math.mean`](#mathmean) and [`math.median`](#mathmedian)
+  - [Statistics](#statistics): [Choosing between decimal and binary](#choosing-between-decimal-and-binary), [`math.sumDecimal`](#mathsumdecimal), [`math.meanDecimal`](#mathmeandecimal), [`math.medianDecimal`](#mathmediandecimal), [`math.sumBinary`](#mathsumbinary), [`math.meanBinary`](#mathmeanbinary), [`math.medianBinary`](#mathmedianbinary)
   - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.SecureRandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
   - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
+  - [Removed in 0.3.0](#removed-in-030): [`math.sum`](#mathsum), [`math.mean`](#mathmean), [`math.median`](#mathmedian)
 - [`delay`](#delay)
   - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
   - [`delay.fixedDelay`](#delayfixeddelay)
@@ -185,27 +186,7 @@ Returns the middle value of an array of numbers, in numeric order, unchanged, or
 
 Reference: [`medianBinary`](docs/api/math.md#medianbinary). Examples, from the basic use to the advanced ones: [`examples/math/medianBinary/`](examples/math/medianBinary/).
 
-**`math.sum`, `math.mean` and `math.median` are deprecated since 0.2.3.** They keep working, but they compute with the binary values of the numbers, and that surprises with values typed by people. JavaScript stores most decimal fractions with a tiny error, `0.1` as `0.1000000000000000055…`, so `math.sum([0.1, 0.2])` is `0.30000000000000004`, `math.sum([19.99, 5.01, 0.1])` is `25.099999999999998` where adding the numbers one by one gives `25.1`, and `math.mean([0.1, 0.2])` and `math.median([0.1, 0.2])` are `0.15000000000000002`. Version 0.3.0 replaces them with functions that say which values they add: [`math.sumDecimal`](#mathsumdecimal), [`math.meanDecimal`](#mathmeandecimal) and [`math.medianDecimal`](#mathmediandecimal) for the decimal values, as JavaScript prints them, and `math.sumBinary`, `math.meanBinary` and `math.medianBinary` (above) for the binary values, with the same results as these three, and removes these three (see the [deprecation policy](docs/versioning.md#deprecation)). Until then, keep amounts of money in integer cents, or round the result with [`math.round`](#mathround).
-
-#### `math.sum`
-
-**Deprecated** since 0.2.3 (see above). Returns the sum of an array of numbers: the exact sum of their binary values, rounded once, as the standard `Math.sumPrecise` does. It loses nothing, even with numbers of very different sizes: `math.sum([1e16, 1, -1e16])` is `1`, where adding the numbers one by one gives `0`. An empty array sums to `0`. It takes only arrays, so spread a `Set` or a typed array into one first, as in `math.sum([...set])`.
-
-Reference: [`sum`](docs/api/math.md#sum). Examples, from the basic use to the advanced ones: [`examples/math/sum/`](examples/math/sum/).
-
-#### `math.mean`
-
-**Deprecated** since 0.2.3 (see above). Returns the arithmetic mean of an array of numbers: the exact mean of their binary values, rounded once, so `math.mean([0.1, 0.2])` is `0.15000000000000002`. The mean of finite numbers is always finite, even when their sum is too large for a number. An empty array has no mean and throws a `RangeError`.
-
-Reference: [`mean`](docs/api/math.md#mean). Examples, from the basic use to the advanced ones: [`examples/math/mean/`](examples/math/mean/).
-
-#### `math.median`
-
-**Deprecated** since 0.2.3 (see above). Returns the middle value of an array of numbers, in numeric order, unchanged, or, when the array has an even length, the exact midpoint of the binary values of the two in the middle, rounded once, so `math.median([0.1, 0.2])` is `0.15000000000000002`. It sorts a copy, so the array passed in doesn't change. An empty array has no median and throws a `RangeError`.
-
-Reference: [`median`](docs/api/math.md#median). Examples, from the basic use to the advanced ones: [`examples/math/median/`](examples/math/median/).
-
-`math.sumDecimal`, `math.meanDecimal`, `math.medianDecimal`, `math.sumBinary`, `math.meanBinary` and `math.medianBinary`, and the deprecated `math.sum`, `math.mean` and `math.median`, take the same input: an array whose elements are all finite numbers. The error for an invalid element gives its index.
+All six take the same input: an array whose elements are all finite numbers. The error for an invalid element gives its index. They take only arrays, so spread a `Set`, the values of a `Map` or a typed array into one first, as in `math.sumDecimal([...set])`.
 
 <a id="math-types"></a>
 
@@ -222,6 +203,22 @@ A deprecated function still works as documented, with the same results and error
 **Deprecated** since 0.2.1. Use [`math.round`](#mathround), which rounds the same way and takes the number directly: `math.formatNumber({ number, decimalPlaces })` returns the same result as `math.round(number, { decimalPlaces })` for every input `formatNumber` accepts. The error messages of the two functions differ. The type of its props, [`math.FormatNumberProps`](docs/api/math.md#formatnumberprops), is deprecated with it. Neither will be removed before 1.0.0.
 
 Reference: [`formatNumber`](docs/api/math.md#formatnumber). Example of moving to `math.round`: [`examples/math/round/06-replace-format-number.ts`](examples/math/round/06-replace-format-number.ts).
+
+### Removed in 0.3.0
+
+These three functions were deprecated in 0.2.3 and removed in 0.3.0, a breaking release. Each was replaced by two functions that say which values they compute with: a decimal one, for values that people type, and a binary one, with the same results as the function it replaces. [Choosing between decimal and binary](#choosing-between-decimal-and-binary) explains which one to use, and the [changelog](CHANGELOG.md) lists the change.
+
+#### `math.sum`
+
+**Removed** in 0.3.0. Use [`math.sumDecimal`](#mathsumdecimal) for values typed in decimal, or [`math.sumBinary`](#mathsumbinary) for the same results as `math.sum`.
+
+#### `math.mean`
+
+**Removed** in 0.3.0. Use [`math.meanDecimal`](#mathmeandecimal) for values typed in decimal, or [`math.meanBinary`](#mathmeanbinary) for the same results as `math.mean`.
+
+#### `math.median`
+
+**Removed** in 0.3.0. Use [`math.medianDecimal`](#mathmediandecimal) for values typed in decimal, or [`math.medianBinary`](#mathmedianbinary) for the same results as `math.median`.
 
 ## `delay`
 
