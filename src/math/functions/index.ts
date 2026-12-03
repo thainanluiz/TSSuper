@@ -12,3 +12,4 @@ export { meanBinary } from "./meanBinary";
 export { medianBinary } from "./medianBinary";
 export { sumDecimal } from "./sumDecimal";
 export { meanDecimal } from "./meanDecimal";
+export { medianDecimal } from "./medianDecimal";

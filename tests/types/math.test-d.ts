@@ -299,6 +299,7 @@ export function binaryMistakes() {
 export type DecimalSignatures = [
   Expect<Equal<typeof math.sumDecimal, (values: readonly number[]) => number>>,
   Expect<Equal<typeof math.meanDecimal, (values: readonly number[]) => number>>,
+  Expect<Equal<typeof math.medianDecimal, (values: readonly number[]) => number>>,
 ];
 
 // Never called: it only makes the compiler check each call
@@ -308,6 +309,8 @@ export function decimalCalls() {
     math.sumDecimal(readonlyNumbers),
     math.meanDecimal(numbers),
     math.meanDecimal([19.99, 5.01, 0.1]),
+    math.medianDecimal([0.1, 0.2] as const),
+    math.medianDecimal(readonlyNumbers),
   ] as const;
 }
 
@@ -320,4 +323,6 @@ export function decimalMistakes() {
   math.meanDecimal(["0.1", "0.2"]);
   // @ts-expect-error the values go in one array
   math.sumDecimal(0.1, 0.2);
+  // @ts-expect-error only arrays: spread a Set first
+  math.medianDecimal(new Set([0.1, 0.2]));
 }

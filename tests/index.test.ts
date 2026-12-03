@@ -19,6 +19,7 @@ describe("package entry point", () => {
       "meanDecimal",
       "median",
       "medianBinary",
+      "medianDecimal",
       "randomFloat",
       "randomInt",
       "round",
@@ -45,6 +46,7 @@ describe("package entry point", () => {
     expect(typeof tssuper.math.medianBinary).toBe("function");
     expect(typeof tssuper.math.sumDecimal).toBe("function");
     expect(typeof tssuper.math.meanDecimal).toBe("function");
+    expect(typeof tssuper.math.medianDecimal).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");
     expect(typeof tssuper.delay.fixedRepeater).toBe("function");

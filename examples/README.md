@@ -99,7 +99,17 @@ What the examples leave to the reference:
 | [`03-what-it-cant-fix.ts`](math/meanDecimal/03-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
 | [`04-no-values-yet.ts`](math/meanDecimal/04-no-values-yet.ts) | An empty array throws, instead of showing "Rated NaN" |
 
-The decimal functions are for values typed by people, so their examples use prices, grades, forms and CSV files.
+### [`math/medianDecimal/`](math/medianDecimal/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/medianDecimal/01-basic.ts) | The typical price of a coffee is `3.15`, where `medianBinary` gives `3.1500000000000004` |
+| [`02-odd-and-even-lengths.ts`](math/medianDecimal/02-odd-and-even-lengths.ts) | The middle price, or the midpoint of the two in the middle |
+| [`03-median-or-mean.ts`](math/medianDecimal/03-median-or-mean.ts) | A typo in a survey moves the mean, not the median |
+| [`04-the-list-stays-as-it-is.ts`](math/medianDecimal/04-the-list-stays-as-it-is.ts) | The list keeps the order the prices were typed in |
+| [`05-what-it-cant-fix.ts`](math/medianDecimal/05-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
+
+The decimal functions are for values typed by people, so their examples use prices, grades, surveys, forms and CSV files.
 
 ### [`math/sumBinary/`](math/sumBinary/)
 
@@ -129,7 +139,7 @@ The decimal functions are for values typed by people, so their examples use pric
 | [`03-median-or-mean.ts`](math/medianBinary/03-median-or-mean.ts) | A run slowed down by a pause moves the mean, not the median |
 | [`04-the-list-stays-as-it-is.ts`](math/medianBinary/04-the-list-stays-as-it-is.ts) | The series keeps its order; `sort()` would sort the numbers as text |
 
-The binary functions are for computed values, so their examples use scientific and statistical data. For prices and other values typed in decimal, use `sumDecimal` and `meanDecimal` (above), and see the "Choosing between decimal and binary" section of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
+The binary functions are for computed values, so their examples use scientific and statistical data. For prices and other values typed in decimal, use `sumDecimal`, `meanDecimal` and `medianDecimal` (above), and see the "Choosing between decimal and binary" section of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
 
 ### [`math/sum/`](math/sum/)
 

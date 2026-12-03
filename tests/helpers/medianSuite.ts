@@ -1,11 +1,14 @@
 /**
- * The tests of a function that takes the median like math.median: the middle
- * value of a sorted copy, or the exact midpoint of the two middle binary
- * values, rounded once. Shared by median, deprecated and removed in 0.3.0, and
- * medianBinary, which keeps its behavior, so both get the same cases.
+ * The tests of a function that takes the median: the middle value of a sorted
+ * copy, or, for an even count, the exact midpoint of the two middle values,
+ * rounded once. The midpoint is by the binary values (median, deprecated and
+ * removed in 0.3.0, and medianBinary, which keeps its behavior) or by the
+ * decimal values, as JavaScript prints them (medianDecimal). Every case is
+ * the same for both, but for the two where the midpoints differ.
  */
 import { describe, expect, test } from "vitest";
 import { expectError } from "./errors";
+import { decimalMean } from "./exactDecimal";
 import { exactMean } from "./exactSum";
 import { arrays, random } from "./generators";
 import { withAnyArgs } from "./props";
@@ -23,20 +26,26 @@ import {
 
 type Median = (values: readonly number[]) => number;
 
+/** Which values the midpoint of an even count uses. */
+export type Midpoint = "binary" | "decimal";
+
 const ARRAY_ERROR = "values must be a non-empty array";
 const SEED = 20261130;
 
 /**
  * Reference median: the middle value of a sorted copy, or the exact mean of
- * the two middle values rounded once. Never -0.
+ * the two middle values (binary or decimal) rounded once. Never -0.
  */
-function referenceMedian(values: readonly number[]): number {
+export function referenceMedian(values: readonly number[], midpoint: Midpoint): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
+  const pair = [sorted[middle - 1] as number, sorted[middle] as number];
   const result =
     sorted.length % 2 === 1
       ? (sorted[middle] as number)
-      : exactMean([sorted[middle - 1] as number, sorted[middle] as number]);
+      : midpoint === "binary"
+        ? exactMean(pair)
+        : decimalMean(pair);
   return result === 0 ? 0 : result;
 }
 
@@ -51,8 +60,8 @@ const GENERATORS: ReadonlyArray<readonly [name: string, make: () => number[][]]>
   ["subnormal numbers", () => arrays(SEED + 4, 2000, [1, 9], (r) => r.sign() * r.int(0, 7) * MIN)],
 ];
 
-/** The tests of `name`, the function that `get` returns. */
-export function describeMedian(name: string, get: () => Median | undefined): void {
+/** The tests of `name`, the function that `get` returns, with its midpoint. */
+export function describeMedian(name: string, get: () => Median | undefined, midpoint: Midpoint = "binary"): void {
   const median = subject(name, get);
   const callMedian = withAnyArgs(median);
 
@@ -92,7 +101,8 @@ export function describeMedian(name: string, get: () => Median | undefined): voi
         ["MAX and MAX / 2", [MAX, MAX / 2], MAX * 0.75],
         ["MIN_VALUE and MIN_VALUE", [MIN, MIN], MIN],
         ["MIN_VALUE and 2 * MIN_VALUE, a tie that goes to the even neighbor", [MIN, 2 * MIN], 2 * MIN],
-        ["0.1 and 0.2", [0.2, 0.1], 0.15000000000000002],
+        // The binary values of 0.1 and 0.2 add up to a little more than 0.3
+        ["0.1 and 0.2", [0.2, 0.1], midpoint === "binary" ? 0.15000000000000002 : 0.15],
       ])("should give the exact midpoint of an even count: %s", (_label, values, expected) => {
         expect(median(values)).toBe(expected);
       });
@@ -105,8 +115,11 @@ export function describeMedian(name: string, get: () => Median | undefined): voi
         [[0, -0, -0]],
         [[-1, -0, 1]],
         [[-1, 1]],
-        // The exact midpoint is -MIN_VALUE / 2, a tie that rounds to zero
-        [[-MIN, 0]],
+        [[-0.1, 0.1]],
+        // In binary, the exact midpoint is -MIN_VALUE / 2, a tie that rounds to
+        // zero. In decimal, -5e-324 is a little more than -MIN_VALUE, and the
+        // midpoint rounds to -MIN_VALUE
+        ...(midpoint === "binary" ? ([[[-MIN, 0]]] as Array<readonly [values: number[]]>) : []),
       ])("should never return -0: %o", (values) => {
         expect(median(values)).toBe(0);
       });
@@ -130,7 +143,7 @@ export function describeMedian(name: string, get: () => Median | undefined): voi
       test.each(GENERATORS)("should agree on 2,000 seeded arrays of %s", (_name, make) => {
         const found: string[] = [];
         for (const values of make()) {
-          const expected = referenceMedian(values);
+          const expected = referenceMedian(values, midpoint);
           const actual = median(values);
           if (!Object.is(actual, expected) && found.length < 10) {
             found.push(`${name}([${values.map(show).join(", ")}]) gives ${show(actual)}, expected ${show(expected)}`);

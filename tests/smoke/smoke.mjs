@@ -44,6 +44,7 @@ const MODULES = {
     "meanDecimal",
     "median",
     "medianBinary",
+    "medianDecimal",
     "randomFloat",
     "randomInt",
     "round",
@@ -90,16 +91,20 @@ const SHARED_MARKERS = {
   [declaration("exactMean")]: ["mean", "meanBinary"],
   [declaration("nextNumber")]: ["mean", "meanBinary"],
   [declaration("subtractProduct")]: ["mean", "meanBinary"],
+  // The sorted copy and its two middle values, for every median; the binary
+  // midpoint, for the binary ones only
+  [declaration("middleValues")]: ["median", "medianBinary", "medianDecimal"],
   [declaration("exactMedian")]: ["median", "medianBinary"],
   // The decimal forms keep their own code, and none of the binary one
-  [declaration("decimalSum")]: ["meanDecimal", "sumDecimal"],
-  [declaration("roundQuotient")]: ["meanDecimal", "sumDecimal"],
+  [declaration("decimalSum")]: ["meanDecimal", "medianDecimal", "sumDecimal"],
+  [declaration("roundQuotient")]: ["meanDecimal", "medianDecimal", "sumDecimal"],
   [declaration("checkValues")]: [
     "mean",
     "meanBinary",
     "meanDecimal",
     "median",
     "medianBinary",
+    "medianDecimal",
     "sum",
     "sumBinary",
     "sumDecimal",
@@ -275,6 +280,9 @@ async function check(tssuper) {
   assert.equal(math.sumDecimal([Number.MAX_VALUE, 1e292]), Number.MAX_VALUE);
   assert.equal(math.meanDecimal([0.1, 0.2]), 0.15);
   assert.equal(math.meanDecimal([0.1, 0.2, 0.4]), 0.23333333333333334);
+  assert.equal(math.medianDecimal([0.2, 0.1]), 0.15);
+  assert.equal(math.medianDecimal([0.3, 0.1, 0.2]), 0.2);
+  assert.equal(math.medianDecimal([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE);
   assert.deepEqual(unsorted, [10, 9, 1, 2]);
 
   const elapsed = await delay.fixedDelay({ ms: 5, returnElapsed: true }).promise;
@@ -465,6 +473,10 @@ async function check(tssuper) {
     name: "RangeError",
     message: "values must be a non-empty array",
   });
+  assert.throws(() => math.medianDecimal(["0.1"]), {
+    name: "TypeError",
+    message: "values[0] must be a finite number",
+  });
   assert.throws(() => math.median(["3"]), {
     name: "TypeError",
     message: "values[0] must be a finite number",
@@ -603,6 +615,7 @@ import {
   meanDecimal,
   median,
   medianBinary,
+  medianDecimal,
   randomFloat,
   randomInt,
   round,
@@ -758,7 +771,12 @@ export const sameBinaries: [typeof math.sumBinary, typeof math.meanBinary, typeo
 sumBinary(new Set([1]));
 export const decimalTotal: number = math.sumDecimal([0.1, 0.2] as const);
 export const subpathDecimalAverage: number = meanDecimal(readonlyValues);
-export const sameDecimals: [typeof math.sumDecimal, typeof math.meanDecimal] = [sumDecimal, meanDecimal];
+export const sameDecimals: [typeof math.sumDecimal, typeof math.meanDecimal, typeof math.medianDecimal] = [
+  sumDecimal,
+  meanDecimal,
+  medianDecimal,
+];
+export const subpathDecimalMiddle: number = medianDecimal(readonlyValues);
 // @ts-expect-error meanDecimal takes numbers, not their text
 meanDecimal(["0.1"]);
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });

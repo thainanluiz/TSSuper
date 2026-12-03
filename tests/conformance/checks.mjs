@@ -26,6 +26,7 @@ export const MODULES = {
     "meanDecimal",
     "median",
     "medianBinary",
+    "medianDecimal",
     "randomFloat",
     "randomInt",
     "round",
@@ -161,6 +162,15 @@ export const CHECKS = {
     equal(math.meanDecimal([max, max, max, max, max]), max, "meanDecimal of 5 times the largest number");
     throws(() => math.sumDecimal(new Set([1])), "TypeError", "values must be an array");
     throws(() => math.meanDecimal([]), "RangeError", "values must be a non-empty array");
+  },
+  "math.medianDecimal: the decimal midpoint, rounded once": ({ root: { math } }) => {
+    const values = [0.2, 0.1];
+    equal(math.medianDecimal(values), 0.15, "medianDecimal");
+    equal(values.join(), "0.2,0.1", "medianDecimal leaves the array alone");
+    equal(math.medianDecimal([0.3, 0.1, 0.2]), 0.2, "medianDecimal of an odd count");
+    equal(math.medianDecimal([0, 5e-324]), 5e-324, "medianDecimal of the smallest number");
+    equal(math.medianDecimal([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE, "medianDecimal of the largest numbers");
+    throws(() => math.medianDecimal([]), "RangeError", "values must be a non-empty array");
   },
   "math.randomInt and math.randomFloat": ({ root: { math } }) => {
     for (let i = 0; i < 1000; i++) {

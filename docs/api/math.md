@@ -3,13 +3,13 @@
 Random numbers, rounding, limits and statistics: [randomInt](#randomint),
 [randomFloat](#randomfloat), [secureRandomInt](#securerandomint), [round](#round), [clamp](#clamp),
 [sumDecimal](#sumdecimal), [sumBinary](#sumbinary), [meanDecimal](#meandecimal),
-[meanBinary](#meanbinary) and [medianBinary](#medianbinary). Only [secureRandomInt](#securerandomint) is
-suitable for values that must be hard to predict. [formatNumber](#formatnumber) is
-deprecated: use [round](#round), which rounds the same way. [sum](#sum),
-[mean](#mean) and [median](#median) are deprecated too: [sumBinary](#sumbinary),
-[meanBinary](#meanbinary) and [medianBinary](#medianbinary) give the same results, the
-decimal functions add the numbers as JavaScript prints them, and version
-0.3.0 removes the three.
+[meanBinary](#meanbinary), [medianDecimal](#mediandecimal) and [medianBinary](#medianbinary). Only
+[secureRandomInt](#securerandomint) is suitable for values that must be hard to
+predict. [formatNumber](#formatnumber) is deprecated: use [round](#round), which rounds
+the same way. [sum](#sum), [mean](#mean) and [median](#median) are deprecated
+too: [sumBinary](#sumbinary), [meanBinary](#meanbinary) and [medianBinary](#medianbinary) give the
+same results, the decimal functions add the numbers as JavaScript prints
+them, and version 0.3.0 removes the three.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -557,8 +557,8 @@ most decimal fractions have no exact value (`0.1` is stored as
 `0.1000000000000000055…`). So with values typed in decimal it keeps those
 tiny errors: `medianBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for
 values that come from calculations, such as measured times or scientific
-data. For amounts of money, use integer cents, or round the result with
-[round](#round).
+data, and [medianDecimal](#mediandecimal) for values typed in decimal; see
+[Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
 
 **Sorted by value, on a copy.** The values are copied and sorted
 numerically, so the array passed in is not changed. This avoids two
@@ -609,6 +609,98 @@ console.log(medianBinary([10, 9, 1, 2])); // => 5.5
 #### See
 
 [examples/math/medianBinary/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/medianBinary), from the basic use to the advanced ones
+
+#### Since
+
+0.3.0
+
+***
+
+### medianDecimal()
+
+> **medianDecimal**(`values`): `number`
+
+The median of an array of numbers by their decimal values, as JavaScript
+prints them: the middle value in numeric order or, for an even length, the
+exact midpoint of the decimal values of the two middle values, rounded once.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers, a non-empty array of finite numbers. It is not changed. |
+
+#### Returns
+
+`number`
+
+The median. It is never `-0`.
+
+#### Remarks
+
+**Decimal values.** With an odd length, the median is one of the values,
+unchanged, the same as [medianBinary](#medianbinary) gives. With an even length,
+`medianDecimal` takes the midpoint of the decimal values of the two in the
+middle, as `String(number)` prints them and as [round](#round) reads them,
+not of the values JavaScript stores in binary, where most decimal fractions
+have no exact value (`0.1` is stored as `0.1000000000000000055…`). So
+`medianDecimal([0.1, 0.2])` is `0.15`, where [medianBinary](#medianbinary) gives
+`0.15000000000000002`. Use it for values that people type, read or copy in
+decimal, such as prices, grades and measurements; see
+[Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
+A number that is already off when it arrives stays off: `1.1 * 3` prints as
+`3.3000000000000003`, and that is the value used.
+
+**Sorted by value, on a copy.** The values are copied and sorted
+numerically, so the array passed in is not changed. This avoids two
+pitfalls of `sort()`: it changes the array, and without a comparator it
+sorts numbers as text, so `[10, 9, 1, 2].sort()` gives `[1, 10, 2, 9]`.
+
+**Even length.** The median is the exact midpoint of the decimal values of
+the two middle values, rounded once to the nearest number (ties to even);
+when the two are the same number, it is that number. It never overflows:
+`medianDecimal([Number.MAX_VALUE, Number.MAX_VALUE])` returns
+`Number.MAX_VALUE`.
+
+**Input.** It accepts the same input as [sumDecimal](#sumdecimal), except an empty
+array, which has no median: only an array whose elements are all finite
+numbers. Typed arrays, sets and other iterables throw a `TypeError` without
+being read, so spread them into an array first, as in
+`medianDecimal([...set])`. A hole of a sparse array counts as `undefined`.
+The values are checked before they are copied, so a value that is not a
+number is never converted. The copy takes 8 bytes per value, and sorting it
+takes time proportional to `n log n`.
+
+The result is never `-0`: `medianDecimal([-0])` and
+`medianDecimal([-0, 0])` return `0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values must be a non-empty array`: `values` is an empty array.
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { medianDecimal } from "@thainanluiz/tssuper/math";
+
+console.log(medianDecimal([3, 1, 2])); // => 2
+console.log(medianDecimal([4.2, 1.5, 9.9, 2.1])); // => 3.15
+```
+
+#### See
+
+[examples/math/medianDecimal/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/medianDecimal), from the basic use to the advanced ones
 
 #### Since
 
