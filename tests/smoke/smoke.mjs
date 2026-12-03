@@ -41,6 +41,7 @@ const MODULES = {
     "formatNumber",
     "mean",
     "meanBinary",
+    "meanDecimal",
     "median",
     "medianBinary",
     "randomFloat",
@@ -49,6 +50,7 @@ const MODULES = {
     "secureRandomInt",
     "sum",
     "sumBinary",
+    "sumDecimal",
   ],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
   async: ["mapLimit", "retry", "timeout"],
@@ -89,7 +91,19 @@ const SHARED_MARKERS = {
   [declaration("nextNumber")]: ["mean", "meanBinary"],
   [declaration("subtractProduct")]: ["mean", "meanBinary"],
   [declaration("exactMedian")]: ["median", "medianBinary"],
-  [declaration("checkValues")]: ["mean", "meanBinary", "median", "medianBinary", "sum", "sumBinary"],
+  // The decimal forms keep their own code, and none of the binary one
+  [declaration("decimalSum")]: ["meanDecimal", "sumDecimal"],
+  [declaration("roundQuotient")]: ["meanDecimal", "sumDecimal"],
+  [declaration("checkValues")]: [
+    "mean",
+    "meanBinary",
+    "meanDecimal",
+    "median",
+    "medianBinary",
+    "sum",
+    "sumBinary",
+    "sumDecimal",
+  ],
   [declaration("roundDecimal")]: ["formatNumber", "round"],
   [declaration("shiftDecimalPoint")]: ["formatNumber", "round"],
   [declaration("isValidDelay")]: WITH_MS,
@@ -255,6 +269,12 @@ async function check(tssuper) {
   assert.equal(math.meanBinary([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE);
   assert.equal(math.medianBinary(unsorted), 5.5);
   assert.equal(math.medianBinary([0.2, 0.1]), 0.15000000000000002);
+  // The decimal forms: each number as it prints, added exactly, rounded once
+  assert.equal(math.sumDecimal([0.1, 0.2]), 0.3);
+  assert.equal(math.sumDecimal([19.99, 5.01, 0.1]), 25.1);
+  assert.equal(math.sumDecimal([Number.MAX_VALUE, 1e292]), Number.MAX_VALUE);
+  assert.equal(math.meanDecimal([0.1, 0.2]), 0.15);
+  assert.equal(math.meanDecimal([0.1, 0.2, 0.4]), 0.23333333333333334);
   assert.deepEqual(unsorted, [10, 9, 1, 2]);
 
   const elapsed = await delay.fixedDelay({ ms: 5, returnElapsed: true }).promise;
@@ -437,6 +457,14 @@ async function check(tssuper) {
     name: "RangeError",
     message: "values[1] must be a finite number",
   });
+  assert.throws(() => math.sumDecimal(new Set([1])), {
+    name: "TypeError",
+    message: "values must be an array",
+  });
+  assert.throws(() => math.meanDecimal([]), {
+    name: "RangeError",
+    message: "values must be a non-empty array",
+  });
   assert.throws(() => math.median(["3"]), {
     name: "TypeError",
     message: "values[0] must be a finite number",
@@ -572,6 +600,7 @@ import {
   formatNumber,
   mean,
   meanBinary,
+  meanDecimal,
   median,
   medianBinary,
   randomFloat,
@@ -580,6 +609,7 @@ import {
   secureRandomInt,
   sum,
   sumBinary,
+  sumDecimal,
   type ClampOptions,
   type RandomFloatProps,
   type RandomIntProps,
@@ -726,6 +756,11 @@ export const sameBinaries: [typeof math.sumBinary, typeof math.meanBinary, typeo
 ];
 // @ts-expect-error sumBinary takes an array, not a Set
 sumBinary(new Set([1]));
+export const decimalTotal: number = math.sumDecimal([0.1, 0.2] as const);
+export const subpathDecimalAverage: number = meanDecimal(readonlyValues);
+export const sameDecimals: [typeof math.sumDecimal, typeof math.meanDecimal] = [sumDecimal, meanDecimal];
+// @ts-expect-error meanDecimal takes numbers, not their text
+meanDecimal(["0.1"]);
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
 export const subpathRange: RandomIntProps = range;

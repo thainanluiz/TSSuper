@@ -11,8 +11,9 @@ import { exactSum } from "../utils/exactSum";
  * `0.1000000000000000055…`. `sumBinary` adds the stored values exactly, so
  * with values typed in decimal it keeps those tiny errors:
  * `sumBinary([0.1, 0.2])` is `0.30000000000000004`. Use it for values that
- * come from calculations, such as scientific or statistical data. For amounts
- * of money, add integer cents, or round the result with {@link round}.
+ * come from calculations, such as scientific or statistical data, and
+ * {@link sumDecimal} for values typed in decimal; see
+ * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary | Choosing between decimal and binary}.
  *
  * **One rounding.** Adding the numbers one by one, as `reduce` does, rounds
  * after each step, and the errors add up. `sumBinary` keeps the running sum

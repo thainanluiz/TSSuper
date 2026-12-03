@@ -23,6 +23,7 @@ export const MODULES = {
     "formatNumber",
     "mean",
     "meanBinary",
+    "meanDecimal",
     "median",
     "medianBinary",
     "randomFloat",
@@ -31,6 +32,7 @@ export const MODULES = {
     "secureRandomInt",
     "sum",
     "sumBinary",
+    "sumDecimal",
   ],
 };
 
@@ -144,6 +146,22 @@ export const CHECKS = {
   "math.sumBinary: the exact sum, rounded once": binarySum("sumBinary"),
   "math.mean and math.median": binaryMeanAndMedian("mean", "median"),
   "math.meanBinary and math.medianBinary": binaryMeanAndMedian("meanBinary", "medianBinary"),
+  // The decimal forms read String(x) of the runtime and add in BigInt
+  "math.sumDecimal and math.meanDecimal: the decimal values, rounded once": ({ root: { math } }) => {
+    const max = Number.MAX_VALUE;
+    equal(math.sumDecimal([0.1, 0.2]), 0.3, "sumDecimal");
+    equal(math.sumDecimal([0.1, 0.2, -0.3]), 0, "sumDecimal of an exact zero, never -0");
+    equal(math.sumDecimal([max, 1e292]), max, "sumDecimal below the limit (MAX_VALUE prints below its binary value)");
+    equal(math.sumDecimal([2 ** 53, 0.1, 0.9]), 2 ** 53, "sumDecimal of a decimal tie");
+    equal(math.sumDecimal([2 ** 53, 1, 1e-22]), 2 ** 53 + 2, "sumDecimal just past a tie, beyond 20 digits");
+    equal(math.sumDecimal([1e308, 5e-324]), 1e308, "sumDecimal at both ends of the scale");
+    equal(math.meanDecimal([0.1, 0.2]), 0.15, "meanDecimal");
+    equal(math.meanDecimal([0.1, 0.2, 0.4]), 0.23333333333333334, "meanDecimal that doesn't end in decimal");
+    equal(math.meanDecimal([5e-324, 0]), 5e-324, "meanDecimal of the smallest number");
+    equal(math.meanDecimal([max, max, max, max, max]), max, "meanDecimal of 5 times the largest number");
+    throws(() => math.sumDecimal(new Set([1])), "TypeError", "values must be an array");
+    throws(() => math.meanDecimal([]), "RangeError", "values must be a non-empty array");
+  },
   "math.randomInt and math.randomFloat": ({ root: { math } }) => {
     for (let i = 0; i < 1000; i++) {
       const roll = math.randomInt({ min: 1, max: 6 });

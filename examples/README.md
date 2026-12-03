@@ -80,6 +80,27 @@ What the examples leave to the reference:
 
 `clamp` has two bounds and nothing else to configure, so it has fewer examples.
 
+### [`math/sumDecimal/`](math/sumDecimal/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/sumDecimal/01-basic.ts) | The prices of a cart add up to `25.1`, where `sumBinary` gives `25.099999999999998` |
+| [`02-values-from-a-form.ts`](math/sumDecimal/02-values-from-a-form.ts) | Add up the amounts typed in the fields of a form |
+| [`03-a-column-of-a-csv.ts`](math/sumDecimal/03-a-column-of-a-csv.ts) | Add up the amount column of a CSV file |
+| [`04-what-it-cant-fix.ts`](math/sumDecimal/04-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
+| [`05-handle-invalid-values.ts`](math/sumDecimal/05-handle-invalid-values.ts) | Find the field of a form that isn't a number |
+
+### [`math/meanDecimal/`](math/meanDecimal/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/meanDecimal/01-basic.ts) | The average of two grades is `7.65`, where `meanBinary` gives `7.6499999999999995` |
+| [`02-values-from-a-form.ts`](math/meanDecimal/02-values-from-a-form.ts) | Average the prices typed in a form |
+| [`03-what-it-cant-fix.ts`](math/meanDecimal/03-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
+| [`04-no-values-yet.ts`](math/meanDecimal/04-no-values-yet.ts) | An empty array throws, instead of showing "Rated NaN" |
+
+The decimal functions are for values typed by people, so their examples use prices, grades, forms and CSV files.
+
 ### [`math/sumBinary/`](math/sumBinary/)
 
 | Example | What it shows |
@@ -108,7 +129,7 @@ What the examples leave to the reference:
 | [`03-median-or-mean.ts`](math/medianBinary/03-median-or-mean.ts) | A run slowed down by a pause moves the mean, not the median |
 | [`04-the-list-stays-as-it-is.ts`](math/medianBinary/04-the-list-stays-as-it-is.ts) | The series keeps its order; `sort()` would sort the numbers as text |
 
-The binary functions are for computed values, so their examples use scientific and statistical data. For prices and other values typed in decimal, see the "Choosing between decimal and binary" section of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
+The binary functions are for computed values, so their examples use scientific and statistical data. For prices and other values typed in decimal, use `sumDecimal` and `meanDecimal` (above), and see the "Choosing between decimal and binary" section of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
 
 ### [`math/sum/`](math/sum/)
 

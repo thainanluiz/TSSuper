@@ -11,9 +11,9 @@ import { exactMean } from "../utils/exactMean";
  * `0.1000000000000000055…`. `meanBinary` averages the stored values exactly,
  * so with values typed in decimal it keeps those tiny errors:
  * `meanBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for values that
- * come from calculations, such as measured times or scientific data. For
- * amounts of money, use integer cents, or round the result with
- * {@link round}.
+ * come from calculations, such as measured times or scientific data, and
+ * {@link meanDecimal} for values typed in decimal; see
+ * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary | Choosing between decimal and binary}.
  *
  * **One rounding.** Adding the numbers one by one and dividing by the length
  * rounds at every step, and dividing the exact {@link sumBinary} still rounds

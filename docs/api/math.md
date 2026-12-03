@@ -2,13 +2,14 @@
 
 Random numbers, rounding, limits and statistics: [randomInt](#randomint),
 [randomFloat](#randomfloat), [secureRandomInt](#securerandomint), [round](#round), [clamp](#clamp),
-[sumBinary](#sumbinary), [meanBinary](#meanbinary) and [medianBinary](#medianbinary). Only
-[secureRandomInt](#securerandomint) is suitable for values that must be hard to
-predict. [formatNumber](#formatnumber) is deprecated: use [round](#round), which rounds
-the same way. [sum](#sum), [mean](#mean) and [median](#median) are deprecated
-too: [sumBinary](#sumbinary), [meanBinary](#meanbinary) and [medianBinary](#medianbinary) give the
-same results, and version 0.3.0 adds functions that use the decimal values
-of the numbers and removes the three.
+[sumDecimal](#sumdecimal), [sumBinary](#sumbinary), [meanDecimal](#meandecimal),
+[meanBinary](#meanbinary) and [medianBinary](#medianbinary). Only [secureRandomInt](#securerandomint) is
+suitable for values that must be hard to predict. [formatNumber](#formatnumber) is
+deprecated: use [round](#round), which rounds the same way. [sum](#sum),
+[mean](#mean) and [median](#median) are deprecated too: [sumBinary](#sumbinary),
+[meanBinary](#meanbinary) and [medianBinary](#medianbinary) give the same results, the
+decimal functions add the numbers as JavaScript prints them, and version
+0.3.0 removes the three.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -291,9 +292,9 @@ fractions have no exact binary value: `0.1` is stored as
 `0.1000000000000000055…`. `meanBinary` averages the stored values exactly,
 so with values typed in decimal it keeps those tiny errors:
 `meanBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for values that
-come from calculations, such as measured times or scientific data. For
-amounts of money, use integer cents, or round the result with
-[round](#round).
+come from calculations, such as measured times or scientific data, and
+[meanDecimal](#meandecimal) for values typed in decimal; see
+[Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
 
 **One rounding.** Adding the numbers one by one and dividing by the length
 rounds at every step, and dividing the exact [sumBinary](#sumbinary) still rounds
@@ -345,6 +346,95 @@ console.log(meanBinary([0.1, 0.2])); // => 0.15000000000000002
 #### See
 
 [examples/math/meanBinary/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/meanBinary), from the basic use to the advanced ones
+
+#### Since
+
+0.3.0
+
+***
+
+### meanDecimal()
+
+> **meanDecimal**(`values`): `number`
+
+The arithmetic mean of an array of numbers by their decimal values, as
+JavaScript prints them: the exact mean, rounded once to the nearest number.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers to average, a non-empty array of finite numbers. |
+
+#### Returns
+
+`number`
+
+The mean. It is never `-0`.
+
+#### Remarks
+
+**Decimal values.** JavaScript stores numbers in binary, and most decimal
+fractions have no exact binary value: `0.1` is stored as
+`0.1000000000000000055…`. `meanDecimal` reads each number by its decimal
+value instead, as `String(number)` prints it and as [round](#round) reads it,
+so `meanDecimal([7.1, 8.2])` is `7.65` and `meanDecimal([0.1, 0.2])` is
+`0.15`, where [meanBinary](#meanbinary) gives `7.6499999999999995` and
+`0.15000000000000002`. Use it for values that people type, read or copy in
+decimal, such as prices, grades and measurements; see
+[Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
+A number that is already off when it arrives stays off: `1.1 * 3` prints as
+`3.3000000000000003`, and that is the value averaged.
+
+**One rounding.** The exact decimal sum is divided by the number of values
+as a fraction, and only the result is rounded to the nearest number (ties
+to even). A mean that has no end in decimal is fine: `[0.1, 0.2, 0.4]`
+gives `0.23333333333333334`, the number nearest to 0.7 / 3. The mean of any
+number of copies of a value is that value, and the order of the values
+doesn't change the result.
+
+**Always finite.** The mean is never below the smallest value nor above the
+largest one, so it is finite even when the sum is too large for a number:
+`meanDecimal([Number.MAX_VALUE, Number.MAX_VALUE])` returns
+`Number.MAX_VALUE`.
+
+**Input.** It accepts the same input as [sumDecimal](#sumdecimal), except an empty
+array, which has no mean: only an array whose elements are all finite
+numbers. Typed arrays, sets and other iterables throw a `TypeError` without
+being read, so spread them into an array first, as in
+`meanDecimal([...set])`. A hole of a sparse array counts as `undefined`. The
+array is not changed. It takes about as long as [sumDecimal](#sumdecimal).
+
+The result is never `-0`: `meanDecimal([-0])` and `meanDecimal([-0, 0])`
+return `0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values must be a non-empty array`: `values` is an empty array.
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { meanDecimal } from "@thainanluiz/tssuper/math";
+
+console.log(meanDecimal([7.1, 8.2])); // => 7.65
+console.log(meanDecimal([0.1, 0.2, 0.4])); // => 0.23333333333333334
+```
+
+#### See
+
+[examples/math/meanDecimal/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/meanDecimal), from the basic use to the advanced ones
 
 #### Since
 
@@ -994,8 +1084,9 @@ fractions have no exact binary value: `0.1` is stored as
 `0.1000000000000000055…`. `sumBinary` adds the stored values exactly, so
 with values typed in decimal it keeps those tiny errors:
 `sumBinary([0.1, 0.2])` is `0.30000000000000004`. Use it for values that
-come from calculations, such as scientific or statistical data. For amounts
-of money, add integer cents, or round the result with [round](#round).
+come from calculations, such as scientific or statistical data, and
+[sumDecimal](#sumdecimal) for values typed in decimal; see
+[Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
 
 **One rounding.** Adding the numbers one by one, as `reduce` does, rounds
 after each step, and the errors add up. `sumBinary` keeps the running sum
@@ -1050,6 +1141,100 @@ console.log(sumBinary([0.1, 0.2])); // => 0.30000000000000004
 #### See
 
 [examples/math/sumBinary/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sumBinary), from the basic use to the advanced ones
+
+#### Since
+
+0.3.0
+
+***
+
+### sumDecimal()
+
+> **sumDecimal**(`values`): `number`
+
+Add an array of numbers by their decimal values, as JavaScript prints them:
+the exact sum, rounded once to the nearest number.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers to add, an array of finite numbers. |
+
+#### Returns
+
+`number`
+
+The sum, `0` for an empty array. It is never `-0`.
+
+#### Remarks
+
+**Decimal values.** JavaScript stores numbers in binary, and most decimal
+fractions have no exact binary value: `0.1` is stored as
+`0.1000000000000000055…`. `sumDecimal` reads each number by its decimal
+value instead, as `String(number)` prints it and as [round](#round) reads it,
+so `sumDecimal([0.1, 0.2])` is `0.3` and `sumDecimal([19.99, 5.01, 0.1])` is
+`25.1`, where [sumBinary](#sumbinary) gives `0.30000000000000004` and
+`25.099999999999998`. Use it for values that people type, read or copy in
+decimal, such as prices, grades and measurements; see
+[Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
+A number that is already off when it arrives stays off: `1.1 * 3` prints as
+`3.3000000000000003`, and that is the value added.
+
+**One rounding.** The decimal sum is kept exact, however many values there
+are and however far apart their sizes, and only the result is rounded to
+the nearest number (ties to even). The order of the values doesn't change
+the result. It is never `-0`: `sumDecimal([])` and `sumDecimal([-0, -0])`
+return `0`.
+
+**Overflow.** A partial sum too large for a number doesn't change the
+result: `sumDecimal([1e308, 1e308, -1e308])` returns `1e308`. Only when the
+exact sum itself rounds above `Number.MAX_VALUE` is the result `Infinity`,
+or `-Infinity` below `-Number.MAX_VALUE`:
+`sumDecimal([Number.MAX_VALUE, Number.MAX_VALUE])` returns `Infinity`. It
+never throws for this. The decimal value of `Number.MAX_VALUE`,
+`1.7976931348623157e308`, is a little below its binary value, so
+`sumDecimal([Number.MAX_VALUE, 1e292])` returns `Number.MAX_VALUE` where
+`sumBinary` returns `Infinity`.
+
+**Input.** Only arrays are accepted: typed arrays, sets and other iterables
+throw a `TypeError` without being read, so spread them into an array first,
+as in `sumDecimal([...set])`. Every element must be a finite number; a hole
+of a sparse array counts as `undefined`. The values are checked before any
+of them is read for the sum. The array is not changed, and there is no limit
+on its length: it is read in a loop, without spreading it into a call.
+
+**Speed.** Safe integers are added as they are, but reading the decimal
+value of a number with a fractional part takes `String(number)`, so for
+such numbers `sumDecimal` takes several times as long as [sumBinary](#sumbinary).
+The memory it uses doesn't grow with the length of the array.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be an array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { sumDecimal } from "@thainanluiz/tssuper/math";
+
+console.log(sumDecimal([0.1, 0.2])); // => 0.3
+console.log(sumDecimal([19.99, 5.01, 0.1])); // => 25.1
+```
+
+#### See
+
+[examples/math/sumDecimal/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sumDecimal), from the basic use to the advanced ones
 
 #### Since
 
