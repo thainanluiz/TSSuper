@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
+This release adds `debounce` and `throttle` to the `async` module. It contains no breaking changes, so a caret range such as `^0.3.0` includes it.
+
 ### Added
 
 - `async.debounce({ callback, ms, leading?, trailing?, maxWait?, signal? })` and `async.throttle({ callback, ms, leading?, trailing?, signal? })` make a function run less often when something calls it many times, such as typing in a search box or scrolling. `debounce` runs `callback` once the calls stop for `ms` milliseconds, with the arguments of the last call, as the `debounce` of lodash does, including `leading`, `trailing` and `maxWait`. `throttle` runs it at most once every `ms` milliseconds and, unlike the `throttle` of lodash, never twice less than `ms` apart. The function they return takes the same arguments and `this` as `callback`, returns `undefined`, and has `cancel()`, `flush()` and `pending()`. The input is checked with documented errors, and a `signal` turns the function off. As in lodash, an error thrown by a delayed call becomes an uncaught exception, and a promise returned by `callback` is not awaited: handle errors inside `callback`. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#limiting-how-often-a-function-runs) explains when to use each. See the reference of [`debounce`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/async.md#debounce) and [`throttle`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/async.md#throttle).
@@ -241,7 +245,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/thainanluiz/TSSuper/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/thainanluiz/TSSuper/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/thainanluiz/TSSuper/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/thainanluiz/TSSuper/compare/v0.2.1...v0.2.2
