@@ -90,6 +90,7 @@
     "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
     "test:examples": "npm run build && node tests/examples/run.mjs",
     "test:conformance": "npm run build && node tests/conformance/run.mjs",
+    "bench": "npm run build && node tests/bench/run.mjs",
     "docs": "typedoc",
     "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
@@ -148,6 +149,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "playwright-core": "1.65.1",
     "publint": "^0.3.25",
+    "tinybench": "6.2.3",
     "tsup": "^8.1.0",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",

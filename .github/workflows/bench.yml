@@ -1,0 +1,94 @@
+name: Benchmark
+
+# Measures the package (tests/bench) on Node.js and Bun, one after the other
+# on the same runner. It runs only by hand: Actions > Benchmark > Run
+# workflow. It never fails because of the numbers, which only inform: a
+# shared runner varies too much for a limit. A step fails only when a case
+# breaks.
+#
+# The job summary shows each case against the committed baseline
+# (tests/bench/baseline), and the artifact "bench-baseline" holds node.json
+# and bun.json in the layout of that folder. To make a run the new baseline,
+# replace the two files with its artifact and commit them; the summary prints
+# the commands with the run's id. gh run download does not overwrite a file,
+# so the old ones go first:
+#
+#   rm -f tests/bench/baseline/node.json tests/bench/baseline/bun.json
+#   gh run download <run id> --name bench-baseline --dir tests/bench/baseline
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    name: Node.js and Bun
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The versions of the conformance job, fixed and updated by hand, so a
+      # change in the numbers is not a new runtime
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Measure on Node.js
+        run: >-
+          node tests/bench/run.mjs
+          --save "$RUNNER_TEMP/baseline/node.json"
+          --compare tests/bench/baseline/node.json
+          --summary "$GITHUB_STEP_SUMMARY"
+
+      # Runs even when Node.js broke, so one runtime's numbers still arrive
+      - name: Measure on Bun
+        if: ${{ !cancelled() }}
+        run: >-
+          bun tests/bench/run.mjs
+          --save "$RUNNER_TEMP/baseline/bun.json"
+          --compare tests/bench/baseline/bun.json
+          --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-baseline
+          path: ${{ runner.temp }}/baseline/*.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Say how to make this run the baseline
+        if: ${{ !cancelled() }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          {
+            echo "### Make this run the baseline"
+            echo
+            echo "Replace the files of tests/bench/baseline with this run's (gh run download does not overwrite) and commit node.json and bun.json:"
+            echo
+            echo '```sh'
+            echo "rm -f tests/bench/baseline/node.json tests/bench/baseline/bun.json"
+            echo "gh run download $RUN_ID --repo $REPOSITORY --name bench-baseline --dir tests/bench/baseline"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
