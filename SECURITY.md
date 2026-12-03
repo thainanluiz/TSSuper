@@ -9,7 +9,7 @@ Security fixes are released only for the latest minor version. While TSSuper is 
 | Latest 0.x minor version | Yes |
 | Older minor versions, including every 0.0.x version | No |
 
-For example, if the latest version is 0.3.0, a fix is released as 0.3.1, or as 0.4.0 if it needs a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md)), and 0.2.x does not get it.
+For example, while the latest version is 0.3.x, a fix is released as the next 0.3.x version, or as 0.4.0 if it needs a breaking change (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md)), and 0.2.x does not get it.
 
 [npm](https://www.npmjs.com/package/@thainanluiz/tssuper) shows the latest version. When upgrading across minor versions, read the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md) and the [migration guides](https://github.com/thainanluiz/TSSuper/tree/main/docs/migration).
 
