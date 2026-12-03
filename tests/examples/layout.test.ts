@@ -24,11 +24,14 @@ const WITHOUT_FOLDER: Record<string, string> = {
 };
 
 // Every path in examples/ that a published version links to (src, README.md
-// and CHANGELOG.md of v0.1.0 to v0.2.3, which go in the package), a folder
-// with a trailing /. A new release that links to a new path adds it here.
+// and CHANGELOG.md of v0.1.0 to v0.3.2, which go in the package; the @see of
+// each function names its folder), a folder with a trailing /. A new release
+// that links to a new path adds it here.
 const PUBLISHED = [
+  "async/debounce/",
   "async/mapLimit/",
   "async/retry/",
+  "async/throttle/",
   "async/timeout/",
   "delay/fixedDelay/",
   "delay/fixedDelay.ts",
@@ -37,13 +40,22 @@ const PUBLISHED = [
   "delay/fixedRepeaterAsync.ts",
   "delay/sleep/",
   "delay/sleep.ts",
+  "is/assert/",
+  "is/isArray/",
+  "is/isDefined/",
+  "is/isNonNullable/",
+  "is/isPlainObject/",
   "math/clamp/",
   "math/clamp.ts",
   "math/formatNumber.ts",
   "math/mean/",
   "math/mean.ts",
+  "math/meanBinary/",
+  "math/meanDecimal/",
   "math/median/",
   "math/median.ts",
+  "math/medianBinary/",
+  "math/medianDecimal/",
   "math/randomFloat/",
   "math/randomFloat.ts",
   "math/randomInt/",
@@ -55,6 +67,8 @@ const PUBLISHED = [
   "math/secureRandomInt.ts",
   "math/sum/",
   "math/sum.ts",
+  "math/sumBinary/",
+  "math/sumDecimal/",
 ];
 
 // The published folders of functions removed since (sum, mean and median in
