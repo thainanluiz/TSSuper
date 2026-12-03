@@ -10,7 +10,7 @@ TSSuper has three modules, `math`, `delay` and `async`. This page explains how t
 - [`math`](#math)
   - [Random numbers](#random-numbers): [Choosing a random function](#choosing-a-random-function), [`math.randomInt`](#mathrandomint), [`math.randomFloat`](#mathrandomfloat), [`math.secureRandomInt`](#mathsecurerandomint)
   - [Rounding and limits](#rounding-and-limits): [`math.round`](#mathround), [`math.clamp`](#mathclamp)
-  - [Statistics](#statistics): [`math.sum`](#mathsum), [`math.mean`](#mathmean), [`math.median`](#mathmedian)
+  - [Statistics](#statistics): [Choosing between decimal and binary](#choosing-between-decimal-and-binary), [`math.sumBinary`](#mathsumbinary), [`math.meanBinary`](#mathmeanbinary), [`math.medianBinary`](#mathmedianbinary), and the deprecated [`math.sum`](#mathsum), [`math.mean`](#mathmean) and [`math.median`](#mathmedian)
   - [Types: `math.RandomIntProps`, `math.RandomFloatProps`, `math.SecureRandomIntProps`, `math.RoundOptions`, `math.ClampOptions`](#math-types)
   - [Deprecated](#deprecated): [`math.formatNumber`](#mathformatnumber)
 - [`delay`](#delay)
@@ -140,7 +140,32 @@ Reference: [`clamp`](docs/api/math.md#clamp). Examples, from the basic use to th
 
 ### Statistics
 
-**All three are deprecated since 0.2.3.** They keep working, but they compute with the binary values of the numbers, and that surprises with values typed by people. JavaScript stores most decimal fractions with a tiny error, `0.1` as `0.1000000000000000055…`, so `math.sum([0.1, 0.2])` is `0.30000000000000004`, `math.sum([19.99, 5.01, 0.1])` is `25.099999999999998` where adding the numbers one by one gives `25.1`, and `math.mean([0.1, 0.2])` and `math.median([0.1, 0.2])` are `0.15000000000000002`. Version 0.3.0 replaces them with functions that say which values they add: `sumDecimal` and `meanDecimal` for the decimal values, as JavaScript prints them, and `sumBinary` and `meanBinary` for the binary values, as these do today, plus a replacement for `median`, and removes these three (see the [deprecation policy](docs/versioning.md#deprecation)). Until then, keep amounts of money in integer cents, or round the result with [`math.round`](#mathround).
+#### Choosing between decimal and binary
+
+JavaScript stores numbers in binary, and most decimal fractions have no exact binary value: `0.1` is stored as `0.1000000000000000055…`. So adding numbers asks a question first: which values to add, the decimal ones you see, or the binary ones that are stored?
+
+- **`math.sumBinary`, `math.meanBinary` and `math.medianBinary`** compute with the stored binary values, exactly, and round the result once, as the standard `Math.sumPrecise` does for a sum. Use them for values that come from calculations, such as scientific or statistical data, where the stored value is the value. They lose nothing, even with numbers of very different sizes: `math.sumBinary([1e16, 1, -1e16])` is `1`, where adding the numbers one by one gives `0`. With values typed in decimal, they keep the tiny errors of binary: `math.sumBinary([0.1, 0.2])` is `0.30000000000000004`.
+- **Money.** Keep amounts in integer cents (`1999` for 19.99) and add integers, which every sum adds exactly, or round the result to cents with [`math.round`](#mathround).
+
+#### `math.sumBinary`
+
+Returns the sum of an array of numbers: the exact sum of their stored binary values, rounded once, as `Math.sumPrecise` does. With computed values, it loses nothing: the six probabilities of a die, `1 / 6` each, add up to `1`, where adding them one by one gives `0.9999999999999999`. An empty array sums to `0`. It replaces `math.sum`, with the same results.
+
+Reference: [`sumBinary`](docs/api/math.md#sumbinary). Examples, from the basic use to the advanced ones: [`examples/math/sumBinary/`](examples/math/sumBinary/).
+
+#### `math.meanBinary`
+
+Returns the arithmetic mean of an array of numbers: the exact mean of their stored binary values, rounded once. The mean of finite numbers is always finite: `math.meanBinary([1e308, 1e308])` is `1e308`, where adding and dividing gives `Infinity`. An empty array has no mean and throws a `RangeError`. It replaces `math.mean`, with the same results.
+
+Reference: [`meanBinary`](docs/api/math.md#meanbinary). Examples, from the basic use to the advanced ones: [`examples/math/meanBinary/`](examples/math/meanBinary/).
+
+#### `math.medianBinary`
+
+Returns the middle value of an array of numbers, in numeric order, unchanged, or, when the array has an even length, the exact midpoint of the two stored values in the middle, rounded once. It sorts a copy, so the array passed in doesn't change. An empty array has no median and throws a `RangeError`. It replaces `math.median`, with the same results.
+
+Reference: [`medianBinary`](docs/api/math.md#medianbinary). Examples, from the basic use to the advanced ones: [`examples/math/medianBinary/`](examples/math/medianBinary/).
+
+**`math.sum`, `math.mean` and `math.median` are deprecated since 0.2.3.** They keep working, but they compute with the binary values of the numbers, and that surprises with values typed by people. JavaScript stores most decimal fractions with a tiny error, `0.1` as `0.1000000000000000055…`, so `math.sum([0.1, 0.2])` is `0.30000000000000004`, `math.sum([19.99, 5.01, 0.1])` is `25.099999999999998` where adding the numbers one by one gives `25.1`, and `math.mean([0.1, 0.2])` and `math.median([0.1, 0.2])` are `0.15000000000000002`. Version 0.3.0 replaces them with functions that say which values they add: `math.sumBinary`, `math.meanBinary` and `math.medianBinary` (above) for the binary values, with the same results as these three, and `sumDecimal`, `meanDecimal` and `medianDecimal` for the decimal values, as JavaScript prints them, and removes these three (see the [deprecation policy](docs/versioning.md#deprecation)). Until then, keep amounts of money in integer cents, or round the result with [`math.round`](#mathround).
 
 #### `math.sum`
 
@@ -160,7 +185,7 @@ Reference: [`mean`](docs/api/math.md#mean). Examples, from the basic use to the 
 
 Reference: [`median`](docs/api/math.md#median). Examples, from the basic use to the advanced ones: [`examples/math/median/`](examples/math/median/).
 
-`math.sum`, `math.mean` and `math.median` take the same input: an array whose elements are all finite numbers. The error for an invalid element gives its index.
+`math.sumBinary`, `math.meanBinary` and `math.medianBinary`, and the deprecated `math.sum`, `math.mean` and `math.median`, take the same input: an array whose elements are all finite numbers. The error for an invalid element gives its index.
 
 <a id="math-types"></a>
 

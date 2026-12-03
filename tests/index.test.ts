@@ -15,12 +15,15 @@ describe("package entry point", () => {
       "clamp",
       "formatNumber",
       "mean",
+      "meanBinary",
       "median",
+      "medianBinary",
       "randomFloat",
       "randomInt",
       "round",
       "secureRandomInt",
       "sum",
+      "sumBinary",
     ]);
     expect(Object.keys(tssuper.delay).sort()).toEqual([
       "fixedDelay",
@@ -35,6 +38,9 @@ describe("package entry point", () => {
     expect(typeof tssuper.math.sum).toBe("function");
     expect(typeof tssuper.math.mean).toBe("function");
     expect(typeof tssuper.math.median).toBe("function");
+    expect(typeof tssuper.math.sumBinary).toBe("function");
+    expect(typeof tssuper.math.meanBinary).toBe("function");
+    expect(typeof tssuper.math.medianBinary).toBe("function");
     expect(typeof tssuper.math.formatNumber).toBe("function");
     expect(typeof tssuper.delay.fixedDelay).toBe("function");
     expect(typeof tssuper.delay.fixedRepeater).toBe("function");

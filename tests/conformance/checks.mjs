@@ -18,7 +18,20 @@
 export const MODULES = {
   async: ["mapLimit", "retry", "timeout"],
   delay: ["fixedDelay", "fixedRepeater", "sleep"],
-  math: ["clamp", "formatNumber", "mean", "median", "randomFloat", "randomInt", "round", "secureRandomInt", "sum"],
+  math: [
+    "clamp",
+    "formatNumber",
+    "mean",
+    "meanBinary",
+    "median",
+    "medianBinary",
+    "randomFloat",
+    "randomInt",
+    "round",
+    "secureRandomInt",
+    "sum",
+    "sumBinary",
+  ],
 };
 
 class Failure extends Error {}
@@ -70,6 +83,38 @@ const within = (elapsed, ms, what) =>
 // the test) running and shows
 const LONG = 60_000;
 
+// The checks of an exact binary sum, rounded once, for the function `name`
+function binarySum(name) {
+  return ({ root: { math } }) => {
+    const sum = math[name];
+    equal(sum([0.1, 0.2, 0.3]), 0.6, name);
+    // Negatives that cancel. Math.sumPrecise gets these wrong on Bun (by one
+    // ulp and more), so this fails if the sum ever relies on it
+    equal(sum([-0.1, 0.3, -0.2]), -(2 ** -55), `${name} with negatives`);
+    equal(sum([-1.5]), -1.5, `${name} of one negative`);
+    equal(sum([1e308, 1e308, -1e308]), 1e308, `${name} past the largest number`);
+    throws(() => sum([1, Number.NaN]), "RangeError", "values[1] must be a finite number");
+  };
+}
+
+// The checks of an exact binary mean and median, for the functions named
+function binaryMeanAndMedian(meanName, medianName) {
+  return ({ root: { math } }) => {
+    const mean = math[meanName];
+    const median = math[medianName];
+    equal(mean([0.1, 0.2, 0.3]), 0.2, meanName);
+    // These go through the BigInt and DataView.getBigUint64 path of the mean
+    const max = Number.MAX_VALUE;
+    equal(mean([max, max, max, max, max]), max, `${meanName} of 5 times the largest number`);
+    equal(mean([5e-324, 5e-324, 0]), 5e-324, `${meanName} of the smallest numbers`);
+    const values = [10, 9, 1, 2];
+    equal(median(values), 5.5, medianName);
+    equal(values.join(), "10,9,1,2", `${medianName} leaves the array alone`);
+    equal(median([max, max]), max, `${medianName} of the largest numbers`);
+    throws(() => mean([]), "RangeError", "values must be a non-empty array");
+  };
+}
+
 export const CHECKS = {
   "the root and each subpath export the same functions": ({ root, subpaths }) => {
     equal(Object.keys(root).sort().join(), Object.keys(MODULES).sort().join(), "modules of the root");
@@ -94,27 +139,11 @@ export const CHECKS = {
     equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01, "formatNumber");
     throws(() => math.round(1, { decimalPlaces: 101 }), "RangeError", "decimalPlaces must be an integer (between 0 and 100)");
   },
-  "math.sum: the exact sum, rounded once": ({ root: { math } }) => {
-    equal(math.sum([0.1, 0.2, 0.3]), 0.6, "sum");
-    // Negatives that cancel. Math.sumPrecise gets these wrong on Bun (by one
-    // ulp and more), so this fails if sum ever relies on it
-    equal(math.sum([-0.1, 0.3, -0.2]), -(2 ** -55), "sum with negatives");
-    equal(math.sum([-1.5]), -1.5, "sum of one negative");
-    equal(math.sum([1e308, 1e308, -1e308]), 1e308, "sum past the largest number");
-    throws(() => math.sum([1, Number.NaN]), "RangeError", "values[1] must be a finite number");
-  },
-  "math.mean and math.median": ({ root: { math } }) => {
-    equal(math.mean([0.1, 0.2, 0.3]), 0.2, "mean");
-    // These go through the BigInt and DataView.getBigUint64 path of mean
-    const max = Number.MAX_VALUE;
-    equal(math.mean([max, max, max, max, max]), max, "mean of 5 times the largest number");
-    equal(math.mean([5e-324, 5e-324, 0]), 5e-324, "mean of the smallest numbers");
-    const values = [10, 9, 1, 2];
-    equal(math.median(values), 5.5, "median");
-    equal(values.join(), "10,9,1,2", "median leaves the array alone");
-    equal(math.median([max, max]), max, "median of the largest numbers");
-    throws(() => math.mean([]), "RangeError", "values must be a non-empty array");
-  },
+  // sum and sumBinary (which replaces it in 0.3.0) take the same checks
+  "math.sum: the exact sum, rounded once": binarySum("sum"),
+  "math.sumBinary: the exact sum, rounded once": binarySum("sumBinary"),
+  "math.mean and math.median": binaryMeanAndMedian("mean", "median"),
+  "math.meanBinary and math.medianBinary": binaryMeanAndMedian("meanBinary", "medianBinary"),
   "math.randomInt and math.randomFloat": ({ root: { math } }) => {
     for (let i = 0; i < 1000; i++) {
       const roll = math.randomInt({ min: 1, max: 6 });

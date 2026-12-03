@@ -265,3 +265,32 @@ export function statisticsMistakes() {
   // @ts-expect-error the values go in one array
   math.mean(1, 2);
 }
+
+// The binary forms that replace sum, mean and median in 0.3.0 take the array
+// in the same way
+export type BinarySignatures = [
+  Expect<Equal<typeof math.sumBinary, (values: readonly number[]) => number>>,
+  Expect<Equal<typeof math.meanBinary, (values: readonly number[]) => number>>,
+  Expect<Equal<typeof math.medianBinary, (values: readonly number[]) => number>>,
+];
+
+// Never called: it only makes the compiler check each call
+export function binaryCalls() {
+  return [
+    math.sumBinary([0.1, 0.2] as const),
+    math.sumBinary(readonlyNumbers),
+    math.meanBinary(numbers),
+    math.medianBinary([10, 9, 1]),
+  ] as const;
+}
+
+export type BinaryGiveNumber = Expect<Equal<ReturnType<typeof binaryCalls>[number], number>>;
+
+export function binaryMistakes() {
+  // @ts-expect-error only arrays: spread a Set first
+  math.sumBinary(new Set([1, 2]));
+  // @ts-expect-error every element must be a number
+  math.meanBinary([1, "2"] as (number | string)[]);
+  // @ts-expect-error the values go in one array
+  math.medianBinary(1, 2);
+}

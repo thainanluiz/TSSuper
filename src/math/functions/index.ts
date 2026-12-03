@@ -7,3 +7,6 @@ export { secureRandomInt } from "./secureRandomInt";
 export { sum } from "./sum";
 export { mean } from "./mean";
 export { median } from "./median";
+export { sumBinary } from "./sumBinary";
+export { meanBinary } from "./meanBinary";
+export { medianBinary } from "./medianBinary";

@@ -80,6 +80,36 @@ What the examples leave to the reference:
 
 `clamp` has two bounds and nothing else to configure, so it has fewer examples.
 
+### [`math/sumBinary/`](math/sumBinary/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/sumBinary/01-basic.ts) | The six probabilities of a die add up to 1, where adding one by one gives `0.9999999999999999` |
+| [`02-large-and-small-numbers.ts`](math/sumBinary/02-large-and-small-numbers.ts) | Keep a small correction between two large terms that cancel out |
+| [`03-total-of-computed-values.ts`](math/sumBinary/03-total-of-computed-values.ts) | The length of a path, from segments computed with `Math.hypot` |
+| [`04-typed-arrays.ts`](math/sumBinary/04-typed-arrays.ts) | Add up samples from a `Float64Array`, copied into an array |
+| [`05-handle-invalid-values.ts`](math/sumBinary/05-handle-invalid-values.ts) | Find the result of a computation that came out `NaN` |
+
+### [`math/meanBinary/`](math/meanBinary/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/meanBinary/01-basic.ts) | Average the run times of a benchmark |
+| [`02-very-large-values.ts`](math/meanBinary/02-very-large-values.ts) | Average values near the largest number, where adding first overflows |
+| [`03-typed-arrays.ts`](math/meanBinary/03-typed-arrays.ts) | Average samples from a `Float64Array`, spread into an array |
+| [`04-no-values-yet.ts`](math/meanBinary/04-no-values-yet.ts) | An empty array throws, instead of spreading `NaN` |
+
+### [`math/medianBinary/`](math/medianBinary/)
+
+| Example | What it shows |
+| --- | --- |
+| [`01-basic.ts`](math/medianBinary/01-basic.ts) | The typical run time of a benchmark |
+| [`02-odd-and-even-lengths.ts`](math/medianBinary/02-odd-and-even-lengths.ts) | The middle value, or the exact midpoint of two computed fractions |
+| [`03-median-or-mean.ts`](math/medianBinary/03-median-or-mean.ts) | A run slowed down by a pause moves the mean, not the median |
+| [`04-the-list-stays-as-it-is.ts`](math/medianBinary/04-the-list-stays-as-it-is.ts) | The series keeps its order; `sort()` would sort the numbers as text |
+
+The binary functions are for computed values, so their examples use scientific and statistical data. For prices and other values typed in decimal, see the "Choosing between decimal and binary" section of the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
+
 ### [`math/sum/`](math/sum/)
 
 | Example | What it shows |

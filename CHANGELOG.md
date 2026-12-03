@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+### Added
+
+- `math.sumBinary(values)`, `math.meanBinary(values)` and `math.medianBinary(values)` compute with the stored binary values of the numbers: the exact sum, the exact mean and, for an even length, the exact midpoint of the two values in the middle, each rounded once, as the standard `Math.sumPrecise` does for a sum. They are what `math.sum`, `math.mean` and `math.median` do, under names that say so, with the same input, results and error messages. Use them for values that come from calculations, such as scientific or statistical data: they lose nothing, so `sumBinary([1e16, 1, -1e16])` is `1` and the six probabilities of a die, `1 / 6` each, add up to `1`, where adding the numbers one by one gives `0` and `0.9999999999999999`. With values typed in decimal, they keep the tiny errors of binary: `sumBinary([0.1, 0.2])` is `0.30000000000000004`. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary) explains when to use them. See the reference of [`sumBinary`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md#sumbinary), [`meanBinary`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md#meanbinary) and [`medianBinary`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md#medianbinary).
+
 ## [0.2.3] - 2026-12-02
 
 This release deprecates `math.sum`, `math.mean` and `math.median`, which 0.3.0 replaces and removes, and tests the package on Bun, Deno and browsers as well as Node.js. It contains no breaking changes, so a caret range such as `^0.2.0` includes it.

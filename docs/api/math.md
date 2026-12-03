@@ -2,12 +2,13 @@
 
 Random numbers, rounding, limits and statistics: [randomInt](#randomint),
 [randomFloat](#randomfloat), [secureRandomInt](#securerandomint), [round](#round), [clamp](#clamp),
-[sum](#sum), [mean](#mean) and [median](#median). Only [secureRandomInt](#securerandomint)
-is suitable for values that must be hard to predict. [formatNumber](#formatnumber) is
-deprecated: use [round](#round), which rounds the same way. [sum](#sum),
-[mean](#mean) and [median](#median) are deprecated too: version 0.3.0 replaces
-them with functions whose names say whether they use the decimal or the
-binary values of the numbers.
+[sumBinary](#sumbinary), [meanBinary](#meanbinary) and [medianBinary](#medianbinary). Only
+[secureRandomInt](#securerandomint) is suitable for values that must be hard to
+predict. [formatNumber](#formatnumber) is deprecated: use [round](#round), which rounds
+the same way. [sum](#sum), [mean](#mean) and [median](#median) are deprecated
+too: [sumBinary](#sumbinary), [meanBinary](#meanbinary) and [medianBinary](#medianbinary) give the
+same results, and version 0.3.0 adds functions that use the decimal values
+of the numbers and removes the three.
 
 Import the functions and types by name from `@thainanluiz/tssuper/math`,
 added in 0.2.0, or use the `math` namespace of the package root, added in
@@ -264,6 +265,93 @@ console.log(mean([0.1, 0.2])); // => 0.15000000000000002
 
 ***
 
+### meanBinary()
+
+> **meanBinary**(`values`): `number`
+
+The arithmetic mean of an array of numbers by their binary values: the
+exact mean, rounded once to the nearest number.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers to average, a non-empty array of finite numbers. |
+
+#### Returns
+
+`number`
+
+The mean. It is never `-0`.
+
+#### Remarks
+
+**Binary values.** JavaScript stores numbers in binary, and most decimal
+fractions have no exact binary value: `0.1` is stored as
+`0.1000000000000000055…`. `meanBinary` averages the stored values exactly,
+so with values typed in decimal it keeps those tiny errors:
+`meanBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for values that
+come from calculations, such as measured times or scientific data. For
+amounts of money, use integer cents, or round the result with
+[round](#round).
+
+**One rounding.** Adding the numbers one by one and dividing by the length
+rounds at every step, and dividing the exact [sumBinary](#sumbinary) still rounds
+twice. `meanBinary` returns the exact mean rounded once (to the nearest
+number, ties to even), so the mean of any number of copies of a value is
+that value. The order of the values doesn't change the result.
+
+**Always finite.** The mean of finite numbers is finite, even when their sum
+is too large for a number:
+`meanBinary([Number.MAX_VALUE, Number.MAX_VALUE])` returns
+`Number.MAX_VALUE`.
+
+**Input.** It accepts the same input as [sumBinary](#sumbinary), except an empty
+array, which has no mean: only an array whose elements are all finite
+numbers. Typed arrays, sets and other iterables throw a `TypeError` without
+being read, so spread them into an array first, as in
+`meanBinary([...set])`. A hole of a sparse array counts as `undefined`. The
+array is not changed. Keeping the mean exact takes about as long as
+[sumBinary](#sumbinary), several times as long as a plain `reduce`, and a few
+times longer than that when the values add up beyond `Number.MAX_VALUE`.
+
+The result is never `-0`: `meanBinary([-0])` and `meanBinary([-0, 0])`
+return `0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values must be a non-empty array`: `values` is an empty array.
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { meanBinary } from "@thainanluiz/tssuper/math";
+
+console.log(meanBinary([4, 5, 3, 5, 4])); // => 4.2
+console.log(meanBinary([0.1, 0.2])); // => 0.15000000000000002
+```
+
+#### See
+
+[examples/math/meanBinary/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/meanBinary), from the basic use to the advanced ones
+
+#### Since
+
+0.3.0
+
+***
+
 ### ~~median()~~
 
 > **median**(`values`): `number`
@@ -347,6 +435,94 @@ console.log(median([10, 9, 1, 2])); // => 5.5
 #### Since
 
 0.2.1
+
+***
+
+### medianBinary()
+
+> **medianBinary**(`values`): `number`
+
+The median of an array of numbers by their binary values: the middle value
+in numeric order or, for an even length, the exact midpoint of the two
+middle values, rounded once.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers, a non-empty array of finite numbers. It is not changed. |
+
+#### Returns
+
+`number`
+
+The median. It is never `-0`.
+
+#### Remarks
+
+**Binary values.** With an odd length, the median is one of the values,
+unchanged. With an even length, `medianBinary` returns the exact midpoint of
+the two values in the middle as JavaScript stores them, in binary, where
+most decimal fractions have no exact value (`0.1` is stored as
+`0.1000000000000000055…`). So with values typed in decimal it keeps those
+tiny errors: `medianBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for
+values that come from calculations, such as measured times or scientific
+data. For amounts of money, use integer cents, or round the result with
+[round](#round).
+
+**Sorted by value, on a copy.** The values are copied and sorted
+numerically, so the array passed in is not changed. This avoids two
+pitfalls of `sort()`: it changes the array, and without a comparator it
+sorts numbers as text, so `[10, 9, 1, 2].sort()` gives `[1, 10, 2, 9]`.
+
+**Even length.** The median is the midpoint of the two middle values,
+rounded once to the nearest number (ties to even). It never overflows:
+`medianBinary([Number.MAX_VALUE, Number.MAX_VALUE])` returns
+`Number.MAX_VALUE`.
+
+**Input.** It accepts the same input as [sumBinary](#sumbinary), except an empty
+array, which has no median: only an array whose elements are all finite
+numbers. Typed arrays, sets and other iterables throw a `TypeError` without
+being read, so spread them into an array first, as in
+`medianBinary([...set])`. A hole of a sparse array counts as `undefined`.
+The values are checked before they are copied, so a value that is not a
+number is never converted. The copy takes 8 bytes per value, and sorting it
+takes time proportional to `n log n`.
+
+The result is never `-0`: `medianBinary([-0])` and `medianBinary([-0, 0])`
+return `0`.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be a non-empty array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values must be a non-empty array`: `values` is an empty array.
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { medianBinary } from "@thainanluiz/tssuper/math";
+
+console.log(medianBinary([3, 1, 2])); // => 2
+console.log(medianBinary([10, 9, 1, 2])); // => 5.5
+```
+
+#### See
+
+[examples/math/medianBinary/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/medianBinary), from the basic use to the advanced ones
+
+#### Since
+
+0.3.0
 
 ***
 
@@ -789,6 +965,95 @@ console.log(sum([0.1, 0.2])); // => 0.30000000000000004
 #### Since
 
 0.2.1
+
+***
+
+### sumBinary()
+
+> **sumBinary**(`values`): `number`
+
+Add an array of numbers by their binary values: the exact sum, rounded once
+to the nearest number.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `values` | readonly `number`[] | The numbers to add, an array of finite numbers. |
+
+#### Returns
+
+`number`
+
+The sum, `0` for an empty array. It is never `-0`.
+
+#### Remarks
+
+**Binary values.** JavaScript stores numbers in binary, and most decimal
+fractions have no exact binary value: `0.1` is stored as
+`0.1000000000000000055…`. `sumBinary` adds the stored values exactly, so
+with values typed in decimal it keeps those tiny errors:
+`sumBinary([0.1, 0.2])` is `0.30000000000000004`. Use it for values that
+come from calculations, such as scientific or statistical data. For amounts
+of money, add integer cents, or round the result with [round](#round).
+
+**One rounding.** Adding the numbers one by one, as `reduce` does, rounds
+after each step, and the errors add up. `sumBinary` keeps the running sum
+exact and rounds only the final result (to the nearest number, ties to
+even), so `[1e16, 1, -1e16]` gives `1` where adding in order gives `0`, and
+six copies of `1 / 6` give `1` where adding in order gives
+`0.9999999999999999`. The order of the values doesn't change the result.
+
+This is the result of the standard `Math.sumPrecise`, which not every
+runtime has yet, with one difference: `sumBinary` never returns `-0`, so
+`sumBinary([])` and `sumBinary([-0, -0])` return `0`, where
+`Math.sumPrecise` returns `-0`.
+
+**Overflow.** A partial sum too large for a number doesn't change the
+result: `sumBinary([1e308, 1e308, -1e308])` returns `1e308`, where adding in
+order gives `Infinity`. Only when the exact sum itself rounds above
+`Number.MAX_VALUE` is the result `Infinity`, or `-Infinity` below
+`-Number.MAX_VALUE`: `sumBinary([Number.MAX_VALUE, Number.MAX_VALUE])`
+returns `Infinity`. It never throws for this.
+
+**Input.** Only arrays are accepted: typed arrays, sets and other iterables
+throw a `TypeError` without being read, so spread them into an array first,
+as in `sumBinary([...set])`. Every element must be a finite number; a hole
+of a sparse array counts as `undefined`. The array is not changed, and there
+is no limit on its length: it is read in a loop, without spreading it into a
+call. Keeping the sum exact takes several times as long as a plain
+`reduce`, more when the magnitudes of the numbers are far apart.
+
+Invalid input throws a `TypeError` for a value of the wrong type and a
+`RangeError` for a value of the right type that is not allowed.
+
+#### Throws
+
+`TypeError`
+- `values must be an array`: `values` is not an array, for example missing, `null`, a typed array, a `Set` or an object with a `length`.
+- `values[i] must be a finite number`: the element at index `i` is not a number, for example `"1"`, `null`, `undefined` or a hole of a sparse array. `i` is the index of the first invalid element.
+
+#### Throws
+
+`RangeError`
+- `values[i] must be a finite number`: the element at index `i` is `NaN`, `Infinity` or `-Infinity`, and no element before it is invalid.
+
+#### Example
+
+```ts
+import { sumBinary } from "@thainanluiz/tssuper/math";
+
+console.log(sumBinary([1e16, 1, -1e16])); // => 1
+console.log(sumBinary([0.1, 0.2])); // => 0.30000000000000004
+```
+
+#### See
+
+[examples/math/sumBinary/](https://github.com/thainanluiz/TSSuper/tree/main/examples/math/sumBinary), from the basic use to the advanced ones
+
+#### Since
+
+0.3.0
 
 ## Type Aliases
 
