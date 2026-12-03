@@ -1,8 +1,8 @@
 {
-  "schema": 1,
-  "package": "0.3.2",
-  "commit": "b9e1204f0c4defbe9b33c8b9a3354af5f44b6d70",
-  "date": "2026-12-03T20:07:31.631Z",
+  "schema": 2,
+  "package": "0.3.3",
+  "commit": "436a33f601bb3421050b6cedb5f0e0584a480f81",
+  "date": "2026-12-03T23:50:27.199Z",
   "runtime": {
     "name": "node",
     "version": "24.22.3"
@@ -14,8 +14,7 @@
     "cores": 4
   },
   "tinybench": "6.2.3",
-  "githubRun": "47192416362",
-  "anchor": "for loop, prices, n=1000000",
+  "githubRun": "47230922347",
   "cases": [
     {
       "name": "for loop, prices, n=2",
@@ -24,12 +23,11 @@
       "n": 2,
       "calls": 100,
       "native": null,
-      "p50Ns": 2.31,
-      "meanNs": 2.583,
-      "rmePercent": 0.4227,
-      "samples": 1935671,
-      "perElementNs": 1.155,
-      "anchorRatio": 0.000004344
+      "p50Ns": 2.3,
+      "meanNs": 2.602,
+      "rmePercent": 0.4344,
+      "samples": 1921563,
+      "perElementNs": 1.15
     },
     {
       "name": "sort, prices, n=2",
@@ -38,12 +36,11 @@
       "n": 2,
       "calls": 100,
       "native": null,
-      "p50Ns": 77.77,
-      "meanNs": 83.86,
-      "rmePercent": 0.4119,
-      "samples": 59623,
-      "perElementNs": 38.88,
-      "anchorRatio": 0.0001462
+      "p50Ns": 77.92,
+      "meanNs": 80.81,
+      "rmePercent": 0.3941,
+      "samples": 61889,
+      "perElementNs": 38.96
     },
     {
       "name": "sumDecimal, prices, n=2",
@@ -52,12 +49,11 @@
       "n": 2,
       "calls": 100,
       "native": "for loop, prices, n=2",
-      "p50Ns": 10220,
-      "meanNs": 10400,
-      "rmePercent": 0.7314,
-      "samples": 481,
-      "perElementNs": 5108,
-      "anchorRatio": 0.01921
+      "p50Ns": 1361,
+      "meanNs": 1910,
+      "rmePercent": 4.324,
+      "samples": 2618,
+      "perElementNs": 680.5
     },
     {
       "name": "sumBinary, prices, n=2",
@@ -66,12 +62,11 @@
       "n": 2,
       "calls": 100,
       "native": "for loop, prices, n=2",
-      "p50Ns": 138.6,
-      "meanNs": 142.1,
-      "rmePercent": 0.3685,
-      "samples": 35197,
-      "perElementNs": 69.29,
-      "anchorRatio": 0.0002606
+      "p50Ns": 133.1,
+      "meanNs": 136.8,
+      "rmePercent": 0.3712,
+      "samples": 36549,
+      "perElementNs": 66.53
     },
     {
       "name": "meanDecimal, prices, n=2",
@@ -80,12 +75,11 @@
       "n": 2,
       "calls": 100,
       "native": "for loop, prices, n=2",
-      "p50Ns": 10270,
-      "meanNs": 10420,
-      "rmePercent": 0.6502,
-      "samples": 480,
-      "perElementNs": 5135,
-      "anchorRatio": 0.01931
+      "p50Ns": 1394,
+      "meanNs": 2183,
+      "rmePercent": 4.235,
+      "samples": 2291,
+      "perElementNs": 697
     },
     {
       "name": "meanBinary, prices, n=2",
@@ -94,12 +88,11 @@
       "n": 2,
       "calls": 100,
       "native": "for loop, prices, n=2",
-      "p50Ns": 1136,
-      "meanNs": 1522,
-      "rmePercent": 2.071,
-      "samples": 3286,
-      "perElementNs": 567.8,
-      "anchorRatio": 0.002135
+      "p50Ns": 1517,
+      "meanNs": 1747,
+      "rmePercent": 1.535,
+      "samples": 2862,
+      "perElementNs": 758.7
     },
     {
       "name": "medianDecimal, prices, n=2",
@@ -108,12 +101,11 @@
       "n": 2,
       "calls": 100,
       "native": "sort, prices, n=2",
-      "p50Ns": 10440,
-      "meanNs": 10590,
-      "rmePercent": 0.7175,
-      "samples": 473,
-      "perElementNs": 5219,
-      "anchorRatio": 0.01963
+      "p50Ns": 1523,
+      "meanNs": 2278,
+      "rmePercent": 4.394,
+      "samples": 2195,
+      "perElementNs": 761.3
     },
     {
       "name": "medianBinary, prices, n=2",
@@ -122,12 +114,11 @@
       "n": 2,
       "calls": 100,
       "native": "sort, prices, n=2",
-      "p50Ns": 137.2,
-      "meanNs": 151.6,
-      "rmePercent": 0.4118,
-      "samples": 32984,
-      "perElementNs": 68.62,
-      "anchorRatio": 0.000258
+      "p50Ns": 139.9,
+      "meanNs": 150.3,
+      "rmePercent": 0.4625,
+      "samples": 33262,
+      "perElementNs": 69.94
     },
     {
       "name": "for loop, prices, n=100",
@@ -136,12 +127,11 @@
       "n": 100,
       "calls": 100,
       "native": null,
-      "p50Ns": 38.31,
-      "meanNs": 39.13,
-      "rmePercent": 0.2542,
-      "samples": 127793,
-      "perElementNs": 0.3831,
-      "anchorRatio": 0.00007204
+      "p50Ns": 38.32,
+      "meanNs": 40.11,
+      "rmePercent": 0.2197,
+      "samples": 124662,
+      "perElementNs": 0.3832
     },
     {
       "name": "sort, prices, n=100",
@@ -150,12 +140,11 @@
       "n": 100,
       "calls": 100,
       "native": null,
-      "p50Ns": 1627,
-      "meanNs": 1992,
-      "rmePercent": 2.706,
-      "samples": 2511,
-      "perElementNs": 16.27,
-      "anchorRatio": 0.003059
+      "p50Ns": 1608,
+      "meanNs": 2108,
+      "rmePercent": 2.797,
+      "samples": 2374,
+      "perElementNs": 16.08
     },
     {
       "name": "sumDecimal, prices, n=100",
@@ -164,12 +153,11 @@
       "n": 100,
       "calls": 100,
       "native": "for loop, prices, n=100",
-      "p50Ns": 17720,
-      "meanNs": 18040,
-      "rmePercent": 0.6564,
-      "samples": 278,
-      "perElementNs": 177.2,
-      "anchorRatio": 0.03333
+      "p50Ns": 8878,
+      "meanNs": 9474,
+      "rmePercent": 1.188,
+      "samples": 528,
+      "perElementNs": 88.78
     },
     {
       "name": "sumBinary, prices, n=100",
@@ -178,12 +166,11 @@
       "n": 100,
       "calls": 100,
       "native": "for loop, prices, n=100",
-      "p50Ns": 4585,
-      "meanNs": 4602,
-      "rmePercent": 0.2622,
-      "samples": 1087,
-      "perElementNs": 45.85,
-      "anchorRatio": 0.008622
+      "p50Ns": 4562,
+      "meanNs": 4612,
+      "rmePercent": 0.4177,
+      "samples": 1085,
+      "perElementNs": 45.62
     },
     {
       "name": "meanDecimal, prices, n=100",
@@ -192,12 +179,11 @@
       "n": 100,
       "calls": 100,
       "native": "for loop, prices, n=100",
-      "p50Ns": 17770,
-      "meanNs": 18200,
-      "rmePercent": 0.7709,
-      "samples": 275,
-      "perElementNs": 177.7,
-      "anchorRatio": 0.03342
+      "p50Ns": 8840,
+      "meanNs": 9409,
+      "rmePercent": 1.098,
+      "samples": 532,
+      "perElementNs": 88.4
     },
     {
       "name": "meanBinary, prices, n=100",
@@ -206,12 +192,11 @@
       "n": 100,
       "calls": 100,
       "native": "for loop, prices, n=100",
-      "p50Ns": 6327,
-      "meanNs": 6408,
-      "rmePercent": 0.5808,
-      "samples": 781,
-      "perElementNs": 63.27,
-      "anchorRatio": 0.0119
+      "p50Ns": 6881,
+      "meanNs": 7020,
+      "rmePercent": 0.7783,
+      "samples": 713,
+      "perElementNs": 68.81
     },
     {
       "name": "medianDecimal, prices, n=100",
@@ -220,12 +205,11 @@
       "n": 100,
       "calls": 100,
       "native": "sort, prices, n=100",
-      "p50Ns": 12460,
-      "meanNs": 12970,
-      "rmePercent": 1.157,
-      "samples": 386,
-      "perElementNs": 124.6,
-      "anchorRatio": 0.02343
+      "p50Ns": 3343,
+      "meanNs": 4763,
+      "rmePercent": 4.462,
+      "samples": 1057,
+      "perElementNs": 33.43
     },
     {
       "name": "medianBinary, prices, n=100",
@@ -234,12 +218,11 @@
       "n": 100,
       "calls": 100,
       "native": "sort, prices, n=100",
-      "p50Ns": 1841,
-      "meanNs": 2053,
-      "rmePercent": 2.483,
-      "samples": 2436,
-      "perElementNs": 18.41,
-      "anchorRatio": 0.003461
+      "p50Ns": 1814,
+      "meanNs": 2140,
+      "rmePercent": 2.189,
+      "samples": 2337,
+      "perElementNs": 18.14
     },
     {
       "name": "for loop, prices, n=10000",
@@ -248,12 +231,11 @@
       "n": 10000,
       "calls": 1,
       "native": null,
-      "p50Ns": 5188,
-      "meanNs": 5289,
-      "rmePercent": 0.07018,
-      "samples": 94535,
-      "perElementNs": 0.5188,
-      "anchorRatio": 0.009756
+      "p50Ns": 5185,
+      "meanNs": 5305,
+      "rmePercent": 0.1829,
+      "samples": 94256,
+      "perElementNs": 0.5185
     },
     {
       "name": "sort, prices, n=10000",
@@ -262,12 +244,11 @@
       "n": 10000,
       "calls": 1,
       "native": null,
-      "p50Ns": 639800,
-      "meanNs": 643100,
-      "rmePercent": 0.6489,
+      "p50Ns": 637800,
+      "meanNs": 642700,
+      "rmePercent": 0.6524,
       "samples": 778,
-      "perElementNs": 63.98,
-      "anchorRatio": 1.203
+      "perElementNs": 63.78
     },
     {
       "name": "sumDecimal, prices, n=10000",
@@ -276,12 +257,11 @@
       "n": 10000,
       "calls": 1,
       "native": "for loop, prices, n=10000",
-      "p50Ns": 1378000,
-      "meanNs": 1403000,
-      "rmePercent": 1.217,
-      "samples": 357,
-      "perElementNs": 137.8,
-      "anchorRatio": 2.591
+      "p50Ns": 1342000,
+      "meanNs": 1380000,
+      "rmePercent": 1.241,
+      "samples": 363,
+      "perElementNs": 134.2
     },
     {
       "name": "sumBinary, prices, n=10000",
@@ -290,12 +270,11 @@
       "n": 10000,
       "calls": 1,
       "native": "for loop, prices, n=10000",
-      "p50Ns": 471800,
-      "meanNs": 472800,
-      "rmePercent": 0.2244,
-      "samples": 1058,
-      "perElementNs": 47.18,
-      "anchorRatio": 0.8871
+      "p50Ns": 471000,
+      "meanNs": 472500,
+      "rmePercent": 0.2448,
+      "samples": 1059,
+      "perElementNs": 47.1
     },
     {
       "name": "meanDecimal, prices, n=10000",
@@ -304,12 +283,11 @@
       "n": 10000,
       "calls": 1,
       "native": "for loop, prices, n=10000",
-      "p50Ns": 1439000,
-      "meanNs": 1448000,
-      "rmePercent": 0.4044,
-      "samples": 346,
-      "perElementNs": 143.9,
-      "anchorRatio": 2.706
+      "p50Ns": 1427000,
+      "meanNs": 1445000,
+      "rmePercent": 1.408,
+      "samples": 347,
+      "perElementNs": 142.7
     },
     {
       "name": "meanBinary, prices, n=10000",
@@ -318,12 +296,11 @@
       "n": 10000,
       "calls": 1,
       "native": "for loop, prices, n=10000",
-      "p50Ns": 469500,
-      "meanNs": 471700,
-      "rmePercent": 0.3654,
-      "samples": 1060,
-      "perElementNs": 46.95,
-      "anchorRatio": 0.8829
+      "p50Ns": 472200,
+      "meanNs": 474500,
+      "rmePercent": 0.3504,
+      "samples": 1054,
+      "perElementNs": 47.22
     },
     {
       "name": "medianDecimal, prices, n=10000",
@@ -332,12 +309,11 @@
       "n": 10000,
       "calls": 1,
       "native": "sort, prices, n=10000",
-      "p50Ns": 664900,
-      "meanNs": 669700,
-      "rmePercent": 0.8655,
-      "samples": 747,
-      "perElementNs": 66.49,
-      "anchorRatio": 1.25
+      "p50Ns": 656100,
+      "meanNs": 660300,
+      "rmePercent": 0.8568,
+      "samples": 758,
+      "perElementNs": 65.61
     },
     {
       "name": "medianBinary, prices, n=10000",
@@ -346,12 +322,11 @@
       "n": 10000,
       "calls": 1,
       "native": "sort, prices, n=10000",
-      "p50Ns": 653400,
-      "meanNs": 656100,
-      "rmePercent": 0.5899,
-      "samples": 763,
-      "perElementNs": 65.34,
-      "anchorRatio": 1.229
+      "p50Ns": 652600,
+      "meanNs": 657300,
+      "rmePercent": 0.5945,
+      "samples": 761,
+      "perElementNs": 65.26
     },
     {
       "name": "for loop, prices, n=1000000",
@@ -360,12 +335,11 @@
       "n": 1000000,
       "calls": 1,
       "native": null,
-      "p50Ns": 531800,
-      "meanNs": 532000,
-      "rmePercent": 0.137,
-      "samples": 940,
-      "perElementNs": 0.5318,
-      "anchorRatio": 1
+      "p50Ns": 534100,
+      "meanNs": 533700,
+      "rmePercent": 0.1796,
+      "samples": 937,
+      "perElementNs": 0.5341
     },
     {
       "name": "sort, prices, n=1000000",
@@ -374,12 +348,11 @@
       "n": 1000000,
       "calls": 1,
       "native": null,
-      "p50Ns": 96850000,
-      "meanNs": 96590000,
-      "rmePercent": 0.7869,
+      "p50Ns": 96840000,
+      "meanNs": 96810000,
+      "rmePercent": 0.7894,
       "samples": 10,
-      "perElementNs": 96.85,
-      "anchorRatio": 182.1
+      "perElementNs": 96.84
     },
     {
       "name": "sumDecimal, prices, n=1000000",
@@ -388,12 +361,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "for loop, prices, n=1000000",
-      "p50Ns": 135600000,
-      "meanNs": 136400000,
-      "rmePercent": 0.997,
+      "p50Ns": 135500000,
+      "meanNs": 136300000,
+      "rmePercent": 0.9916,
       "samples": 10,
-      "perElementNs": 135.6,
-      "anchorRatio": 255
+      "perElementNs": 135.5
     },
     {
       "name": "sumBinary, prices, n=1000000",
@@ -402,12 +374,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "for loop, prices, n=1000000",
-      "p50Ns": 54040000,
-      "meanNs": 54600000,
-      "rmePercent": 2.757,
+      "p50Ns": 54750000,
+      "meanNs": 54830000,
+      "rmePercent": 0.3872,
       "samples": 10,
-      "perElementNs": 54.04,
-      "anchorRatio": 101.6
+      "perElementNs": 54.75
     },
     {
       "name": "meanDecimal, prices, n=1000000",
@@ -416,12 +387,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "for loop, prices, n=1000000",
-      "p50Ns": 136400000,
-      "meanNs": 137500000,
-      "rmePercent": 1.146,
+      "p50Ns": 136200000,
+      "meanNs": 137300000,
+      "rmePercent": 1.503,
       "samples": 10,
-      "perElementNs": 136.4,
-      "anchorRatio": 256.6
+      "perElementNs": 136.2
     },
     {
       "name": "meanBinary, prices, n=1000000",
@@ -430,12 +400,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "for loop, prices, n=1000000",
-      "p50Ns": 53310000,
-      "meanNs": 53470000,
-      "rmePercent": 0.8915,
+      "p50Ns": 54800000,
+      "meanNs": 54990000,
+      "rmePercent": 0.986,
       "samples": 10,
-      "perElementNs": 53.31,
-      "anchorRatio": 100.2
+      "perElementNs": 54.8
     },
     {
       "name": "medianDecimal, prices, n=1000000",
@@ -444,12 +413,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "sort, prices, n=1000000",
-      "p50Ns": 99340000,
-      "meanNs": 98920000,
-      "rmePercent": 0.9547,
+      "p50Ns": 99520000,
+      "meanNs": 99340000,
+      "rmePercent": 1.011,
       "samples": 10,
-      "perElementNs": 99.34,
-      "anchorRatio": 186.8
+      "perElementNs": 99.52
     },
     {
       "name": "medianBinary, prices, n=1000000",
@@ -458,12 +426,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "sort, prices, n=1000000",
-      "p50Ns": 98640000,
-      "meanNs": 98870000,
-      "rmePercent": 1.236,
+      "p50Ns": 98800000,
+      "meanNs": 99270000,
+      "rmePercent": 0.9095,
       "samples": 10,
-      "perElementNs": 98.64,
-      "anchorRatio": 185.5
+      "perElementNs": 98.8
     },
     {
       "name": "sumDecimal, 17 digits, n=1000000",
@@ -472,12 +439,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "for loop, prices, n=1000000",
-      "p50Ns": 254100000,
-      "meanNs": 255500000,
-      "rmePercent": 0.7716,
+      "p50Ns": 257200000,
+      "meanNs": 257900000,
+      "rmePercent": 0.9251,
       "samples": 10,
-      "perElementNs": 254.1,
-      "anchorRatio": 477.8
+      "perElementNs": 257.2
     },
     {
       "name": "sumDecimal, integers, n=1000000",
@@ -486,12 +452,11 @@
       "n": 1000000,
       "calls": 1,
       "native": "for loop, prices, n=1000000",
-      "p50Ns": 7678000,
-      "meanNs": 7682000,
-      "rmePercent": 0.2794,
-      "samples": 66,
-      "perElementNs": 7.678,
-      "anchorRatio": 14.44
+      "p50Ns": 8320000,
+      "meanNs": 8327000,
+      "rmePercent": 0.2723,
+      "samples": 61,
+      "perElementNs": 8.32
     },
     {
       "name": "reduce, prices, n=1000000",
@@ -500,12 +465,11 @@
       "n": 1000000,
       "calls": 1,
       "native": null,
-      "p50Ns": 13240000,
-      "meanNs": 13260000,
-      "rmePercent": 0.3934,
-      "samples": 38,
-      "perElementNs": 13.24,
-      "anchorRatio": 24.9
+      "p50Ns": 13080000,
+      "meanNs": 13000000,
+      "rmePercent": 0.9415,
+      "samples": 39,
+      "perElementNs": 13.08
     },
     {
       "name": "Math.random",
@@ -514,12 +478,11 @@
       "n": null,
       "calls": 1000,
       "native": null,
-      "p50Ns": 9.154,
-      "meanNs": 9.338,
-      "rmePercent": 0.3147,
-      "samples": 53545,
-      "perElementNs": null,
-      "anchorRatio": 0.00001721
+      "p50Ns": 9.064,
+      "meanNs": 9.287,
+      "rmePercent": 0.3951,
+      "samples": 53842,
+      "perElementNs": null
     },
     {
       "name": "randomInt",
@@ -528,12 +491,11 @@
       "n": null,
       "calls": 1000,
       "native": "Math.random",
-      "p50Ns": 10.62,
-      "meanNs": 10.88,
-      "rmePercent": 0.3653,
-      "samples": 45974,
-      "perElementNs": null,
-      "anchorRatio": 0.00001998
+      "p50Ns": 10.68,
+      "meanNs": 10.93,
+      "rmePercent": 0.3867,
+      "samples": 45734,
+      "perElementNs": null
     },
     {
       "name": "crypto.getRandomValues",
@@ -542,12 +504,11 @@
       "n": null,
       "calls": 1000,
       "native": null,
-      "p50Ns": 922.6,
-      "meanNs": 1029,
-      "rmePercent": 13.73,
-      "samples": 486,
-      "perElementNs": null,
-      "anchorRatio": 0.001735
+      "p50Ns": 924.5,
+      "meanNs": 1023,
+      "rmePercent": 13.16,
+      "samples": 489,
+      "perElementNs": null
     },
     {
       "name": "secureRandomInt",
@@ -556,12 +517,11 @@
       "n": null,
       "calls": 1000,
       "native": "crypto.getRandomValues",
-      "p50Ns": 1097,
-      "meanNs": 1759,
-      "rmePercent": 28.24,
-      "samples": 292,
-      "perElementNs": null,
-      "anchorRatio": 0.002063
+      "p50Ns": 1090,
+      "meanNs": 1697,
+      "rmePercent": 29.78,
+      "samples": 296,
+      "perElementNs": null
     },
     {
       "name": "Math.round(x * 100) / 100",
@@ -570,12 +530,11 @@
       "n": null,
       "calls": 1000,
       "native": null,
-      "p50Ns": 6.534,
-      "meanNs": 6.795,
-      "rmePercent": 0.3142,
-      "samples": 73582,
-      "perElementNs": null,
-      "anchorRatio": 0.00001229
+      "p50Ns": 5.674,
+      "meanNs": 5.917,
+      "rmePercent": 0.3744,
+      "samples": 84505,
+      "perElementNs": null
     },
     {
       "name": "round, 2 places",
@@ -584,12 +543,11 @@
       "n": null,
       "calls": 1000,
       "native": "Math.round(x * 100) / 100",
-      "p50Ns": 247.7,
-      "meanNs": 250.3,
-      "rmePercent": 0.3304,
-      "samples": 1998,
-      "perElementNs": null,
-      "anchorRatio": 0.0004659
+      "p50Ns": 252.7,
+      "meanNs": 255.8,
+      "rmePercent": 0.4405,
+      "samples": 1955,
+      "perElementNs": null
     },
     {
       "name": "Date.now",
@@ -598,12 +556,11 @@
       "n": null,
       "calls": 1000,
       "native": null,
-      "p50Ns": 40.77,
-      "meanNs": 41.33,
-      "rmePercent": 0.2411,
-      "samples": 12098,
-      "perElementNs": null,
-      "anchorRatio": 0.00007667
+      "p50Ns": 41.12,
+      "meanNs": 41.44,
+      "rmePercent": 0.265,
+      "samples": 12067,
+      "perElementNs": null
     },
     {
       "name": "debounce, a call",
@@ -612,12 +569,11 @@
       "n": null,
       "calls": 1000,
       "native": "Date.now",
-      "p50Ns": 49.68,
-      "meanNs": 50.8,
-      "rmePercent": 0.3293,
-      "samples": 9843,
-      "perElementNs": null,
-      "anchorRatio": 0.00009342
+      "p50Ns": 49.37,
+      "meanNs": 50.71,
+      "rmePercent": 0.437,
+      "samples": 9861,
+      "perElementNs": null
     },
     {
       "name": "throttle, a call",
@@ -626,12 +582,11 @@
       "n": null,
       "calls": 1000,
       "native": "Date.now",
-      "p50Ns": 46.29,
-      "meanNs": 47.45,
-      "rmePercent": 0.3807,
-      "samples": 10538,
-      "perElementNs": null,
-      "anchorRatio": 0.00008705
+      "p50Ns": 45.96,
+      "meanNs": 47,
+      "rmePercent": 0.4353,
+      "samples": 10638,
+      "perElementNs": null
     },
     {
       "name": "Promise.all, 10000 items",
@@ -640,12 +595,11 @@
       "n": 10000,
       "calls": 1,
       "native": null,
-      "p50Ns": 491200,
-      "meanNs": 512200,
-      "rmePercent": 1.564,
-      "samples": 978,
-      "perElementNs": 49.12,
-      "anchorRatio": 0.9237
+      "p50Ns": 512300,
+      "meanNs": 534800,
+      "rmePercent": 1.623,
+      "samples": 935,
+      "perElementNs": 51.23
     },
     {
       "name": "mapLimit, 10000 items, concurrency 10",
@@ -654,12 +608,11 @@
       "n": 10000,
       "calls": 1,
       "native": "Promise.all, 10000 items",
-      "p50Ns": 398500,
-      "meanNs": 406600,
-      "rmePercent": 0.7003,
-      "samples": 1230,
-      "perElementNs": 39.85,
-      "anchorRatio": 0.7494
+      "p50Ns": 402400,
+      "meanNs": 410600,
+      "rmePercent": 0.6974,
+      "samples": 1218,
+      "perElementNs": 40.24
     },
     {
       "name": "await, a call",
@@ -668,12 +621,11 @@
       "n": null,
       "calls": 1000,
       "native": null,
-      "p50Ns": 33.7,
-      "meanNs": 36.25,
-      "rmePercent": 0.5883,
-      "samples": 13795,
-      "perElementNs": null,
-      "anchorRatio": 0.00006337
+      "p50Ns": 33.29,
+      "meanNs": 36.05,
+      "rmePercent": 0.624,
+      "samples": 13870,
+      "perElementNs": null
     },
     {
       "name": "retry, first attempt",
@@ -682,12 +634,11 @@
       "n": null,
       "calls": 1000,
       "native": "await, a call",
-      "p50Ns": 177.6,
-      "meanNs": 183.8,
-      "rmePercent": 0.4384,
-      "samples": 2720,
-      "perElementNs": null,
-      "anchorRatio": 0.000334
+      "p50Ns": 180.1,
+      "meanNs": 187.5,
+      "rmePercent": 0.4881,
+      "samples": 2667,
+      "perElementNs": null
     }
   ]
 }
