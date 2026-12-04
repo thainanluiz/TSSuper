@@ -13,6 +13,8 @@ export type ThrottledFunction<A extends unknown[], T = unknown> = {
    * Runs `callback` at once when no window is open (on the leading edge), or
    * at the end of the window (on the trailing edge), with the `this` and the
    * arguments of the last call. Returns `undefined`.
+   *
+   * @since 0.3.1
    */
   (this: T, ...args: A): void;
   /**

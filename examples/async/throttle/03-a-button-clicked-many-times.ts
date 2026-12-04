@@ -22,11 +22,11 @@ onClick();
 for (let i = 1; i <= 16; i++) setTimeout(onClick, i * 150);
 setTimeout(() => console.log(`${clicks} clicks`), 3000);
 
-// A debounce with leading: true would refresh only once, at the first click,
-// because the clicks never pause for a second (see debounce/03)
+// A debounce with leading: true and trailing: false would refresh only once, at
+// the first click, because the clicks never pause for a second (see debounce/03)
 //
 // Example output:
-// Refreshed at 0 ms
-// Refreshed at 1050 ms
-// Refreshed at 2100 ms
+// Refreshed at ~0 ms
+// Refreshed at ~1050 ms
+// Refreshed at ~2100 ms
 // 17 clicks

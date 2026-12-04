@@ -55,7 +55,7 @@ npm test -- -t "validation order"       # tests whose full name matches a regula
 
 ### Testing on other runtimes
 
-The test suite runs on Node.js. `npm run test:conformance` checks the packed package where users run it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit. For each of the 25 functions it makes a valid call, and for most of them it checks an exact error message. It also checks what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of `math.sum` and `math.mean` (see [Runtime support](README.md#runtime-support)).
+The test suite runs on Node.js. `npm run test:conformance` checks the packed package where users run it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit. For each of the 25 functions it makes a valid call, and for the 21 that throw on invalid input it checks an exact error message. It also checks what can differ between runtimes, such as real timers, aborting, `crypto` and the exact results of the sums, means and medians of `math` (see [Runtime support](README.md#runtime-support)).
 
 What it needs, besides Node.js:
 
@@ -247,7 +247,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
    - check the subpath in the smoke test, `tests/smoke/smoke.mjs`.
 4. Write tests in `tests/<module>/<fn>.test.ts` that use the public API (the namespaces), not internal files. Cover valid inputs, edge cases and every error, checking both its class and its message. Add the function to the conformance checks too, in `tests/conformance/checks.mjs`: to `MODULES`, and with a valid call and, if it validates its input, an error. They run on every tested runtime with `npm run test:conformance`.
 5. Add a folder of examples, `examples/<module>/<fn>/`, with a file for each real use of the function, up to about five, that go from the basic use to the advanced ones: `01-basic.ts` with the main use, then `02-…`, `03-…`, each adding one thing, such as an option, handling an error, stopping early or combining the function with another one. Name them `NN-what-it-shows.ts` in kebab-case, numbered from `01` without gaps, and follow [How the examples are written](examples/README.md#how-the-examples-are-written): one real task per file, imports by name from the subpath, at most 25 lines for `01-basic.ts` and 35 for the others. Edge cases and error messages belong in the TSDoc comments. Add the folder to the table in `examples/README.md`, and run `npm run test:examples`; [Checking the output](examples/README.md#checking-the-output) explains the `// =>` comments and how random values are compared. `npm test` checks that every function has its folder.
-6. Run `npm run docs` to regenerate `docs/api/`, and add the function to the list of its module in `FUNCTIONS.md`, with a link to its reference.
+6. Run `npm run docs` to regenerate `docs/api/`. Add the function to its module in `FUNCTIONS.md`, with links to its reference and to its examples folder, and add a row to the table of its module in the README.
 7. Follow the [pull request steps](#pull-requests): a changelog entry (under Added) and the checks.
 
 ## Releasing
@@ -262,7 +262,7 @@ Releases are published to npm by GitHub Actions when a version tag is pushed, ne
 Pushing the tag starts the [Publish workflow](.github/workflows/publish.yml), which you can follow in the Actions tab. It:
 
 - checks that the tag is `v` followed by the version in `package.json`, and that the tagged commit is on `main`. Prerelease versions, such as `1.2.0-rc.1`, are refused;
-- runs the same checks as CI, except the examples check (the examples are not published): the type check, the tests with coverage, `check:package`, the smoke test and the audit of runtime dependencies;
+- runs the type check, the tests with coverage, `check:package`, the smoke test, the audit of runtime dependencies and the conformance checks on every tested runtime. Unlike CI, it doesn't run the examples check, as the examples are not published, or build the site before publishing;
 - packs the tarball, and a separate job publishes exactly that tarball with npm Trusted Publishing (OIDC, so no npm token is stored in GitHub) and a provenance statement. Only that job can request the publishing identity, and it runs no package code;
 - once the package is published, builds the documentation site from the same tag and deploys it to GitHub Pages, so the site shows the version that npm has. To deploy it again, for example after a failed deploy, run the Pages workflow by hand with the tag.
 

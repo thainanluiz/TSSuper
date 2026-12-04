@@ -45,7 +45,9 @@ const CONCURRENCY_MESSAGE = "concurrency must be a positive integer (at most 900
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `props`, `items`, `callback`, `concurrency` and `signal`,
+ * each one's type before its value.
  *
  * @param props - The items, the work and the limit, `{ items, callback, concurrency, signal }`.
  *

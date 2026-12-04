@@ -124,6 +124,23 @@ describe("secureRandomInt", () => {
       expect(receivers).toEqual([polyfill]);
     });
 
+    // A broken polyfill: its error is neither wrapped nor replaced
+    test("should let an error of getRandomValues itself out as it is", () => {
+      const failure = new TypeError("the polyfill failed");
+      vi.stubGlobal("crypto", {
+        getRandomValues() {
+          throw failure;
+        },
+      });
+      let thrown: unknown;
+      try {
+        secureRandomInt({ min: 0, max: 9 });
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBe(failure);
+    });
+
     test("should default to the range 0..10", () => {
       expect(draw([0])).toMatchObject({ result: 0, calls: 1 });
       expect(draw([0], {})).toMatchObject({ result: 0, calls: 1 });

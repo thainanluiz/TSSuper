@@ -20,9 +20,9 @@ scroll(0);
 for (let i = 1; i <= 8; i++) setTimeout(() => scroll(i * 100), i * 60);
 
 // Example output:
-// trailing: false: 0 px at 0 ms
-// leading: false: 300 px at 200 ms
-// trailing: false: 400 px at 240 ms
-// leading: false: 600 px at 400 ms
-// trailing: false: 800 px at 480 ms
-// leading: false: 800 px at 600 ms
+// trailing: false: 0 px at ~0 ms
+// leading: false: 300 px at ~200 ms
+// trailing: false: 400 px at ~240 ms
+// leading: false: 600 px at ~400 ms
+// trailing: false: 800 px at ~480 ms
+// leading: false: 800 px at ~600 ms

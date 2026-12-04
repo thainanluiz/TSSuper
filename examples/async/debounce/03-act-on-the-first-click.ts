@@ -18,5 +18,5 @@ pay();
 for (const time of [150, 300, 2000]) setTimeout(pay, time);
 
 // Example output:
-// Paying, at 0 ms
-// Paying, at 2000 ms
+// Paying, at ~0 ms
+// Paying, at ~2000 ms

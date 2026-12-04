@@ -56,6 +56,19 @@ describe("fixedRepeater", () => {
     await expect(promise).resolves.toBe(3);
   });
 
+  test("should call the callback with no arguments, and ignore what it returns or its promise resolves with", async () => {
+    const results: unknown[] = [42, Promise.resolve("ignored"), { then: (resolve: (value: unknown) => void) => resolve(7) }];
+    const callback = vi.fn(() => results.shift());
+    const { promise } = fixedRepeater({ callback, ms: 1000, times: 3 });
+    // An async callback settles before the next wait starts
+    for (let i = 0; i < 3; i++) {
+      advanceTime(1000);
+      await flushPromises();
+    }
+    expect(callback.mock.calls).toEqual([[], [], []]);
+    await expect(promise).resolves.toBe(3);
+  });
+
   test("should call the callback once and resolve with 1 when times is 1", async () => {
     const callback = vi.fn();
     const state = trackPromise(

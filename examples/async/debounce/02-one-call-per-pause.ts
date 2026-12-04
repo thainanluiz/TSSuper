@@ -25,5 +25,5 @@ for (const [time, email] of keys) setTimeout(() => check(email), time);
 // One check per pause, 300 ms after its last key, with the text of that key
 //
 // Example output:
-// 500 ms: "ana@mail" is incomplete
-// 1400 ms: "ana@mail.com" is valid
+// ~500 ms: "ana@mail" is incomplete
+// ~1400 ms: "ana@mail.com" is valid

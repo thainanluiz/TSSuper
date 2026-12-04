@@ -30,15 +30,31 @@
  * @since 0.2.0
  */
 export interface AbortSignalLike {
-  /** `true` once the signal has been aborted. */
+  /**
+   * `true` once the signal has been aborted.
+   *
+   * @since 0.2.0
+   */
   readonly aborted: boolean;
   /**
    * The value the signal was aborted with, which becomes the rejection reason
    * of the promise. Old runtimes and some polyfills leave it `undefined`.
+   *
+   * @since 0.2.0
    */
   readonly reason?: unknown;
-  /** Called with `"abort"` when the work starts, to be notified of an abort. */
+  /**
+   * Called with `"abort"` when the work starts, to be notified of an abort.
+   *
+   * @since 0.2.0
+   */
   addEventListener(type: "abort", listener: () => void): void;
-  /** Called with `"abort"` and the same listener when the work ends, however it ends. */
+  /**
+   * Called with `"abort"` and the same listener to stop being notified: the
+   * functions of `delay` call it when their promise settles, however it
+   * settles, `cancel()` included.
+   *
+   * @since 0.2.0
+   */
   removeEventListener(type: "abort", listener: () => void): void;
 }

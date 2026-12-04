@@ -12,7 +12,10 @@ export type FixedRepeaterProps = {
    * call starts `ms` after this one started or as soon as that promise
    * settles, whichever is later, so calls never overlap. If the callback
    * throws or its promise rejects, the repetitions stop and the returned
-   * promise rejects with that error.
+   * promise rejects with that error. It is called with no arguments, and what
+   * it returns, or what its promise resolves with, is ignored.
+   *
+   * @since 0.0.12
    */
   callback: () => unknown;
   /**
@@ -20,9 +23,15 @@ export type FixedRepeaterProps = {
    * (positive, at most 2147483647). The first call happens `ms` after
    * `fixedRepeater` is called. A call that takes longer than `ms`, including
    * its promise, delays the next one until it finishes.
+   *
+   * @since 0.0.12
    */
   ms: number;
-  /** Number of times the callback is called (positive integer, at most 9007199254740991). */
+  /**
+   * Number of times the callback is called (positive integer, at most 9007199254740991).
+   *
+   * @since 0.0.12
+   */
   times: number;
   /**
    * Optional abort signal, such as `controller.signal`. When it aborts, the

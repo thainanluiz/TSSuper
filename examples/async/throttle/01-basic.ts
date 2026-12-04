@@ -17,7 +17,7 @@ for (let i = 1; i <= 8; i++) setTimeout(() => update(i * 100), i * 60);
 // on, and the last position runs at the end
 //
 // Example output:
-// Scrolled to 0 px at 0 ms
-// Scrolled to 300 px at 200 ms
-// Scrolled to 600 px at 400 ms
-// Scrolled to 800 px at 600 ms
+// Scrolled to 0 px at ~0 ms
+// Scrolled to 300 px at ~200 ms
+// Scrolled to 600 px at ~400 ms
+// Scrolled to 800 px at ~600 ms

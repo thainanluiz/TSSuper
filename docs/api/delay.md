@@ -39,7 +39,9 @@ try {
 }
 ```
 
-The rules for the signal are the same in every module of TSSuper: see
+The rules for the signal are the same in every function of `delay` and
+`async` that returns a promise (`async.debounce` and `async.throttle`, which
+return a function, have rules of their own): see
 [Stopping early with a signal](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal).
 Its type is [AbortSignalLike](#abortsignallike). With `cancel()`, whichever comes first
 settles the promise, and the other then does nothing: `cancel()` after an
@@ -116,7 +118,9 @@ aborted, the promise is rejected from the start and no timer is started.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `props`, `ms`, `breakAt`, `returnElapsed` and `signal`, each
+one's type before its value.
 
 ##### Throws
 
@@ -217,7 +221,9 @@ aborted, the promise is rejected from the start and no timer is started.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `props`, `ms`, `breakAt`, `returnElapsed` and `signal`, each
+one's type before its value.
 
 ##### Throws
 
@@ -321,7 +327,9 @@ aborted, the promise is rejected from the start and no timer is started.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `props`, `ms`, `breakAt`, `returnElapsed` and `signal`, each
+one's type before its value.
 
 ##### Throws
 
@@ -425,11 +433,13 @@ callback is never called and the promise is rejected from the start.
 **Details.**
 - A callback that returns something other than a thenable, such as `42`,
   `null` or `{ then: "not a function" }`, is treated as synchronous.
-- If reading `then` from the returned value throws, the repetitions stop and
-  the promise rejects with that error.
+- If reading `then` from the returned value, or calling it, throws, the
+  repetitions stop and the promise rejects with that error.
 - A thenable is followed only once, even if it calls its callbacks more than
   once.
 - `cancel` before the first call resolves the promise with `0`.
+- `ms` can be a fraction, such as `0.5`. The runtime truncates it to whole
+  milliseconds, and Node.js waits at least 1 ms.
 - The time between calls is measured with `Date.now()`. If the system clock
   jumps during a call, the next wait can be shorter, down to 0, but never
   longer than `ms`.
@@ -442,7 +452,9 @@ callback is never called and the promise is rejected from the start.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `props`, `callback`, `ms`, `times` and `signal`, each one's
+type before its value.
 
 #### Throws
 
@@ -533,7 +545,9 @@ without starting a timer.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `ms`, `options` and `signal`, each one's type before its
+value.
 
 #### Throws
 
@@ -578,7 +592,7 @@ The props of [fixedDelay](#fixeddelay).
 
 #### Remarks
 
-A value typed as `FixedDelayProps` makes `fixedDelay` return
+A value typed as `FixedDelayProps` makes the `promise` of `fixedDelay` a
 `Promise<number | void>`, because its `returnElapsed` is only known at run
 time.
 
@@ -601,9 +615,9 @@ console.log(typeof elapsed); // => number
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-ms"></a> `ms` | `number` | Delay in milliseconds (positive, at most 2147483647). |
-| <a id="property-breakat"></a> `breakAt?` | `number` | Optional time in milliseconds after which the delay resolves early (positive, at most 2147483647). A value of `ms` or more has no effect. |
-| <a id="property-returnelapsed"></a> `returnElapsed?` | `boolean` | If `true`, the promise resolves with the elapsed time in milliseconds. Defaults to `false`. |
+| <a id="property-ms"></a> `ms` | `number` | Delay in milliseconds (positive, at most 2147483647). **Since** 0.0.10 |
+| <a id="property-breakat"></a> `breakAt?` | `number` | Optional time in milliseconds after which the delay resolves early (positive, at most 2147483647). A value of `ms` or more has no effect. **Since** 0.0.10 |
+| <a id="property-returnelapsed"></a> `returnElapsed?` | `boolean` | If `true`, the promise resolves with the elapsed time in milliseconds. Defaults to `false`. **Since** 0.0.10 |
 | <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts during the delay, the timers are cleared and the promise rejects with the signal's reason, even if `returnElapsed` is true; when it is already aborted, the promise is rejected from the start. `cancel` resolves the promise instead. **Since** 0.2.0 |
 
 ***
@@ -622,9 +636,9 @@ The props of [fixedRepeater](#fixedrepeater).
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-callback"></a> `callback` | () => `unknown` | Function called on every repetition. It can be async: if it returns a promise or another thenable (an object with a `then` method), the next call starts `ms` after this one started or as soon as that promise settles, whichever is later, so calls never overlap. If the callback throws or its promise rejects, the repetitions stop and the returned promise rejects with that error. |
-| <a id="property-ms-1"></a> `ms` | `number` | Time in milliseconds from the start of one call to the start of the next (positive, at most 2147483647). The first call happens `ms` after `fixedRepeater` is called. A call that takes longer than `ms`, including its promise, delays the next one until it finishes. |
-| <a id="property-times"></a> `times` | `number` | Number of times the callback is called (positive integer, at most 9007199254740991). |
+| <a id="property-callback"></a> `callback` | () => `unknown` | Function called on every repetition. It can be async: if it returns a promise or another thenable (an object with a `then` method), the next call starts `ms` after this one started or as soon as that promise settles, whichever is later, so calls never overlap. If the callback throws or its promise rejects, the repetitions stop and the returned promise rejects with that error. It is called with no arguments, and what it returns, or what its promise resolves with, is ignored. **Since** 0.0.12 |
+| <a id="property-ms-1"></a> `ms` | `number` | Time in milliseconds from the start of one call to the start of the next (positive, at most 2147483647). The first call happens `ms` after `fixedRepeater` is called. A call that takes longer than `ms`, including its promise, delays the next one until it finishes. **Since** 0.0.12 |
+| <a id="property-times"></a> `times` | `number` | Number of times the callback is called (positive integer, at most 9007199254740991). **Since** 0.0.12 |
 | <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the repetitions stop and the promise rejects right away with the signal's reason, even while a callback promise is pending, which is then ignored; when it is already aborted, the callback is never called and the promise is rejected from the start. `cancel` resolves the promise with the number of calls made instead. **Since** 0.2.0 |
 
 ***
@@ -643,7 +657,7 @@ The options of [sleep](#sleep).
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-signal-2"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts during the wait, the timer is cleared and the promise rejects with the signal's reason; when it is already aborted, the promise is rejected from the start. `undefined` is the same as omitting it. |
+| <a id="property-signal-2"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts during the wait, the timer is cleared and the promise rejects with the signal's reason; when it is already aborted, the promise is rejected from the start. `undefined` is the same as omitting it. **Since** 0.2.0 |
 
 ## Interfaces
 
@@ -697,11 +711,17 @@ Called with `"abort"` when the work starts, to be notified of an abort.
 
 `void`
 
+###### Since
+
+0.2.0
+
 ##### removeEventListener()
 
 > **removeEventListener**(`type`, `listener`): `void`
 
-Called with `"abort"` and the same listener when the work ends, however it ends.
+Called with `"abort"` and the same listener to stop being notified: the
+functions of `delay` call it when their promise settles, however it
+settles, `cancel()` included.
 
 ###### Parameters
 
@@ -714,9 +734,13 @@ Called with `"abort"` and the same listener when the work ends, however it ends.
 
 `void`
 
+###### Since
+
+0.2.0
+
 #### Properties
 
 | Property | Modifier | Type | Description |
 | ------ | ------ | ------ | ------ |
-| <a id="property-aborted"></a> `aborted` | `readonly` | `boolean` | `true` once the signal has been aborted. |
-| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with, which becomes the rejection reason of the promise. Old runtimes and some polyfills leave it `undefined`. |
+| <a id="property-aborted"></a> `aborted` | `readonly` | `boolean` | `true` once the signal has been aborted. **Since** 0.2.0 |
+| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with, which becomes the rejection reason of the promise. Old runtimes and some polyfills leave it `undefined`. **Since** 0.2.0 |

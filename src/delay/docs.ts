@@ -38,7 +38,9 @@
  * }
  * ```
  *
- * The rules for the signal are the same in every module of TSSuper: see
+ * The rules for the signal are the same in every function of `delay` and
+ * `async` that returns a promise (`async.debounce` and `async.throttle`, which
+ * return a function, have rules of their own): see
  * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal | Stopping early with a signal}.
  * Its type is {@link AbortSignalLike}. With `cancel()`, whichever comes first
  * settles the promise, and the other then does nothing: `cancel()` after an

@@ -35,6 +35,16 @@ the wait for it. What aborts it:
 `debounce` and `throttle` pass `callback` only the `this` and the arguments
 of a call.
 
+## The name of the function you pass
+
+The name says how the function is used. `retry(fn, options?)` takes it as
+its first argument, as the functions that take their only required value
+directly do, so its name, `fn`, shows only in the error message
+`fn must be a function`. `timeout` runs it once, as the one piece of work
+it waits for, so the prop is `task`. `mapLimit`, `debounce` and `throttle`,
+like `fixedRepeater` in `delay`, call it many times, once per item or per
+call, so the prop is `callback`.
+
 ## Functions
 
 ### debounce()
@@ -75,7 +85,10 @@ dropped.
 
 **Leading and trailing.** With `leading: true`, the first call of a burst
 runs at once, inside the call, and a burst starts when `ms` have passed
-since the previous call. With both `leading` and `trailing`, a call that
+since the previous call. With `maxWait`, a call that comes `maxWait` or more
+after the last run, when no wait is open, also starts a burst, so with
+`trailing: false` a burst that goes on runs on the leading edge about every
+`maxWait` milliseconds. With both `leading` and `trailing`, a call that
 comes alone runs once, at once: the run at the end happens only if another
 call came in the meantime. With `trailing: false`, the calls that come
 while the function waits are dropped. `leading` and `trailing` can't both be
@@ -89,8 +102,10 @@ run, so a burst that goes on runs at least every `maxWait` milliseconds.
 **Methods.** `cancel()` drops the waiting call; the next call starts
 afresh, as the first one did. `flush()` runs the waiting call now, if there
 is one, and ends the wait; with `trailing: false`, it drops the waiting call
-instead. `pending()` returns `true` when a call is waiting to run, that is,
-when `flush()` would run `callback`.
+instead. The burst goes on after `flush()`: a call that comes within `ms` of
+the previous one waits, instead of running on the leading edge, while after
+`cancel()` it starts afresh. `pending()` returns `true` when a call is
+waiting to run, that is, when `flush()` would run `callback`.
 
 **Time.** It is measured with `Date.now()`. With `maxWait`, a call that
 comes after the time is up runs at once, inside the call, so `callback`
@@ -119,7 +134,10 @@ a long-lived signal add up listeners.
 
 Invalid props throw when `debounce` is called: a `TypeError` for a value of
 the wrong type and a `RangeError` for a value of the right type that is not
-allowed.
+allowed. The checks run in this order, and the first that fails is thrown:
+`props`, `callback`, `ms`, `leading`, `trailing`, `maxWait` and `signal`,
+each one's type before its value, then `maxWait` against `ms` and last
+`leading` with `trailing`.
 
 #### Throws
 
@@ -228,7 +246,9 @@ function: stop it with the signal.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `props`, `items`, `callback`, `concurrency` and `signal`,
+each one's type before its value.
 
 #### Throws
 
@@ -290,8 +310,10 @@ milliseconds after each failure.
 `Promise`\<`Awaited`\<`R`\>\>
 
 A promise that resolves with the result of the first call that
-succeeds, or rejects with the error of the last call, or with the signal's
-reason.
+succeeds. It rejects with the error of the last call; with the signal's
+reason; with the error that `shouldRetry` or the `delay` function throws; or
+with a `TypeError` or a `RangeError`, `delay must return a number from 0 to
+2147483647`, when the `delay` function returns anything else.
 
 #### Remarks
 
@@ -334,7 +356,9 @@ no `cancel` function: stop it with the signal.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `fn`, `options`, `attempts`, `delay`, `shouldRetry` and
+`signal`, each one's type before its value.
 
 #### Throws
 
@@ -366,14 +390,15 @@ console.log(result); // => ok
 ```
 
 Exponential backoff with full jitter: a random wait of up to 100, 200, 400…
-milliseconds, never more than 5 seconds.
+milliseconds after the first, second, third… failure, never more than 5
+seconds.
 
 ```ts
 import { retry } from "@thainanluiz/tssuper/async";
 
 const response = await retry((attempt, signal) => fetch("https://example.com/data.json", { signal }), {
   attempts: 5,
-  delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** attempt, 5000),
+  delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** (attempt - 1), 5000),
 });
 ```
 
@@ -468,7 +493,9 @@ a long-lived signal add up listeners.
 
 Invalid props throw when `throttle` is called: a `TypeError` for a value of
 the wrong type and a `RangeError` for a value of the right type that is not
-allowed.
+allowed. The checks run in this order, and the first that fails is thrown:
+`props`, `callback`, `ms`, `leading`, `trailing` and `signal`, each one's
+type before its value, and last `leading` with `trailing`.
 
 #### Throws
 
@@ -570,7 +597,9 @@ was aborted" if the signal has no reason. If the signal is already aborted,
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
-type that is not allowed.
+type that is not allowed. The checks run in this order, and the first that
+fails is thrown: `props`, `task`, `ms` and `signal`, each one's type before
+its value.
 
 #### Throws
 
@@ -645,7 +674,7 @@ The props of [debounce](#debounce). `A` is the type of the arguments of
 | ------ | ------ | ------ |
 | <a id="property-callback"></a> `callback` | (`this`, ...`args`) => `unknown` | The function to run less often. It runs with the `this` and the arguments of the last call, and what it returns is ignored, even a promise. **Since** 0.3.1 |
 | <a id="property-ms"></a> `ms` | `number` | The pause in milliseconds that ends a burst of calls: `callback` runs once `ms` pass without a call. A positive number up to 2147483647, as in `delay`. **Since** 0.3.1 |
-| <a id="property-leading"></a> `leading?` | `boolean` | Run the first call of a burst at once, inside the call. A burst starts when `ms` have passed since the previous call. Defaults to `false` when omitted or `undefined`. **Since** 0.3.1 |
+| <a id="property-leading"></a> `leading?` | `boolean` | Run the first call of a burst at once, inside the call. A burst starts when `ms` have passed since the previous call or, with `maxWait`, when a call comes `maxWait` or more after the last run and no wait is open. Defaults to `false` when omitted or `undefined`. **Since** 0.3.1 |
 | <a id="property-trailing"></a> `trailing?` | `boolean` | Run the waiting call when the burst ends, with the `this` and the arguments of the last call. With `false`, the calls that come while the function waits are dropped. Defaults to `true` when omitted or `undefined`. `leading` and `trailing` can't both be `false`. **Since** 0.3.1 |
 | <a id="property-maxwait"></a> `maxWait?` | `number` | The longest a call can wait, in milliseconds: in a burst that never stops, the waiting call runs as soon as `maxWait` have passed since the last run. A positive number up to 2147483647, and not less than `ms`. Without it, or with `undefined`, a burst that never stops never runs on the trailing edge. **Since** 0.3.1 |
 | <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the waiting call is dropped and the function never runs `callback` again. `undefined` is the same as omitting it. **Since** 0.3.1 |
@@ -692,6 +721,10 @@ call. Returns `undefined`.
 
 `void`
 
+#### Since
+
+0.3.1
+
 #### Methods
 
 ##### cancel()
@@ -714,7 +747,9 @@ as the first one did.
 > **flush**(): `void`
 
 Runs the waiting call now, if there is one, and ends the wait. With
-`trailing: false`, it drops the waiting call instead.
+`trailing: false`, it drops the waiting call instead. The burst goes on:
+a call that comes within `ms` of the previous one waits, instead of
+running on the leading edge. Use `cancel()` to start afresh.
 
 ###### Returns
 
@@ -766,7 +801,7 @@ results.
 | ------ | ------ | ------ |
 | <a id="property-items"></a> `items` | readonly `T`[] | The items to map, an array. Typed arrays, sets and other iterables are not accepted: spread them into an array first, as in `[...set]`. Its `length` is read once, when `mapLimit` is called, and each item when its call starts; a hole of a sparse array is passed as `undefined`. **Since** 0.2.2 |
 | <a id="property-callback-1"></a> `callback` | (`item`, `index`, `signal`) => `R` | Called with each item, its index and a signal, at most `concurrency` at a time. The signal is the same for every call: it aborts at the first failure (with that error) or when `signal` aborts (with its reason). It can return a value or a promise. **Since** 0.2.2 |
-| <a id="property-concurrency"></a> `concurrency` | `number` | The most calls in progress at a time, a positive integer up to 9007199254740991. There is no "no limit" value: pass `items.length`. **Since** 0.2.2 |
+| <a id="property-concurrency"></a> `concurrency` | `number` | The most calls in progress at a time, a positive integer up to 9007199254740991. There is no "no limit" value: pass `Math.max(items.length, 1)`, since `0` is rejected even for an empty array. **Since** 0.2.2 |
 | <a id="property-signal-1"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, no other call starts, the signal given to `callback` aborts with the same reason, and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ***
@@ -917,6 +952,10 @@ arguments of the last call. Returns `undefined`.
 
 `void`
 
+#### Since
+
+0.3.1
+
 #### Methods
 
 ##### cancel()
@@ -1043,11 +1082,18 @@ Called with `"abort"` when the work starts, to be notified of an abort.
 
 `void`
 
+###### Since
+
+0.2.2
+
 ##### removeEventListener()
 
 > **removeEventListener**(`type`, `listener`): `void`
 
-Called with `"abort"` and the same listener when the work ends, however it ends.
+Called with `"abort"` and the same listener to stop being notified:
+`retry`, `timeout` and `mapLimit` call it when their promise settles,
+however it settles. `debounce` and `throttle` call it only when the signal
+aborts, since their `cancel()` and `flush()` don't turn them off.
 
 ###### Parameters
 
@@ -1060,9 +1106,13 @@ Called with `"abort"` and the same listener when the work ends, however it ends.
 
 `void`
 
+###### Since
+
+0.2.2
+
 #### Properties
 
 | Property | Modifier | Type | Description |
 | ------ | ------ | ------ | ------ |
-| <a id="property-aborted"></a> `aborted` | `readonly` | `boolean` | `true` once the signal has been aborted. |
-| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with, which becomes the rejection reason of the promise. Old runtimes and some polyfills leave it `undefined`. |
+| <a id="property-aborted"></a> `aborted` | `readonly` | `boolean` | `true` once the signal has been aborted. **Since** 0.2.2 |
+| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with, which becomes the rejection reason of the promise. Old runtimes and some polyfills leave it `undefined`. **Since** 0.2.2 |

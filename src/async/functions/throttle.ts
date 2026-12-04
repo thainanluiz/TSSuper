@@ -58,7 +58,9 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  *
  * Invalid props throw when `throttle` is called: a `TypeError` for a value of
  * the wrong type and a `RangeError` for a value of the right type that is not
- * allowed.
+ * allowed. The checks run in this order, and the first that fails is thrown:
+ * `props`, `callback`, `ms`, `leading`, `trailing` and `signal`, each one's
+ * type before its value, and last `leading` with `trailing`.
  *
  * @param props - The function to run and its timing, `{ callback, ms, leading, trailing, signal }`.
  *

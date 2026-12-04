@@ -16,7 +16,10 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  *
  * **Leading and trailing.** With `leading: true`, the first call of a burst
  * runs at once, inside the call, and a burst starts when `ms` have passed
- * since the previous call. With both `leading` and `trailing`, a call that
+ * since the previous call. With `maxWait`, a call that comes `maxWait` or more
+ * after the last run, when no wait is open, also starts a burst, so with
+ * `trailing: false` a burst that goes on runs on the leading edge about every
+ * `maxWait` milliseconds. With both `leading` and `trailing`, a call that
  * comes alone runs once, at once: the run at the end happens only if another
  * call came in the meantime. With `trailing: false`, the calls that come
  * while the function waits are dropped. `leading` and `trailing` can't both be
@@ -30,8 +33,10 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  * **Methods.** `cancel()` drops the waiting call; the next call starts
  * afresh, as the first one did. `flush()` runs the waiting call now, if there
  * is one, and ends the wait; with `trailing: false`, it drops the waiting call
- * instead. `pending()` returns `true` when a call is waiting to run, that is,
- * when `flush()` would run `callback`.
+ * instead. The burst goes on after `flush()`: a call that comes within `ms` of
+ * the previous one waits, instead of running on the leading edge, while after
+ * `cancel()` it starts afresh. `pending()` returns `true` when a call is
+ * waiting to run, that is, when `flush()` would run `callback`.
  *
  * **Time.** It is measured with `Date.now()`. With `maxWait`, a call that
  * comes after the time is up runs at once, inside the call, so `callback`
@@ -60,7 +65,10 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  *
  * Invalid props throw when `debounce` is called: a `TypeError` for a value of
  * the wrong type and a `RangeError` for a value of the right type that is not
- * allowed.
+ * allowed. The checks run in this order, and the first that fails is thrown:
+ * `props`, `callback`, `ms`, `leading`, `trailing`, `maxWait` and `signal`,
+ * each one's type before its value, then `maxWait` against `ms` and last
+ * `leading` with `trailing`.
  *
  * @param props - The function to run and its timing, `{ callback, ms, leading, trailing, maxWait, signal }`.
  *

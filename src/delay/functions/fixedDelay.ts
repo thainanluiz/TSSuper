@@ -39,7 +39,9 @@ const BREAK_AT_MESSAGE = "breakAt must be a positive number if defined (at most 
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `props`, `ms`, `breakAt`, `returnElapsed` and `signal`, each
+ * one's type before its value.
  *
  * @param props - The delay, `{ ms, breakAt, signal }`, with `returnElapsed` omitted or `false`.
  *
@@ -111,7 +113,9 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed?: false }): 
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `props`, `ms`, `breakAt`, `returnElapsed` and `signal`, each
+ * one's type before its value.
  *
  * @param props - The delay, `{ ms, breakAt, signal }`, with `returnElapsed: true`.
  *
@@ -183,7 +187,9 @@ export function fixedDelay(props: FixedDelayProps & { returnElapsed: true }): {
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `props`, `ms`, `breakAt`, `returnElapsed` and `signal`, each
+ * one's type before its value.
  *
  * @param props - The delay, `{ ms, breakAt, returnElapsed, signal }`.
  *

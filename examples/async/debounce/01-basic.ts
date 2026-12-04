@@ -5,7 +5,7 @@ const start = Date.now();
 
 const search = debounce({
   callback: (text: string) => {
-    console.log(`Searching for "${text}" at ${Date.now() - start} ms`); // => Searching for "tss" at 500 ms
+    console.log(`Searching for "${text}" at ${Date.now() - start} ms`); // => Searching for "tss" at ~500 ms
   },
   ms: 300,
 });

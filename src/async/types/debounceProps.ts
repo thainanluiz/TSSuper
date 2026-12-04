@@ -25,8 +25,9 @@ export type DebounceProps<A extends unknown[], T = unknown> = {
   ms: number;
   /**
    * Run the first call of a burst at once, inside the call. A burst starts
-   * when `ms` have passed since the previous call. Defaults to `false` when
-   * omitted or `undefined`.
+   * when `ms` have passed since the previous call or, with `maxWait`, when a
+   * call comes `maxWait` or more after the last run and no wait is open.
+   * Defaults to `false` when omitted or `undefined`.
    *
    * @since 0.3.1
    */

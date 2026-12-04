@@ -29,7 +29,8 @@ export type MapLimitProps<T, R> = {
   callback: (item: T, index: number, signal: TaskSignal) => R;
   /**
    * The most calls in progress at a time, a positive integer up to
-   * 9007199254740991. There is no "no limit" value: pass `items.length`.
+   * 9007199254740991. There is no "no limit" value: pass
+   * `Math.max(items.length, 1)`, since `0` is rejected even for an empty array.
    *
    * @since 0.2.2
    */

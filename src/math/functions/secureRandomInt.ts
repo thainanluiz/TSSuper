@@ -37,7 +37,8 @@ import { secureRandomIndex } from "../utils/secureRandomIndex";
  * Invalid input throws a `TypeError` for a value of the wrong type and a
  * `RangeError` for a value of the right type that is not allowed, as in
  * {@link randomInt}. Errors from the runtime are a plain `Error`, thrown only
- * after the props are validated.
+ * after the props are validated. An error thrown by `crypto.getRandomValues`
+ * itself, such as from a broken polyfill, is passed on as it is.
  *
  * @param props - The bounds, `{ min, max }`. Optional: `secureRandomInt()` is the same as `secureRandomInt({})`.
  *

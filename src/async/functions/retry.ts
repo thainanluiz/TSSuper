@@ -5,9 +5,10 @@ import type { TaskSignal } from "../types/taskSignal";
 
 const DEFAULT_ATTEMPTS = 3;
 // The largest delay setTimeout accepts, MAX_DELAY_MS of src/utils/isValidDelay.ts.
-// Kept as a local plain literal on purpose: importing the shared constant was
-// measured to cost bytes in every bundle (a template built from it, MS_MESSAGE,
-// can't be dropped, and a file of its own adds an import to each module).
+// Kept as a local plain literal on purpose: when this was written, importing
+// the shared constant was measured to cost bytes in every bundle, and a file
+// of its own would add an import to each module. Measure the bundles again
+// before replacing it with the import.
 const MAX_DELAY_MS = 2147483647;
 const ATTEMPTS_MESSAGE = "attempts must be a positive integer (at most 9007199254740991)";
 const DELAY_MESSAGE = "delay must be a number from 0 to 2147483647 or a function";
@@ -62,14 +63,18 @@ function isRetryDelay(value: unknown): value is number {
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `fn`, `options`, `attempts`, `delay`, `shouldRetry` and
+ * `signal`, each one's type before its value.
  *
  * @param fn - The work to try, called with the number of the call and a signal. It can return a value or a promise.
  * @param options - The options, `{ attempts, delay, shouldRetry, signal }`. Optional.
  *
  * @returns A promise that resolves with the result of the first call that
- * succeeds, or rejects with the error of the last call, or with the signal's
- * reason.
+ * succeeds. It rejects with the error of the last call; with the signal's
+ * reason; with the error that `shouldRetry` or the `delay` function throws; or
+ * with a `TypeError` or a `RangeError`, `delay must return a number from 0 to
+ * 2147483647`, when the `delay` function returns anything else.
  *
  * @throws `TypeError`
  * - `fn must be a function`: `fn` is not a function, for example a promise, or missing.
@@ -97,14 +102,15 @@ function isRetryDelay(value: unknown): value is number {
  *
  * @example
  * Exponential backoff with full jitter: a random wait of up to 100, 200, 400…
- * milliseconds, never more than 5 seconds.
+ * milliseconds after the first, second, third… failure, never more than 5
+ * seconds.
  *
  * ```ts
  * import { retry } from "@thainanluiz/tssuper/async";
  *
  * const response = await retry((attempt, signal) => fetch("https://example.com/data.json", { signal }), {
  *   attempts: 5,
- *   delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** attempt, 5000),
+ *   delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** (attempt - 1), 5000),
  * });
  * ```
  *

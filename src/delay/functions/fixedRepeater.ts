@@ -34,11 +34,13 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * **Details.**
  * - A callback that returns something other than a thenable, such as `42`,
  *   `null` or `{ then: "not a function" }`, is treated as synchronous.
- * - If reading `then` from the returned value throws, the repetitions stop and
- *   the promise rejects with that error.
+ * - If reading `then` from the returned value, or calling it, throws, the
+ *   repetitions stop and the promise rejects with that error.
  * - A thenable is followed only once, even if it calls its callbacks more than
  *   once.
  * - `cancel` before the first call resolves the promise with `0`.
+ * - `ms` can be a fraction, such as `0.5`. The runtime truncates it to whole
+ *   milliseconds, and Node.js waits at least 1 ms.
  * - The time between calls is measured with `Date.now()`. If the system clock
  *   jumps during a call, the next wait can be shorter, down to 0, but never
  *   longer than `ms`.
@@ -51,7 +53,9 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `props`, `callback`, `ms`, `times` and `signal`, each one's
+ * type before its value.
  *
  * @param props - The callback and its timing, `{ callback, ms, times, signal }`.
  *

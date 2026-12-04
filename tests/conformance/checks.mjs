@@ -195,6 +195,7 @@ export const CHECKS = {
     equal(math.round(-2.5), -3, "round(-2.5)");
     equal(math.formatNumber({ number: 1.005, decimalPlaces: 2 }), 1.01, "formatNumber");
     throws(() => math.round(1, { decimalPlaces: 101 }), "RangeError", "decimalPlaces must be an integer (between 0 and 100)");
+    throws(() => math.formatNumber({ number: 1, decimalPlaces: 101 }), "RangeError", "decimalPlaces must be at most 100");
   },
   "math.sumBinary: the exact sum, rounded once": ({ root: { math } }) => {
     equal(math.sumBinary([0.1, 0.2, 0.3]), 0.6, "sumBinary");
@@ -216,6 +217,7 @@ export const CHECKS = {
     equal(values.join(), "10,9,1,2", "medianBinary leaves the array alone");
     equal(math.medianBinary([max, max]), max, "medianBinary of the largest numbers");
     throws(() => math.meanBinary([]), "RangeError", "values must be a non-empty array");
+    throws(() => math.medianBinary([]), "RangeError", "values must be a non-empty array");
   },
   // The decimal forms read String(x) of the runtime and add in BigInt
   "math.sumDecimal and math.meanDecimal: the decimal values, rounded once": ({ root: { math } }) => {
@@ -258,6 +260,7 @@ export const CHECKS = {
       ok(unit >= 0 && unit < 1, `randomFloat gave ${unit}`);
     }
     throws(() => math.randomInt({ min: 15 }), "RangeError", "min must be less than or equal to max (max defaults to 10)");
+    throws(() => math.randomFloat({ min: 2 }), "RangeError", "min must be less than or equal to max (max defaults to 1)");
   },
   "math.secureRandomInt with the runtime's crypto": ({ root: { math } }) => {
     // Taken out of the namespace on purpose: it must call
@@ -293,12 +296,22 @@ export const CHECKS = {
     await later(20);
     cancel();
     within(await promise, 20, "cancel");
+    throws(
+      () => delay.fixedDelay({ ms: 20, breakAt: 0 }),
+      "RangeError",
+      "breakAt must be a positive number if defined (at most 2147483647)"
+    );
   },
   "delay.fixedRepeater": async ({ root: { delay } }) => {
     const starts = [];
     const count = await delay.fixedRepeater({ callback: () => void starts.push(Date.now()), ms: 15, times: 3 }).promise;
     equal(count, 3, "calls");
     for (let i = 1; i < starts.length; i++) within(starts[i] - starts[i - 1], 15, `gap ${i}`);
+    throws(
+      () => delay.fixedRepeater({ callback: () => {}, ms: 15, times: 1.5 }),
+      "RangeError",
+      "times must be a positive integer (at most 9007199254740991)"
+    );
   },
   "delay: an abort with an AbortController": async ({ root: { delay } }) => {
     const controller = new AbortController();

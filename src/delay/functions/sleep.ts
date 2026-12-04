@@ -34,7 +34,9 @@ import { startDelay } from "../utils/startDelay";
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
- * type that is not allowed.
+ * type that is not allowed. The checks run in this order, and the first that
+ * fails is thrown: `ms`, `options` and `signal`, each one's type before its
+ * value.
  *
  * @param ms - Delay in milliseconds (positive, at most 2147483647).
  * @param options - The options, `{ signal }`. Optional.

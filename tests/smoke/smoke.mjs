@@ -737,6 +737,7 @@ import {
   sumBinary,
   sumDecimal,
   type ClampOptions,
+  type FormatNumberProps,
   type RandomFloatProps,
   type RandomIntProps,
   type RoundOptions,
@@ -748,6 +749,7 @@ import {
   sleep,
   type AbortSignalLike,
   type FixedDelayProps,
+  type FixedRepeaterProps,
   type SleepOptions,
 } from "@thainanluiz/tssuper/delay";
 
@@ -871,6 +873,7 @@ export const unit: number = math.randomFloat();
 export const floatRange: math.RandomFloatProps = { min: 1, max: 2 };
 export const roll: number = math.randomInt({ min: 1, max: 6 });
 export const rounded: number = math.formatNumber({ number: 1.005, decimalPlaces: 2 });
+export const formatProps: math.FormatNumberProps = { number: 1.005, decimalPlaces: 2 };
 export const roundedValue: number = math.round(1.005, { decimalPlaces: 2 });
 export const places: math.RoundOptions = { decimalPlaces: 2 };
 export const range: math.RandomIntProps = { min: 1 };
@@ -884,6 +887,7 @@ export const count: Promise<number> = delay.fixedRepeater({
   ms: 10,
   times: 2,
 }).promise;
+export const repeaterProps: delay.FixedRepeaterProps = { callback: () => {}, ms: 10, times: 2 };
 
 // @ts-expect-error min must be a number
 math.randomInt({ min: "1" });
@@ -946,12 +950,16 @@ export const subpathDecimalMiddle: number = medianDecimal(readonlyValues);
 meanDecimal(["0.1"]);
 export const subpathRoll: number = randomInt({ min: 1, max: 6 });
 export const subpathRounded: number = formatNumber({ number: 1.005, decimalPlaces: 2 });
+export const subpathFormatProps: FormatNumberProps = formatProps;
+export const subpathFormatted: number = formatNumber(subpathFormatProps);
 export const subpathRange: RandomIntProps = range;
 export const rootRange: math.RandomIntProps = subpathRange;
 export const subpathElapsed: Promise<number> = fixedDelay({ ms: 10, returnElapsed: true }).promise;
 export const subpathDone: Promise<void> = fixedDelay({ ms: 10 }).promise;
 export const subpathOptions: FixedDelayProps = options;
 export const subpathCount: Promise<number> = fixedRepeater({ callback: () => {}, ms: 10, times: 2 }).promise;
+export const subpathRepeaterProps: FixedRepeaterProps = repeaterProps;
+export const subpathRepeated: Promise<number> = fixedRepeater(subpathRepeaterProps).promise;
 export const sameFunctions: [typeof math.randomInt, typeof delay.fixedRepeater] = [randomInt, fixedRepeater];
 
 // @ts-expect-error max must be a number

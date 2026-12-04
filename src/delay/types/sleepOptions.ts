@@ -11,6 +11,8 @@ export type SleepOptions = {
    * the wait, the timer is cleared and the promise rejects with the signal's
    * reason; when it is already aborted, the promise is rejected from the
    * start. `undefined` is the same as omitting it.
+   *
+   * @since 0.2.0
    */
   signal?: AbortSignalLike | undefined;
 };

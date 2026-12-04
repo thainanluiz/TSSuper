@@ -27,8 +27,8 @@ setTimeout(() => {
 }, 200);
 
 // Example output:
-// Sent x=10 at 0 ms
-// Sent x=20 at 60 ms
-// Sent x=30 at 160 ms
+// Sent x=10 at ~0 ms
+// Sent x=20 at ~60 ms
+// Sent x=30 at ~160 ms
 // Waiting: true
 // Waiting: false

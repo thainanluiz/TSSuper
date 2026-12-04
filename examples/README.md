@@ -14,7 +14,7 @@ Each file answers one question about the function, starting with "what is this f
 4. **A real task, named in the first comment**, such as "Fetch the titles of several pages, at most 2 requests at a time".
 5. **Import by name from the subpath of the module**, as in `import { retry } from "@thainanluiz/tssuper/async"`.
 6. **`await` at the top level**, without an `async function main()`.
-7. **Print what real code would show:** a result, a message to the user or a log line of the work. No counters, timestamps or flags created only to prove something, and no measured times: a duration appears in the call, such as `delay: 500`, and in comments.
+7. **Print what real code would show:** a result, a message to the user or a log line of the work. No counters, timestamps or flags created only to prove something, and no measured times: a duration appears in the call, such as `delay: 500`, and in comments. The exception is an example where the time a call runs is what it shows, as for `debounce` and `throttle`: it prints the measured time with a `~` before it, as in `at ~500 ms`, because a real run takes a few milliseconds more.
 8. **A named stand-in for input and output**, of a few lines, with a comment that says what it stands for: "A stand-in for a request. In real code, this would call fetch(url)". Examples never call `fetch`.
 9. **Output written as `// =>`** on the line that prints it, or as an `// Example output:` block for a sequence of log lines.
 
@@ -366,7 +366,9 @@ Parentheses that aren't a range, as in a message that ends with "(max defaults t
 
 ### In an `// Example output:` block
 
-The documented output is every comment line after `// Example output:`, up to the first line that starts with `(` or the end of the comment block. Put notes in parentheses after the output: they are not checked. Random numbers follow the rule without a range, and a `~` right before a number is ignored.
+The documented output is every comment line after `// Example output:`, up to the first line that starts with `(` or the end of the comment block. Put notes in parentheses after the output: they are not checked. Random numbers follow the rule without a range.
+
+A `~` right before a number is ignored, in a `// =>` comment and in an `// Example output:` block: it marks a measured time, which the virtual clock makes exact.
 
 ### When an example fails
 

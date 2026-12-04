@@ -839,7 +839,8 @@ sampling), which happens less than half of the time.
 Invalid input throws a `TypeError` for a value of the wrong type and a
 `RangeError` for a value of the right type that is not allowed, as in
 [randomInt](#randomint). Errors from the runtime are a plain `Error`, thrown only
-after the props are validated.
+after the props are validated. An error thrown by `crypto.getRandomValues`
+itself, such as from a broken polyfill, is passed on as it is.
 
 #### Throws
 
@@ -1109,8 +1110,8 @@ Use [round](#round) with [RoundOptions](#roundoptions) instead:
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-number"></a> ~~`number`~~ | `number` | The number to round, a finite number. |
-| <a id="property-decimalplaces"></a> ~~`decimalPlaces`~~ | `number` | Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). |
+| <a id="property-number"></a> ~~`number`~~ | `number` | The number to round, a finite number. **Since** 0.0.7 |
+| <a id="property-decimalplaces"></a> ~~`decimalPlaces`~~ | `number` | Number of decimal places to round to, an integer from 0 to 100 (`-0` counts as `0`). **Since** 0.0.7 |
 
 ***
 
@@ -1169,8 +1170,8 @@ console.log(randomInt(dice)); // => 4 (1 to 6)
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-min-2"></a> `min?` | `number` | Minimum value (inclusive), a safe integer from -9007199254740991 to 9007199254740991. Defaults to 0 when omitted or `undefined`. |
-| <a id="property-max-2"></a> `max?` | `number` | Maximum value (inclusive), a safe integer not less than `min`, with `max - min` at most 9007199254740991. Defaults to 10 when omitted or `undefined`. |
+| <a id="property-min-2"></a> `min?` | `number` | Minimum value (inclusive), a safe integer from -9007199254740991 to 9007199254740991. Defaults to 0 when omitted or `undefined`. **Since** 0.0.1 |
+| <a id="property-max-2"></a> `max?` | `number` | Maximum value (inclusive), a safe integer not less than `min`, with `max - min` at most 9007199254740991. Defaults to 10 when omitted or `undefined`. **Since** 0.0.1 |
 
 ***
 

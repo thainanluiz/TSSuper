@@ -23,8 +23,9 @@
  * `Assertion failed` by default. `message` can also be a function that
  * returns the message: it is called only when the check fails, once and
  * without arguments, so a message that takes work to build costs nothing
- * while the checks pass. If it returns `undefined`, the default message is
- * used, and if it throws, its error is thrown instead.
+ * while the checks pass. If it returns `undefined` or `null`, the default
+ * message is used, any other value becomes the message as a string, and if
+ * it throws, its error is thrown instead.
  *
  * `message` is checked on every call, before `value`: a `message` that is
  * neither a string nor a function throws a `TypeError` even when `value` is

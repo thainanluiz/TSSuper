@@ -13,6 +13,8 @@ export type DebouncedFunction<A extends unknown[], T = unknown> = {
    * Runs `callback` at once (on the leading edge) or after a pause of `ms`
    * (on the trailing edge), with the `this` and the arguments of the last
    * call. Returns `undefined`.
+   *
+   * @since 0.3.1
    */
   (this: T, ...args: A): void;
   /**
@@ -24,7 +26,9 @@ export type DebouncedFunction<A extends unknown[], T = unknown> = {
   cancel(): void;
   /**
    * Runs the waiting call now, if there is one, and ends the wait. With
-   * `trailing: false`, it drops the waiting call instead.
+   * `trailing: false`, it drops the waiting call instead. The burst goes on:
+   * a call that comes within `ms` of the previous one waits, instead of
+   * running on the leading edge. Use `cancel()` to start afresh.
    *
    * @since 0.3.1
    */

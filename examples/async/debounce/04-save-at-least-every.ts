@@ -20,6 +20,6 @@ for (let key = 2; key <= 9; key++) {
 }
 
 // Example output:
-// Saved 4 keys at 1000 ms
-// Saved 7 keys at 2000 ms
-// Saved 9 keys at 2900 ms
+// Saved 4 keys at ~1000 ms
+// Saved 7 keys at ~2000 ms
+// Saved 9 keys at ~2900 ms

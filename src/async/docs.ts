@@ -34,6 +34,16 @@
  * `debounce` and `throttle` pass `callback` only the `this` and the arguments
  * of a call.
  *
+ * ## The name of the function you pass
+ *
+ * The name says how the function is used. `retry(fn, options?)` takes it as
+ * its first argument, as the functions that take their only required value
+ * directly do, so its name, `fn`, shows only in the error message
+ * `fn must be a function`. `timeout` runs it once, as the one piece of work
+ * it waits for, so the prop is `task`. `mapLimit`, `debounce` and `throttle`,
+ * like `fixedRepeater` in `delay`, call it many times, once per item or per
+ * call, so the prop is `callback`.
+ *
  * @module async
  */
 

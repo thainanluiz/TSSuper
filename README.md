@@ -201,7 +201,7 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 | Chrome and Edge 98, Firefox 97 and Safari 15.4, or later | **Expected to work.** The code uses no API newer than these versions (see [What the code needs](#what-the-code-needs)), but CI doesn't run on them. |
 | Node.js before 22, and runtimes below the versions above | **Not supported.** The code may still run there, as described below, but nothing checks it. |
 
-The conformance checks cover the 25 exported functions, from the package root and from the subpaths, each with a valid call and, for 16 of them, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of `math.sum` and `math.mean`.
+The conformance checks cover the 25 exported functions, from the package root and from the subpaths, each with a valid call and, for the 21 that throw on invalid input, an exact error message. They also check what can differ between runtimes: real timers, aborting with `AbortController` and `AbortSignal.timeout`, the runtime's `crypto`, the signal that the functions of `async` give to the work they run, taken by the runtime's own `fetch`, and the exact results of the sums, means and medians of `math`.
 
 ### What the code needs
 
