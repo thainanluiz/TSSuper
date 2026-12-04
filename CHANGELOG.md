@@ -8,6 +8,10 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-03
+
+This release adds a documentation site. The code of the package is the same as in 0.3.3. It contains no breaking changes, so a caret range such as `^0.3.0` includes it.
+
 ### Added
 
 - A documentation site, at [thainanluiz.github.io/TSSuper](https://thainanluiz.github.io/TSSuper/), with search: getting started, the functions and their conventions, runtime support, the versioning policy, migration notes, the reference of each module, the examples of each function and this changelog. It shows the latest release, and it is built from the same files as the README, `FUNCTIONS.md` and `docs/`, so it says nothing that they don't.
@@ -265,7 +269,8 @@ This version is no longer available on npm: the registry records its publish dat
 
 - `randomInt`: generates a random integer within a specified range. It is exported by name from the package root; the `math` namespace came in 0.0.4.
 
-[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/thainanluiz/TSSuper/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/thainanluiz/TSSuper/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/thainanluiz/TSSuper/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/thainanluiz/TSSuper/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/thainanluiz/TSSuper/compare/v0.3.0...v0.3.1
