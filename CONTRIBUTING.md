@@ -31,6 +31,8 @@ npm ci
 | `npm run test:conformance` | Builds and packs the package, then runs the conformance checks on it: with `import` and `require` in Node.js, Bun and Deno, and in a page in Chrome, Firefox and WebKit, both from a bundle and from an import map. Without options it uses the runtimes and browsers it finds and skips the others with a warning; `-- --runtime <name>` picks one, and `-- --all`, which CI uses, requires all six. See [Testing on other runtimes](#testing-on-other-runtimes). |
 | `npm run bench` | Builds the package and measures its functions on Node.js, each next to native code that does a similar job. It only reports: it fails when a case breaks, never because of the times. See [Running the benchmark](#running-the-benchmark). |
 | `npm run docs` | Generates the reference of each module in `docs/api/` from the TSDoc comments in `src/`, with TypeDoc. It fails on any warning, such as an export or a property without documentation, an unknown tag or a broken link. |
+| `npm run docs:build` | Runs `npm run docs`, then builds the documentation site from `docs/` with VitePress, in `docs/.vitepress/dist`. It fails on a link to a page that doesn't exist. See [Building the documentation site](#building-the-documentation-site). |
+| `npm run docs:dev` | Serves the documentation site on your machine and reloads a page when you edit it. It is a server: it runs until you stop it. |
 
 Before opening a pull request, see [Pull requests](#pull-requests).
 
@@ -129,6 +131,21 @@ Its numbers describe that runner at that commit. They are neither a target nor a
    The old files go first because `gh run download` doesn't overwrite a file.
 2. Commit `node.json` and `bun.json`.
 
+### Building the documentation site
+
+The documentation site is built with [VitePress](https://vitepress.dev/) from `docs/`, and published to GitHub Pages with each release (see [Releasing](#releasing)), so it always shows the version on npm.
+
+```sh
+npm run docs:build   # regenerates docs/api, then builds the site in docs/.vitepress/dist
+npm run docs:dev     # serves the site on your machine while you write; stop it with Ctrl+C
+```
+
+- **Check with `npm run docs:build`.** It fails on a link to a page that doesn't exist and on text that VitePress can't compile, such as `{{` outside a code span. CI builds the site on every push and pull request, and also checks every link and anchor of the result.
+- **`npm run docs:dev` is a server.** It listens only on your machine and runs until you stop it with Ctrl+C. Use it while you write, and stop it when you're done.
+- **Edit the source, not the page.** Most pages of the site hold no text of their own: they include `README.md`, `FUNCTIONS.md`, `CHANGELOG.md` and `docs/versioning.md`, whole or by region, with `<!--@include: …-->`. A region is marked in the source file with `<!-- #region name -->` and `<!-- #endregion name -->`, which GitHub and npm don't show. When you move text, keep it inside its region. The reference in `docs/api` is generated from `src/`, and the example pages from `examples/`.
+- **Headings have the same anchors as on GitHub,** so a link such as `FUNCTIONS.md#mathround` works in both. Published versions link to many of these anchors from their README and type declarations, so rename a heading only when you must.
+- **The navigation bar and the sidebar** are in `docs/.vitepress/nav.mts`. A new page needs an entry there.
+
 ## Project structure
 
 ```text
@@ -159,9 +176,16 @@ examples/
     NN-what-it-shows.ts     01-basic.ts to the advanced ones (see examples/README.md)
   <module>/<fn>.ts          index files that published versions link to (math and
                             delay): only comments that point to the folder
-docs/                       guides and policies
+docs/                       guides and policies, and the documentation site
+  .vitepress/               the configuration of the site; nav.mts holds its
+                            navigation bar and sidebar
+  index.md, guide/,         pages of the site that include README.md,
+  migration/index.md,       FUNCTIONS.md, CHANGELOG.md and docs/versioning.md
+  changelog.md              instead of copying them
   api/                      the reference of each module, generated from src/ by
                             npm run docs (don't edit it by hand)
+  migration/0.1.0.md        the migration guide from 0.0.12
+  versioning.md             the versioning policy
 ```
 
 ## API conventions
@@ -211,7 +235,7 @@ These steps apply to every change, from a one-line fix to a new function, and th
 1. **Tests.** Add or update tests in `tests/` for the behavior you change. A bug fix comes with a test that fails without the fix. Coverage must stay at 100%: run `npm test -- --coverage` to check it.
 2. **Documentation.** If the change affects what users see, update the TSDoc comments in `src/`, run `npm run docs` and commit the regenerated `docs/api/`, and update `FUNCTIONS.md`, the README and the examples where they describe it.
 3. **Changelog.** Add an entry under `[Unreleased]` in `CHANGELOG.md`, under Added, Changed, Deprecated, Removed or Fixed. Mark it **Breaking** if the [versioning policy](docs/versioning.md) says so. Changes that users don't notice, such as tests, CI or internal refactoring, don't need an entry. Entries for changes from outside contributors end by crediting the author and the pull request, which you can add once the pull request has a number: `Thanks to [@<user>](https://github.com/<user>) ([#<pr>](https://github.com/thainanluiz/TSSuper/pull/<pr>)).`
-4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/`, `examples/` or a code block of the README or `FUNCTIONS.md`. If you changed `src/` or the build, also run `npm run test:conformance` on the runtimes you have (see [Testing on other runtimes](#testing-on-other-runtimes)). CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies, and the conformance checks on Bun, Deno, Chrome, Firefox and WebKit.
+4. **Checks.** Run `npm run typecheck`, `npm test` and `npm run check:package`, plus `npm run test:smoke` if you changed the build or `package.json`, and `npm run test:examples` if you changed `src/`, `examples/` or a code block of the README or `FUNCTIONS.md`. If you changed `src/` or the build, also run `npm run test:conformance` on the runtimes you have (see [Testing on other runtimes](#testing-on-other-runtimes)). If you changed the documentation, in `docs/`, the README, `FUNCTIONS.md`, `CHANGELOG.md` or the TSDoc comments, also run `npm run docs:build` (see [Building the documentation site](#building-the-documentation-site)). CI runs all of them on Node.js 22, 24 and 26, with test coverage and an audit of runtime dependencies, the conformance checks on Bun, Deno, Chrome, Firefox and WebKit, and the build of the site, on Node.js 24.
 
 ## Checklist for a new function
 
@@ -239,7 +263,8 @@ Pushing the tag starts the [Publish workflow](.github/workflows/publish.yml), wh
 
 - checks that the tag is `v` followed by the version in `package.json`, and that the tagged commit is on `main`. Prerelease versions, such as `1.2.0-rc.1`, are refused;
 - runs the same checks as CI, except the examples check (the examples are not published): the type check, the tests with coverage, `check:package`, the smoke test and the audit of runtime dependencies;
-- packs the tarball, and a separate job publishes exactly that tarball with npm Trusted Publishing (OIDC, so no npm token is stored in GitHub) and a provenance statement. Only that job can request the publishing identity, and it runs no package code.
+- packs the tarball, and a separate job publishes exactly that tarball with npm Trusted Publishing (OIDC, so no npm token is stored in GitHub) and a provenance statement. Only that job can request the publishing identity, and it runs no package code;
+- once the package is published, builds the documentation site from the same tag and deploys it to GitHub Pages, so the site shows the version that npm has. To deploy it again, for example after a failed deploy, run the Pages workflow by hand with the tag.
 
 If the workflow fails, fix the problem on `main` and release a new version. Don't move or reuse a tag that was already pushed. A version published to npm can never be published again, even after it is unpublished.
 

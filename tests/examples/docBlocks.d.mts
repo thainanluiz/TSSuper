@@ -2,6 +2,9 @@
 export type Block = { file: string; line: number; lines: string[] };
 
 export declare const MARKDOWN: string[];
+export declare const UNCHECKED_DOCS: string[];
+export declare function docPages(root: string): string[];
+export declare function markdownFiles(root: string): string[];
 export declare function opensBlock(line: string): boolean;
 export declare function sourceFiles(root: string): string[];
 export declare function blocksIn(file: string, lines: string[], firstLine: number): Block[];

@@ -50,9 +50,10 @@
  * within 30 seconds.
  *
  * The code blocks of the documentation with a `// =>` comment (README.md,
- * FUNCTIONS.md and the comments of src/, as docBlocks.mjs finds them) run the
- * same way and follow the same rules, with each problem at file:line. The
- * blocks without one are only compiled, by tests/docBlocks.test.ts.
+ * FUNCTIONS.md, the pages of docs/ and the comments of src/, as docBlocks.mjs
+ * finds them) run the same way and follow the same rules, with each problem at
+ * file:line. The blocks without one are only compiled, by
+ * tests/docBlocks.test.ts.
  *
  * The fixtures are small examples for the rules above. Each one in
  * fixtures/pass must pass. Each one in fixtures/fail must fail with exactly

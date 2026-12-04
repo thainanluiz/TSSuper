@@ -160,3 +160,19 @@ jobs:
       # repository shorthand (user/repo) instead of a local tarball
       - name: Publish
         run: npm publish ./package/*.tgz --access public --provenance --ignore-scripts
+
+  # Deploys the documentation site of this release to GitHub Pages, once npm
+  # has it (see pages.yml). A failed deploy leaves the release published: run
+  # pages.yml by hand with this tag to deploy again.
+  pages:
+    name: Documentation site
+    needs: publish
+    uses: ./.github/workflows/pages.yml
+    with:
+      tag: ${{ github.ref_name }}
+    # What pages.yml needs: its deploy job writes to GitHub Pages with an OIDC
+    # token; its build job only reads
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

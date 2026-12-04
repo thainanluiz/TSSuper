@@ -85,13 +85,15 @@
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "typecheck": "tsc -p src/tsconfig.json && tsc -p tsconfig.json && tsc -p examples",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p tsconfig.json && tsc -p examples && tsc -p docs/.vitepress",
     "check:package": "npm run build && publint && attw --pack .",
     "test:smoke": "npm run build && node tests/smoke/smoke.mjs",
     "test:examples": "npm run build && node tests/examples/run.mjs",
     "test:conformance": "npm run build && node tests/conformance/run.mjs",
     "bench": "npm run build && node tests/bench/run.mjs",
     "docs": "typedoc",
+    "docs:build": "npm run docs && vitepress build docs",
+    "docs:dev": "vitepress dev docs",
     "prepublishOnly": "npm run typecheck && npm test && npm run check:package && npm run test:smoke"
   },
   "keywords": [
@@ -153,7 +155,8 @@
     "tsup": "^8.1.0",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",
-    "typescript": "^5.4.5",
+    "typescript": "^5.9.3",
+    "vitepress": "2.0.0-alpha.21",
     "vitest": "5.1.0"
   }
 }

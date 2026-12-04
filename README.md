@@ -8,6 +8,8 @@
 [![Types included](https://img.shields.io/npm/types/@thainanluiz/tssuper)](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/thainanluiz/TSSuper/blob/main/package.json)
 
+<!-- #region intro -->
+
 Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and statistics, delays, retries and timeouts, debounce and throttle, limited concurrency, and type guards.
 
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
@@ -17,7 +19,15 @@ Small, typed utilities for TypeScript and JavaScript: random numbers, rounding a
 - **Tested where it runs.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, with no Node.js-only or browser-only APIs. CI checks the packed package on Node.js, Bun, Deno, Chrome, Firefox and WebKit; see [Runtime support](#runtime-support).
 - **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and `retry`, `timeout` and `mapLimit` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
+<!-- #endregion intro -->
+
+<!-- #region upgrading -->
+
 > Upgrading from 0.2.x? Version 0.3.0 removes `math.sum`, `math.mean` and `math.median`, and the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md) names the replacements of each. Upgrading from 0.1.x? Version 0.2.0 has two breaking changes, described in the [changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md). Upgrading from 0.0.12? Read the [migration guide to 0.1.0](https://github.com/thainanluiz/TSSuper/blob/main/docs/migration/0.1.0.md) too.
+
+<!-- #endregion upgrading -->
+
+<!-- #region getting-started -->
 
 ## Install
 
@@ -110,6 +120,8 @@ import { math, delay, async, is } from "@thainanluiz/tssuper";
 
 Both ways work with ES modules, CommonJS and TypeScript, and give the same functions. In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle then keeps only the functions you import. Elsewhere, such as in Node.js, choose the style you prefer. The subpaths were added in 0.2.0; the [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#importing) has the measured sizes and the details.
 
+<!-- #endregion getting-started -->
+
 ## API
 
 Functions take their input as named properties of an object, such as `randomInt({ min: 1, max: 6 })`. From 0.2.0 on, a new function whose only required input is a single value takes that value directly, followed by an optional object of options, as in `sleep(500, { signal })`. The [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md) explains the conventions and links to the reference of each module, generated from the source code, which documents every parameter, limit, error message and edge case. Editors show the same documentation on hover.
@@ -173,6 +185,8 @@ The types are exported too: `RandomIntProps`, `RandomFloatProps`, `SecureRandomI
 
 ## Runtime support
 
+<!-- #region runtime-support -->
+
 | Runtime | Status |
 | --- | --- |
 | Node.js 22, 24 and 26 | **Tested.** CI runs the type check, the whole test suite, the package checks, the examples and the conformance checks on each version. The package declares Node.js 22 as its minimum in `engines` (`"node": ">=22"`). |
@@ -193,6 +207,8 @@ The conformance checks cover the 25 exported functions, from the package root an
 On an older Node.js, npm and pnpm still install the package, with at most a warning, unless `engine-strict` is set, and Yarn 1 refuses to install it unless run with `--ignore-engines`. Most of the code may still run there, except the functions of `async`, which need Node.js 17.2 or later for `abort(reason)`, and `math.secureRandomInt`, which needs the global `crypto` of Node.js 19 or later. Such versions are not tested or supported.
 
 Dropping a tested runtime, or raising one of the minimum versions above, is a breaking change; testing a new runtime is not (see the [versioning policy](https://github.com/thainanluiz/TSSuper/blob/main/docs/versioning.md#supported-runtimes)).
+
+<!-- #endregion runtime-support -->
 
 ## Documentation
 

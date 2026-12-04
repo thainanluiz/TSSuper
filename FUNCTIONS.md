@@ -1,6 +1,10 @@
 # API reference
 
+<!-- #region intro -->
+
 TSSuper has four modules, `math`, `delay`, `async` and `is`. This page explains how to import them and the conventions every function follows, and lists the functions and types of each module. The reference of each module, with every parameter, limit, default, error message and edge case, is generated from the documentation comments in the source code: [`math`](docs/api/math.md), [`delay`](docs/api/delay.md), [`async`](docs/api/async.md) and [`is`](docs/api/is.md). Editors show the same documentation when you hover over a function or a type. For the changes from 0.0.12, see the [migration guide](docs/migration/0.1.0.md).
+
+<!-- #endregion intro -->
 
 ## Contents
 
@@ -32,6 +36,8 @@ TSSuper has four modules, `math`, `delay`, `async` and `is`. This page explains 
   - [Missing values](#missing-values): [`is.isDefined`](#isisdefined), [`is.isNonNullable`](#isisnonnullable)
   - [Arrays and objects](#arrays-and-objects): [`is.isArray`](#isisarray), [`is.isPlainObject`](#isisplainobject)
   - [Assertions](#assertions): [`is.assert`](#isassert)
+
+<!-- #region sections -->
 
 ## Importing
 
@@ -446,3 +452,5 @@ Reference: [`isPlainObject`](docs/api/is.md#isplainobject). Examples, from the b
 The error is a plain `Error`, not a class of its own: check it with `error.name === "AssertionError"`, which also matches the error of `assert` from Node.js. If that `assert`, or the one of a test runner, is in the same file, rename one of them: `import { assert as check } from "@thainanluiz/tssuper/is"`.
 
 Reference: [`assert`](docs/api/is.md#assert). Examples, from the basic use to the advanced ones: [`examples/is/assert/`](examples/is/assert/).
+
+<!-- #endregion sections -->

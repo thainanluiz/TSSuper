@@ -82,6 +82,38 @@ jobs:
       - name: Audit runtime dependencies
         run: npm audit --omit=dev
 
+  # Builds the documentation site as pages.yml does on a release, and checks
+  # it, so a build error or a broken page, link or anchor fails here, on the
+  # push or pull request, and never reaches a deploy
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Regenerates docs/api (npm run docs), then builds the site, which fails
+      # on a link to a page that does not exist
+      - name: Build the site
+        run: npm run docs:build
+
+      # Every page of the site map, every link and anchor inside the site, the
+      # anchors GitHub gives the files the site shows, and the example pages
+      # (see tests/site/site.mjs)
+      - name: Check the site
+        run: node tests/site/check.mjs
+
   # Packs the tarball for the conformance job, as the verify job of
   # publish.yml does, so every push takes the path a release takes
   pack:

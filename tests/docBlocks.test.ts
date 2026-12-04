@@ -1,14 +1,17 @@
 /**
  * Compiles the ```ts code blocks of the documentation as a user would write
  * them: the blocks in the comments of src/ (each `@example` and the other
- * blocks the API reference shows), README.md and FUNCTIONS.md. The package's
- * import paths point to src/, so no build is needed. Lines with `require()`
- * are left out (the smoke test checks CommonJS). The blocks with a `// =>`
- * comment also run, with their output checked, in `npm run test:examples`
- * (tests/examples/run.mjs), which needs the build.
+ * blocks the API reference shows), README.md, FUNCTIONS.md and the pages of
+ * docs/ that the documentation site shows (docBlocks.mjs lists the folders of
+ * docs/ left out, and why). The package's import paths point to src/, so no
+ * build is needed. Lines with `require()` are left out (the smoke test checks
+ * CommonJS). The blocks with a `// =>` comment also run, with their output
+ * checked, in `npm run test:examples` (tests/examples/run.mjs), which needs
+ * the build.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import ts from "typescript";
 import { describe, expect, test } from "vitest";
 import {
@@ -16,7 +19,9 @@ import {
   blocksIn,
   commentsIn,
   docBlocks,
+  docPages,
   lineInFile,
+  markdownFiles,
   opensBlock,
   sourceFiles,
   type Block,
@@ -159,6 +164,33 @@ describe("code blocks in the docs", () => {
     const markdown = ["# Title", "", "```ts", "three();", "```"];
     expect(blocksIn("X.md", markdown, 1)).toEqual([{ file: "X.md", line: 4, lines: ["three();"] }]);
     expect(MARKDOWN).toEqual(["README.md", "FUNCTIONS.md"]);
+  });
+
+  test("should read the pages of docs/, but not the reference, the migration guides, the example pages or the site's files", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tssuper-docs-"));
+    try {
+      for (const file of [
+        "docs/index.md",
+        "docs/guide/getting-started.md",
+        "docs/api/math.md",
+        "docs/migration/0.1.0.md",
+        "docs/examples/math/clamp.md",
+        "docs/.vitepress/cache/notes.md",
+        "docs/guide/notes.txt",
+      ]) {
+        mkdirSync(dirname(join(dir, file)), { recursive: true });
+        writeFileSync(join(dir, file), "");
+      }
+      expect(docPages(dir)).toEqual(["docs/guide/getting-started.md", "docs/index.md"]);
+      expect(markdownFiles(dir)).toEqual(["README.md", "FUNCTIONS.md", "docs/guide/getting-started.md", "docs/index.md"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    // In this repository: the versioning policy is read, the reference is not
+    const pages = docPages(root);
+    expect(pages).toContain("docs/versioning.md");
+    expect(pages.filter((file) => /^docs\/(api|migration|examples|\.vitepress)\//.test(file))).toEqual([]);
   });
 
   test("should throw for a code block that is never closed", () => {

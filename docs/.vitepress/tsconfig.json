@@ -1,0 +1,17 @@
+{
+  // The config of the documentation site, its helpers and the paths file of
+  // the example pages, which VitePress bundles and runs on Node.js as ES
+  // modules. They import each other with the .mts extension, as VitePress
+  // loads them, and nav.mts imports the package.json. The include and exclude
+  // of the root are resolved against the root, so they are set again here.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.mts", "../examples/**/*.paths.mts"],
+  "exclude": []
+}

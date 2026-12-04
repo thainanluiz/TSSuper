@@ -1,0 +1,130 @@
+name: Pages
+
+# Builds the documentation site from a release tag and deploys it to GitHub
+# Pages (https://thainanluiz.github.io/TSSuper/), so the site documents what
+# npm install gives. publish.yml calls it once npm has the release; it can
+# also be run by hand with the tag of the latest release, for example to
+# deploy again after a failed deploy.
+#
+# The repository needs Settings > Pages > Source: GitHub Actions, and the
+# github-pages environment must let the tags v* deploy: publish.yml runs on
+# the tag.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to build the site from, such as v1.2.3
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to build the site from, such as v1.2.3; it must be the latest version on npm
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds and checks the site. The code of the repository runs here, in a job
+  # that cannot write to GitHub Pages.
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not the tag of a release (v1.2.3)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+          # Full history, to check that the tagged commit is on main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check the tag against package.json and main
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match the version in package.json ($version)"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The tagged commit is not on main"
+            exit 1
+          fi
+
+      # Run by hand with an older tag, the site would go back to a version npm
+      # no longer gives; called by publish.yml, npm has just published the tag
+      - name: Check that the tag is the latest version on npm
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          latest="$(npm view @thainanluiz/tssuper dist-tags.latest)"
+          if [ "$TAG" != "v$latest" ]; then
+            echo "::error::The latest version on npm is $latest, not ${TAG#v}: the site documents the latest release"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the site
+        run: npm run docs:build
+
+      # The same checks as the site job of test.yml: the pages of the site
+      # map, links, anchors and example pages
+      - name: Check the site
+        run: node tests/site/check.mjs
+
+      - name: Keep the site for the deploy job
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: docs/.vitepress/dist
+          retention-days: 1
+
+  # Deploys the site the build job made. Only this job can write to GitHub
+  # Pages, and it runs no code of the repository: no checkout, no install.
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    permissions:
+      # To deploy to Pages, with an OIDC token that shows where the deploy
+      # comes from
+      pages: write
+      id-token: write
+
+    # One deploy at a time, and a deploy that has started is never cancelled:
+    # the next one waits for it
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
