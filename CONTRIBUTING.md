@@ -133,7 +133,7 @@ Its numbers describe that runner at that commit. They are neither a target nor a
 
 ### Building the documentation site
 
-The documentation site is built with [VitePress](https://vitepress.dev/) from `docs/`, and published to GitHub Pages with each release (see [Releasing](#releasing)), so it always shows the version on npm.
+The documentation site, at [thainanluiz.github.io/TSSuper](https://thainanluiz.github.io/TSSuper/), is built with [VitePress](https://vitepress.dev/) from `docs/`, and published to GitHub Pages with each release (see [Releasing](#releasing)), so it always shows the version on npm.
 
 ```sh
 npm run docs:build   # regenerates docs/api, then builds the site in docs/.vitepress/dist
@@ -142,7 +142,7 @@ npm run docs:dev     # serves the site on your machine while you write; stop it 
 
 - **Check with `npm run docs:build`.** It fails on a link to a page that doesn't exist and on text that VitePress can't compile, such as `{{` outside a code span. CI builds the site on every push and pull request, and also checks every link and anchor of the result.
 - **`npm run docs:dev` is a server.** It listens only on your machine and runs until you stop it with Ctrl+C. Use it while you write, and stop it when you're done.
-- **Edit the source, not the page.** Most pages of the site hold no text of their own: they include `README.md`, `FUNCTIONS.md`, `CHANGELOG.md` and `docs/versioning.md`, whole or by region, with `<!--@include: …-->`. A region is marked in the source file with `<!-- #region name -->` and `<!-- #endregion name -->`, which GitHub and npm don't show. When you move text, keep it inside its region. The reference in `docs/api` is generated from `src/`, and the example pages from `examples/`.
+- **Edit the source, not the page.** Most pages of the site hold no text of their own: they include `README.md`, `FUNCTIONS.md`, `CHANGELOG.md` and `docs/versioning.md`, whole or by region, with `<!--@include: …-->`. A region is marked in the source file with `<!-- #region name -->` and `<!-- #endregion name -->`, which GitHub and npm don't show. When you move text, keep it inside its region. In a file included by region, text outside every region doesn't show on the site, such as the badges and the link to the site at the top of the README. The reference in `docs/api` is generated from `src/`, and the example pages from `examples/`.
 - **Headings have the same anchors as on GitHub,** so a link such as `FUNCTIONS.md#mathround` works in both. Published versions link to many of these anchors from their README and type declarations, so rename a heading only when you must.
 - **The navigation bar and the sidebar** are in `docs/.vitepress/nav.mts`. A new page needs an entry there.
 

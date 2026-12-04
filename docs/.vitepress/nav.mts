@@ -7,7 +7,7 @@
  *
  * | Route                    | File in docs/            | Content                                      |
  * | ------------------------ | ------------------------ | -------------------------------------------- |
- * | /                        | index.md                 | README.md, region intro                      |
+ * | /                        | index.md                 | README.md, regions intro and highlights      |
  * | /guide/getting-started   | guide/getting-started.md | README.md, region getting-started            |
  * | /guide/                  | guide/index.md           | FUNCTIONS.md, regions intro and sections     |
  * | /guide/runtime-support   | guide/runtime-support.md | README.md, region runtime-support            |

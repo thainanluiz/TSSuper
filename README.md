@@ -12,6 +12,12 @@
 
 Small, typed utilities for TypeScript and JavaScript: random numbers, rounding and statistics, delays, retries and timeouts, debounce and throttle, limited concurrency, and type guards.
 
+<!-- #endregion intro -->
+
+The documentation, with search, is at [thainanluiz.github.io/TSSuper](https://thainanluiz.github.io/TSSuper/).
+
+<!-- #region highlights -->
+
 - **Zero runtime dependencies.** Installing TSSuper adds nothing else to your project.
 - **Written in TypeScript.** Type declarations are included, for both ES modules and CommonJS.
 - **Tree-shakable.** Import a module by its subpath, and your bundle keeps only the functions you use: up to 2.4 KB minified for one function.
@@ -19,7 +25,7 @@ Small, typed utilities for TypeScript and JavaScript: random numbers, rounding a
 - **Tested where it runs.** The code uses only the ECMAScript 2020 standard library, timers and `AbortController`, plus `crypto.getRandomValues()` in `math.secureRandomInt`, with no Node.js-only or browser-only APIs. CI checks the packed package on Node.js, Bun, Deno, Chrome, Firefox and WebKit; see [Runtime support](#runtime-support).
 - **Cancellable async work.** Every function of `delay` and `async` can be stopped with an `AbortSignal`, and `retry`, `timeout` and `mapLimit` pass a signal of their own to the work they run, so that it stops too. `fixedDelay` and `fixedRepeater` also return a `cancel` function, and the repeater waits for async callbacks.
 
-<!-- #endregion intro -->
+<!-- #endregion highlights -->
 
 <!-- #region upgrading -->
 
@@ -212,6 +218,7 @@ Dropping a tested runtime, or raising one of the minimum versions above, is a br
 
 ## Documentation
 
+- [Documentation site](https://thainanluiz.github.io/TSSuper/): the guide, the API reference, the examples, the changelog, the migration guide and the versioning policy, in one place and with search. It documents the latest release, while the links below lead to the files on the `main` branch, which can be ahead of it.
 - [API reference](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md): importing, conventions and the list of functions, with links to the reference of [`math`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/math.md), [`delay`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/delay.md), [`async`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/async.md) and [`is`](https://github.com/thainanluiz/TSSuper/blob/main/docs/api/is.md), generated from the source code.
 - [Examples](https://github.com/thainanluiz/TSSuper/tree/main/examples)
 - [Changelog](https://github.com/thainanluiz/TSSuper/blob/main/CHANGELOG.md)
