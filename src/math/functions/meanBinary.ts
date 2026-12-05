@@ -31,7 +31,8 @@ import { exactMean } from "../utils/exactMean";
  * numbers. Typed arrays, sets and other iterables throw a `TypeError` without
  * being read, so spread them into an array first, as in
  * `meanBinary([...set])`. A hole of a sparse array counts as `undefined`. The
- * array is not changed. Keeping the mean exact takes about as long as
+ * values are checked before any of them is read for the mean. The array is
+ * not changed. Keeping the mean exact takes about as long as
  * {@link sumBinary}, several times as long as a plain `reduce`, and a few
  * times longer than that when the values add up beyond `Number.MAX_VALUE`.
  *

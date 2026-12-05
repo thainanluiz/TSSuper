@@ -2,7 +2,7 @@
 outline: [2, 3]
 ---
 
-# Functions and conventions
+# API reference
 
 <!--@include: ../../FUNCTIONS.md#intro-->
 

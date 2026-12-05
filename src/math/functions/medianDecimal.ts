@@ -10,11 +10,12 @@ import { roundQuotient } from "../utils/roundQuotient";
  *
  * @remarks
  * **Decimal values.** With an odd length, the median is one of the values,
- * unchanged, the same as {@link medianBinary} gives. With an even length,
- * `medianDecimal` takes the midpoint of the decimal values of the two in the
- * middle, as `String(number)` prints them and as {@link round} reads them,
- * not of the values JavaScript stores in binary, where most decimal fractions
- * have no exact value (`0.1` is stored as `0.1000000000000000055…`). So
+ * unchanged, except that `-0` becomes `0`, the same as {@link medianBinary}
+ * gives. With an even length, `medianDecimal` takes the midpoint of the
+ * decimal values of the two in the middle, as `String(number)` prints them
+ * and as {@link round} reads them, not of the values JavaScript stores in
+ * binary, where most decimal fractions have no exact value (`0.1` is stored
+ * as `0.1000000000000000055…`). So
  * `medianDecimal([0.1, 0.2])` is `0.15`, where {@link medianBinary} gives
  * `0.15000000000000002`. Use it for values that people type, read or copy in
  * decimal, such as prices, grades and measurements; see

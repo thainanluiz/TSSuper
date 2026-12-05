@@ -2,11 +2,13 @@
 import { sumDecimal } from "@thainanluiz/tssuper/math";
 
 const hours = new Map([
-  ["Ana", 38.5],
-  ["Bruno", 40],
-  ["Carla", 12.25],
+  ["Ana", 36.7],
+  ["Bruno", 40.2],
+  ["Carla", 12.4],
 ]);
 
 // sumDecimal takes only arrays: spread the values of a Map or a Set into one
 // first
-console.log(sumDecimal([...hours.values()])); // => 90.75
+console.log(sumDecimal([...hours.values()])); // => 89.3
+
+// Adding the hours with + gives 89.30000000000001

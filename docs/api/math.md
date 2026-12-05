@@ -224,7 +224,8 @@ array, which has no mean: only an array whose elements are all finite
 numbers. Typed arrays, sets and other iterables throw a `TypeError` without
 being read, so spread them into an array first, as in
 `meanBinary([...set])`. A hole of a sparse array counts as `undefined`. The
-array is not changed. Keeping the mean exact takes about as long as
+values are checked before any of them is read for the mean. The array is
+not changed. Keeping the mean exact takes about as long as
 [sumBinary](#sumbinary), several times as long as a plain `reduce`, and a few
 times longer than that when the values add up beyond `Number.MAX_VALUE`.
 
@@ -315,7 +316,8 @@ array, which has no mean: only an array whose elements are all finite
 numbers. Typed arrays, sets and other iterables throw a `TypeError` without
 being read, so spread them into an array first, as in
 `meanDecimal([...set])`. A hole of a sparse array counts as `undefined`. The
-array is not changed. It takes about as long as [sumDecimal](#sumdecimal).
+values are checked before any of them is read for the mean. The array is
+not changed. It takes about as long as [sumDecimal](#sumdecimal).
 
 The result is never `-0`: `meanDecimal([-0])` and `meanDecimal([-0, 0])`
 return `0`.
@@ -377,13 +379,14 @@ The median. It is never `-0`.
 #### Remarks
 
 **Binary values.** With an odd length, the median is one of the values,
-unchanged. With an even length, `medianBinary` returns the exact midpoint of
-the two values in the middle as JavaScript stores them, in binary, where
-most decimal fractions have no exact value (`0.1` is stored as
-`0.1000000000000000055…`). So with values typed in decimal it keeps those
-tiny errors: `medianBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for
-values that come from calculations, such as measured times or scientific
-data, and [medianDecimal](#mediandecimal) for values typed in decimal; see
+unchanged, except that `-0` becomes `0`. With an even length,
+`medianBinary` returns the exact midpoint of the two values in the middle
+as JavaScript stores them, in binary, where most decimal fractions have no
+exact value (`0.1` is stored as `0.1000000000000000055…`). So with values
+typed in decimal it keeps those tiny errors: `medianBinary([0.1, 0.2])` is
+`0.15000000000000002`. Use it for values that come from calculations, such
+as measured times or scientific data, and [medianDecimal](#mediandecimal) for values
+typed in decimal; see
 [Choosing between decimal and binary](https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary).
 
 **Sorted by value, on a copy.** The values are copied and sorted
@@ -465,11 +468,12 @@ The median. It is never `-0`.
 #### Remarks
 
 **Decimal values.** With an odd length, the median is one of the values,
-unchanged, the same as [medianBinary](#medianbinary) gives. With an even length,
-`medianDecimal` takes the midpoint of the decimal values of the two in the
-middle, as `String(number)` prints them and as [round](#round) reads them,
-not of the values JavaScript stores in binary, where most decimal fractions
-have no exact value (`0.1` is stored as `0.1000000000000000055…`). So
+unchanged, except that `-0` becomes `0`, the same as [medianBinary](#medianbinary)
+gives. With an even length, `medianDecimal` takes the midpoint of the
+decimal values of the two in the middle, as `String(number)` prints them
+and as [round](#round) reads them, not of the values JavaScript stores in
+binary, where most decimal fractions have no exact value (`0.1` is stored
+as `0.1000000000000000055…`). So
 `medianDecimal([0.1, 0.2])` is `0.15`, where [medianBinary](#medianbinary) gives
 `0.15000000000000002`. Use it for values that people type, read or copy in
 decimal, such as prices, grades and measurements; see
@@ -569,8 +573,8 @@ suitable for passwords, tokens, keys or other security-sensitive values. See
 nearest number, with `u` from one `Math.random()` call.
 - Rounding can give exactly `max` when `u` is close to 1. `randomFloat`
   then calls `Math.random()` again, up to 64 calls in all, so the result is
-  always below `max`. If `Math.random` is replaced by a function that keeps
-  giving `max`, it returns `min` after the 64th call.
+  always below `max`. If `Math.random` is replaced by a function that always
+  returns `1`, it returns `min` after the 64th call.
 - When the range is so narrow that only a few numbers fit in it, they are
   not equally likely: `min` comes up about half as often as each of the
   others. For example, `{ min: 1e15, max: 1e15 + 1 }` has 8 possible
@@ -589,7 +593,7 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Throws
 
 `TypeError`
-- `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+- `props must be an object if defined`: `props` is defined but is `null`, a primitive, an array or a function.
 - `min must be a finite number`: `min` is not a number, for example `"1"` or `null`.
 - `max must be a finite number`: `max` is not a number.
 
@@ -670,7 +674,7 @@ Invalid input throws a `TypeError` for a value of the wrong type and a
 #### Throws
 
 `TypeError`
-- `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+- `props must be an object if defined`: `props` is defined but is `null`, a primitive, an array or a function.
 - `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is not a number, for example `"1"` or `null`.
 - `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is not a number.
 
@@ -845,7 +849,7 @@ itself, such as from a broken polyfill, is passed on as it is.
 #### Throws
 
 `TypeError`
-- `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+- `props must be an object if defined`: `props` is defined but is `null`, a primitive, an array or a function.
 - `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is not a number, for example `"1"` or `null`.
 - `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is not a number.
 
@@ -940,8 +944,9 @@ returns `Infinity`. It never throws for this.
 **Input.** Only arrays are accepted: typed arrays, sets and other iterables
 throw a `TypeError` without being read, so spread them into an array first,
 as in `sumBinary([...set])`. Every element must be a finite number; a hole
-of a sparse array counts as `undefined`. The array is not changed, and there
-is no limit on its length: it is read in a loop, without spreading it into a
+of a sparse array counts as `undefined`. The values are checked before any
+of them is read for the sum. The array is not changed, and there is no
+limit on its length: it is read in a loop, without spreading it into a
 call. Keeping the sum exact takes several times as long as a plain
 `reduce`, more when the magnitudes of the numbers are far apart.
 
@@ -1199,6 +1204,17 @@ The options of [round](#round).
 
 The props of [secureRandomInt](#securerandomint): the same as those of
 [randomInt](#randomint).
+
+#### Example
+
+Build the props elsewhere:
+
+```ts
+import { secureRandomInt, type SecureRandomIntProps } from "@thainanluiz/tssuper/math";
+
+const ticket: SecureRandomIntProps = { min: 1, max: 250 };
+console.log(secureRandomInt(ticket)); // => 42 (1 to 250)
+```
 
 #### Since
 

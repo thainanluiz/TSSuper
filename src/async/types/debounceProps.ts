@@ -1,9 +1,10 @@
 import type { AbortSignalLike } from "./abortSignalLike";
 
 /**
- * The props of {@link debounce}. `A` is the type of the arguments of
- * `callback`, as a tuple, and `T` the type of its `this`: the function that
- * `debounce` returns takes the same.
+ * The props of {@link debounce}.
+ *
+ * @typeParam A - The types of the arguments of `callback`, as a tuple. The function that `debounce` returns takes the same.
+ * @typeParam T - The type of the `this` of `callback`. The function that `debounce` returns takes the same.
  *
  * @since 0.3.1
  */
@@ -17,8 +18,8 @@ export type DebounceProps<A extends unknown[], T = unknown> = {
   callback: (this: T, ...args: A) => unknown;
   /**
    * The pause in milliseconds that ends a burst of calls: `callback` runs once
-   * `ms` pass without a call. A positive number up to 2147483647, as in
-   * `delay`.
+   * `ms` pass without a call. A positive number up to 2147483647, fractions
+   * included, as `ms` in the `delay` module.
    *
    * @since 0.3.1
    */
@@ -44,7 +45,8 @@ export type DebounceProps<A extends unknown[], T = unknown> = {
   /**
    * The longest a call can wait, in milliseconds: in a burst that never
    * stops, the waiting call runs as soon as `maxWait` have passed since the
-   * last run. A positive number up to 2147483647, and not less than `ms`.
+   * last run, or since the burst started if nothing has run in it yet. A
+   * positive number up to 2147483647, and not less than `ms`.
    * Without it, or with `undefined`, a burst that never stops never runs on
    * the trailing edge.
    *

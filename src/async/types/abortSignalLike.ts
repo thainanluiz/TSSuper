@@ -35,8 +35,9 @@ export interface AbortSignalLike {
    */
   readonly aborted: boolean;
   /**
-   * The value the signal was aborted with, which becomes the rejection reason
-   * of the promise. Old runtimes and some polyfills leave it `undefined`.
+   * The value the signal was aborted with. `retry`, `timeout` and `mapLimit`
+   * reject with it or, when it is `undefined`, with an `Error` named
+   * `"AbortError"`. Old runtimes and some polyfills leave it `undefined`.
    *
    * @since 0.2.2
    */

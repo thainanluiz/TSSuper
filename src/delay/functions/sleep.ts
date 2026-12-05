@@ -9,12 +9,14 @@ import { startDelay } from "../utils/startDelay";
  *
  * @remarks
  * It is a validated `new Promise((resolve) => setTimeout(resolve, ms))` that
- * can be stopped with an abort signal. If `signal` aborts during the wait, the
- * timer is cleared and the promise rejects right away with the signal's
- * reason, or with an Error named "AbortError" and the message "This operation
- * was aborted" if the signal has no reason. If the signal is already aborted,
- * `sleep` doesn't throw: it returns a promise that is already rejected,
- * without starting a timer.
+ * can be stopped with an abort signal.
+ *
+ * **Stopping early.** If `signal` aborts during the wait, the timer is cleared
+ * and the promise rejects right away with the signal's reason, or with an
+ * Error named "AbortError" and the message "This operation was aborted" if the
+ * signal has no reason. If the signal is already aborted, `sleep` doesn't
+ * throw: it returns a promise that is already rejected, without starting a
+ * timer.
  *
  * **Details.**
  * - `ms` follows the same rules as in `fixedDelay`: `sleep(0)` throws a
@@ -50,7 +52,7 @@ import { startDelay } from "../utils/startDelay";
  * @throws `TypeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing (`sleep()`).
  * - `options must be an object if defined`: `options` is defined but is `null`, a primitive, an array or a function.
- * - `signal must be an AbortSignal if defined`: `options.signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
+ * - `signal must be an AbortSignal if defined`: `options.signal` is defined but is not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget`.
  *
  * @throws `RangeError`
  * - `ms must be a positive number (at most 2147483647)`: `ms` is `0`, negative, `NaN`, `Infinity` or above 2147483647.
@@ -61,13 +63,16 @@ import { startDelay } from "../utils/startDelay";
  *
  * await sleep(500); // wait half a second
  *
- * // A signal stops the wait early: AbortSignal.timeout rejects with a TimeoutError
+ * // A signal stops the wait early: AbortSignal.timeout(1000) aborts after 1 second
+ * // with a TimeoutError, and sleep rejects with it
  * await sleep(5000, { signal: AbortSignal.timeout(1000) }).catch((error) => {
  *   console.log(error.name); // => TimeoutError
  * });
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/sleep | examples/delay/sleep/}, from the basic use to the advanced ones
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal | Stopping early with a signal}
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async | Choosing between delay and async}
  *
  * @since 0.2.0
  */

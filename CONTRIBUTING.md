@@ -170,7 +170,23 @@ src/
     utils/                  internal helpers, not exported
 tests/
   <module>/<fn>.test.ts     tests for each function
+  index.test.ts             the namespaces and functions of the package root
+  package.test.ts           package.json against the rest of the repository
+  docBlocks.test.ts         compiles the TypeScript code blocks of the
+                            documentation: src/, README.md, FUNCTIONS.md, docs/
+  tsdoc.test.ts             checks on the TSDoc in src/ that the reference
+                            generator doesn't make
+  types/                    type tests (*.test-d.ts), checked by the type check,
+                            and the public types compiled in other environments
   helpers/                  shared test utilities
+  examples/                 the checker of the examples and of their output
+                            (npm run test:examples), and where they must be
+  conformance/              the conformance checks on every tested runtime
+                            (npm run test:conformance)
+  smoke/                    the smoke test of the packed package
+                            (npm run test:smoke)
+  site/                     the checks of the built documentation site
+  bench/                    the benchmark (npm run bench) and its baseline
 examples/
   <module>/<fn>/            the examples of each function, numbered from
     NN-what-it-shows.ts     01-basic.ts to the advanced ones (see examples/README.md)

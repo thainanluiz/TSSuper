@@ -9,9 +9,9 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  * @remarks
  * **Calls.** Call the returned function instead of `callback`: it takes the
  * same `this` and arguments, which it passes on without checking them, and
- * returns `undefined`, since `callback` runs later. Each call starts the wait
- * again, and when `ms` pass without a call, the last call runs, on the
- * trailing edge. Only the last call runs: the arguments of the others are
+ * returns `undefined`, even when `callback` runs at once. Each call starts
+ * the wait again, and when `ms` pass without a call, the last call runs, on
+ * the trailing edge. Only the last call runs: the arguments of the others are
  * dropped.
  *
  * **Leading and trailing.** With `leading: true`, the first call of a burst
@@ -28,7 +28,8 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  * **maxWait.** A burst that never stops never ends, so without `maxWait` it
  * never runs on the trailing edge. With `maxWait`, the waiting call runs as
  * soon as `ms` have passed since the last call or `maxWait` since the last
- * run, so a burst that goes on runs at least every `maxWait` milliseconds.
+ * run, or since the burst started if nothing has run in it yet, so a burst
+ * that goes on runs at least every `maxWait` milliseconds.
  *
  * **Methods.** `cancel()` drops the waiting call; the next call starts
  * afresh, as the first one did. `flush()` runs the waiting call now, if there
@@ -70,6 +71,9 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  * each one's type before its value, then `maxWait` against `ms` and last
  * `leading` with `trailing`.
  *
+ * @typeParam A - The types of the arguments of `callback`, as a tuple. The returned function takes the same.
+ * @typeParam T - The type of the `this` of `callback`. The returned function takes the same.
+ *
  * @param props - The function to run and its timing, `{ callback, ms, leading, trailing, maxWait, signal }`.
  *
  * @returns The function to call instead of `callback`, with the methods
@@ -93,12 +97,15 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  * @example
  * ```ts
  * import { debounce } from "@thainanluiz/tssuper/async";
+ * import { sleep } from "@thainanluiz/tssuper/delay";
  *
- * // Three calls in a row: one run, 300 ms after the last call, with its argument
- * const log = debounce({ callback: (text: string) => console.log(text), ms: 300 }); // => tss
- * log("t");
- * log("ts");
- * log("tss");
+ * const texts: string[] = [];
+ * const search = debounce({ callback: (text: string) => texts.push(text), ms: 300 });
+ * search("t");
+ * search("ts");
+ * search("tss"); // three calls in a row: one run, 300 ms after the last, with its argument
+ * await sleep(300);
+ * console.log(texts); // => ["tss"]
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/async/debounce | examples/async/debounce/}, from the basic use to the advanced ones

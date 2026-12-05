@@ -6,6 +6,9 @@
  * It has the same shape as {@link DebouncedFunction}, so one can stand for
  * the other.
  *
+ * @typeParam A - The types of the arguments of `callback`, as a tuple.
+ * @typeParam T - The type of the `this` of `callback`.
+ *
  * @since 0.3.1
  */
 export type ThrottledFunction<A extends unknown[], T = unknown> = {

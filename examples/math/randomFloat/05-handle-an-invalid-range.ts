@@ -9,4 +9,4 @@ try {
 }
 
 // With a max, it works: from 5 up to, but not including, 8
-console.log(randomFloat({ min: 5, max: 8 })); // => 6.5 (5 to 8)
+console.log(randomFloat({ min: 5, max: 8 })); // => 6.513096483715 (5 to 8)

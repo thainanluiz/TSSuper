@@ -39,7 +39,7 @@ export type FixedRepeaterProps = {
    * reason, even while a callback promise is pending, which is then ignored;
    * when it is already aborted, the callback is never called and the promise
    * is rejected from the start. `cancel` resolves the promise with the number
-   * of calls made instead.
+   * of calls made instead. `undefined` is the same as omitting it.
    *
    * @since 0.2.0
    */

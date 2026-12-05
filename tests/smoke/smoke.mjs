@@ -9,7 +9,10 @@
  * - through the TypeScript compiler, with `moduleResolution` node16 (CommonJS
  *   and ESM), bundler and node10;
  * - bundled with esbuild, to check that a bundle keeps only the functions it
- *   imports.
+ *   imports, and that it is no larger than FUNCTIONS.md says;
+ * - bundled with Rollup, to check what FUNCTIONS.md says of it: from the root
+ *   it keeps only the functions used, and a `sleep` call without options is
+ *   no larger than stated.
  *
  * It tests `dist` as it is, so build first (`npm run build`). It needs no
  * network: the package has no dependencies, so the tarball is installed with
@@ -25,6 +28,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageDir = process.env.SMOKE_PACKAGE_DIR
@@ -139,6 +143,8 @@ const BUNDLES = [
       code: `export { ${name} } from "@thainanluiz/tssuper/${module}";`,
       keeps: [name],
       mayKeep: [],
+      root: false,
+      module,
     }))
   ),
   ...Object.entries(MODULES).map(([module, [name, ...others]]) => ({
@@ -146,8 +152,89 @@ const BUNDLES = [
     code: `import { ${module} } from "@thainanluiz/tssuper";\nexport const used = ${module}.${name};`,
     keeps: [name],
     mayKeep: others,
+    root: true,
+    module,
   })),
 ];
+
+// The sizes that FUNCTIONS.md:76 ("Which one to use") states, in KB of 1000
+// bytes, written as there. Each is a ceiling: a bundle passes while its size
+// still rounds to the number, so the text stays true; one that grows past it
+// fails, and the text and this table change together. Sizes are minified, and
+// gzipped with the default level of node:zlib.
+const SIZE_CLAIMS = {
+  // esbuild through the root, which keeps the whole module that is used
+  root: {
+    math: { minified: "8.9", gzipped: "3.3" },
+    delay: { minified: "3.0", gzipped: "1.2" },
+    async: { minified: "6.5", gzipped: "2.2" },
+    is: { minified: "0.8" },
+  },
+  // esbuild, one function through its subpath: each of them
+  subpath: { minified: "2.4", gzipped: "1.2" },
+  // Rollup, a sleep call without options through the subpath, minified with
+  // esbuild: Rollup drops the code of the options the call never gives
+  rollupSleep: { minified: "0.26" },
+};
+
+// What Rollup gets: a sleep call without options, and delay.sleep through the
+// root, of which Rollup keeps only sleep (esbuild keeps the whole module)
+const ROLLUP_SLEEP = `import { sleep } from "@thainanluiz/tssuper/delay";\nexport const done = sleep(1000);`;
+const ROLLUP_ROOT = {
+  label: "root, delay.sleep only",
+  code: `import { delay } from "@thainanluiz/tssuper";\nexport const used = delay.sleep;`,
+  keeps: ["sleep"],
+  mayKeep: [],
+};
+
+// The largest size in bytes that still rounds to a size in KB as written:
+// "8.9" allows up to 8949 bytes, "0.26" up to 264
+function ceilingOf(kb) {
+  const decimals = kb.split(".")[1]?.length ?? 0;
+  return Math.round((Number(kb) + 0.5 / 10 ** decimals) * 1000) - 1;
+}
+
+// Compares a bundle's sizes with what FUNCTIONS.md:76 states of it
+function checkSizes(label, sizes, claim) {
+  const problems = [];
+  const parts = [];
+  for (const kind of ["minified", "gzipped"]) {
+    if (claim[kind] === undefined) continue;
+    const ceiling = ceilingOf(claim[kind]);
+    parts.push(`${sizes[kind]} bytes ${kind} (at most ${ceiling})`);
+    if (sizes[kind] > ceiling) {
+      problems.push(
+        `${label} grew past the ${claim[kind]} KB ${kind} that FUNCTIONS.md:76 states: ` +
+          `${sizes[kind]} bytes, where ${ceiling} is the most that rounds to ${claim[kind]} KB. ` +
+          `Change FUNCTIONS.md:76 and SIZE_CLAIMS in tests/smoke/smoke.mjs together.`
+      );
+    }
+  }
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+  return parts.join(", ");
+}
+
+const sizesOf = (text) => ({ minified: Buffer.byteLength(text), gzipped: gzipSync(text).length });
+
+// The problems of a bundle, found by the markers: code that a function it
+// keeps needs and that is missing, and code of a function it should not keep
+function markerProblems(output, { keeps, mayKeep }) {
+  const problems = [];
+  for (const [marker, users] of MARKERS) {
+    const present = output.includes(marker);
+    if (users.some((name) => keeps.includes(name))) {
+      if (!present) problems.push(`${JSON.stringify(marker)} is missing (used by ${users.join(", ")})`);
+    } else if (present && !users.some((name) => mayKeep.includes(name))) {
+      problems.push(`${JSON.stringify(marker)} was kept, though it belongs to ${users.join(", ")}`);
+    }
+  }
+  return problems;
+}
+
+const keptBy = (output) =>
+  Object.values(MODULES)
+    .flat()
+    .filter((name) => output.includes(declaration(name)));
 
 // Files allowed in the tarball besides dist/: npm always adds package.json,
 // README and LICENSE
@@ -202,6 +289,13 @@ let esbuild;
 function loadEsbuild() {
   esbuild ??= createRequire(join(root, "node_modules", "tsup", "package.json"))("esbuild");
   return esbuild;
+}
+
+// Rollup is a devDependency of the repository, there for this test only
+let rollup;
+function loadRollup() {
+  rollup ??= createRequire(join(root, "package.json"))("rollup").rollup;
+  return rollup;
 }
 
 // Every file that package.json points to: main, module, types, exports and
@@ -1010,17 +1104,33 @@ function indent(text, lines = 25) {
 
 const failed = [];
 
+function passed(label, detail) {
+  console.log(`  ok  ${label}${detail ? `: ${detail}` : ""}`);
+  return true;
+}
+
+function failedWith(label, error) {
+  failed.push(label);
+  console.log(`  FAIL ${label}`);
+  console.log(indent(error instanceof Error ? error.message : error));
+  return false;
+}
+
 // Runs one check and prints its result; a failure does not stop the others
 function step(label, check) {
   try {
-    const detail = check();
-    console.log(`  ok  ${label}${detail ? `: ${detail}` : ""}`);
-    return true;
+    return passed(label, check());
   } catch (error) {
-    failed.push(label);
-    console.log(`  FAIL ${label}`);
-    console.log(indent(error instanceof Error ? error.message : error));
-    return false;
+    return failedWith(label, error);
+  }
+}
+
+// The same, for a check that returns a promise
+async function stepAsync(label, check) {
+  try {
+    return passed(label, await check());
+  } catch (error) {
+    return failedWith(label, error);
   }
 }
 
@@ -1180,26 +1290,96 @@ try {
         ...options,
       }).outputFiles[0].text;
 
+    // The sizes of each bundle, for the ceilings below
+    const measured = new Map();
     for (const bundle of BUNDLES) {
       step(`tree-shaking (${bundle.label})`, () => {
-        const size = bundleOf(bundle.code, { minify: true }).length;
+        const sizes = sizesOf(bundleOf(bundle.code, { minify: true }));
+        measured.set(bundle, sizes);
         const output = bundleOf(bundle.code, { minifySyntax: true, minifyWhitespace: true });
-        const problems = [];
-        for (const [marker, users] of MARKERS) {
-          const present = output.includes(marker);
-          if (users.some((name) => bundle.keeps.includes(name))) {
-            if (!present) problems.push(`${JSON.stringify(marker)} is missing (used by ${users.join(", ")})`);
-          } else if (present && !users.some((name) => bundle.mayKeep.includes(name))) {
-            problems.push(`${JSON.stringify(marker)} was kept, though it belongs to ${users.join(", ")}`);
-          }
-        }
+        const problems = markerProblems(output, bundle);
         if (problems.length > 0) throw new Error(problems.join("\n"));
-        const keptNames = Object.values(MODULES)
-          .flat()
-          .filter((name) => output.includes(declaration(name)));
-        return `${size} bytes minified, keeps ${keptNames.join(", ")}`;
+        return `${sizes.minified} bytes minified, keeps ${keptBy(output).join(", ")}`;
       });
     }
+
+    const sizesFor = (bundle) => {
+      const sizes = measured.get(bundle);
+      if (!sizes) throw new Error(`${bundle.label} was not built (see its tree-shaking check)`);
+      return sizes;
+    };
+
+    for (const [module, claim] of Object.entries(SIZE_CLAIMS.root)) {
+      const bundle = BUNDLES.find((candidate) => candidate.root && candidate.module === module);
+      step(`size (root, ${module})`, () => checkSizes(bundle.label, sizesFor(bundle), claim));
+    }
+
+    step("size (one function, from its subpath)", () => {
+      const problems = [];
+      let largest;
+      for (const bundle of BUNDLES.filter((candidate) => !candidate.root)) {
+        try {
+          const sizes = sizesFor(bundle);
+          checkSizes(bundle.label, sizes, SIZE_CLAIMS.subpath);
+          if (!largest || sizes.minified > largest.sizes.minified) largest = { bundle, sizes };
+        } catch (error) {
+          problems.push(error instanceof Error ? error.message : String(error));
+        }
+      }
+      if (problems.length > 0) throw new Error(problems.join("\n"));
+      return `the largest, ${largest.bundle.label}: ${checkSizes(largest.bundle.label, largest.sizes, SIZE_CLAIMS.subpath)}`;
+    });
+
+    // Rollup resolves the package through its exports map, with the import
+    // condition, by a plugin of its own; the files of dist import each other
+    // by relative paths, which Rollup resolves without help. A warning is an
+    // error: an import left unresolved would make a smaller bundle
+    const installedDir = join(work, "node_modules", ...manifest.name.split("/"));
+    const rollupOf = async (code) => {
+      const build = await loadRollup()({
+        input: "entry.mjs",
+        onwarn: (warning) => {
+          throw new Error(`Rollup: ${warning.message}`);
+        },
+        plugins: [
+          {
+            name: "tssuper-exports",
+            resolveId(source) {
+              if (source === "entry.mjs") return "\0entry.mjs";
+              if (source !== manifest.name && !source.startsWith(`${manifest.name}/`)) return null;
+              const target = manifest.exports[`.${source.slice(manifest.name.length)}`]?.import?.default;
+              if (typeof target !== "string") throw new Error(`${source} is not in the exports map`);
+              return join(installedDir, target);
+            },
+            load(id) {
+              return id === "\0entry.mjs" ? code : null;
+            },
+          },
+        ],
+      });
+      try {
+        const { output } = await build.generate({ format: "es" });
+        return output[0].code;
+      } finally {
+        await build.close();
+      }
+    };
+
+    await stepAsync(`Rollup tree-shaking (${ROLLUP_ROOT.label})`, async () => {
+      const output = loadEsbuild().transformSync(await rollupOf(ROLLUP_ROOT.code), {
+        minifySyntax: true,
+        minifyWhitespace: true,
+        format: "esm",
+      }).code;
+      const problems = markerProblems(output, ROLLUP_ROOT);
+      if (problems.length > 0) throw new Error(problems.join("\n"));
+      return `keeps ${keptBy(output).join(", ")}`;
+    });
+
+    await stepAsync("size (Rollup, a sleep call without options, from /delay)", async () => {
+      const output = loadEsbuild().transformSync(await rollupOf(ROLLUP_SLEEP), { minify: true, format: "esm" }).code;
+      return checkSizes("the sleep call without options", sizesOf(output), SIZE_CLAIMS.rollupSleep);
+    });
   }
 } finally {
   rmSync(work, { recursive: true, force: true, maxRetries: 3 });

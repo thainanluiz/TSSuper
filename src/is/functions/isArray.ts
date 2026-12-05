@@ -17,6 +17,8 @@
  * It accepts any value and never throws: for a revoked proxy, where
  * `Array.isArray` throws a `TypeError`, it returns `false`.
  *
+ * @typeParam T - The type of `value`, which the check narrows.
+ *
  * @param value - The value to check, of any type.
  *
  * @returns `true` if `value` is an array, `false` otherwise.

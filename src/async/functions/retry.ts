@@ -58,8 +58,9 @@ function isRetryDelay(value: unknown): value is number {
  * an Error named "AbortError" and the message "This operation was aborted" if
  * the signal has no reason; the result of the call in progress is then
  * ignored. If the signal is already aborted, `fn` is never called and the
- * promise is rejected from the start. `retry` returns only the promise, with
- * no `cancel` function: stop it with the signal.
+ * promise is rejected from the start. However `retry` ends, its abort listener
+ * is removed. `retry` returns only the promise, with no `cancel` function:
+ * stop it with the signal.
  *
  * Invalid input throws on the call, never through the promise: a `TypeError`
  * for a value of the wrong type and a `RangeError` for a value of the right
@@ -67,7 +68,9 @@ function isRetryDelay(value: unknown): value is number {
  * fails is thrown: `fn`, `options`, `attempts`, `delay`, `shouldRetry` and
  * `signal`, each one's type before its value.
  *
- * @param fn - The work to try, called with the number of the call and a signal. It can return a value or a promise.
+ * @typeParam R - What `fn` returns: a value or a promise, whose awaited value the promise of `retry` resolves with.
+ *
+ * @param fn -The work to try, called with the number of the call and a signal. It can return a value or a promise.
  * @param options - The options, `{ attempts, delay, shouldRetry, signal }`. Optional.
  *
  * @returns A promise that resolves with the result of the first call that
@@ -106,9 +109,16 @@ function isRetryDelay(value: unknown): value is number {
  * seconds.
  *
  * ```ts
- * import { retry } from "@thainanluiz/tssuper/async";
+ * import { retry, type TaskSignal } from "@thainanluiz/tssuper/async";
  *
- * const response = await retry((attempt, signal) => fetch("https://example.com/data.json", { signal }), {
+ * // fetch resolves even on an HTTP error, so throw to have it retried
+ * async function load(signal: TaskSignal) {
+ *   const response = await fetch("https://example.com/data.json", { signal });
+ *   if (!response.ok) throw new Error(`HTTP ${response.status}`);
+ *   return response;
+ * }
+ *
+ * const response = await retry((_, signal) => load(signal), {
  *   attempts: 5,
  *   delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** (attempt - 1), 5000),
  * });

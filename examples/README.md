@@ -34,7 +34,7 @@ What the examples leave to the reference:
 | --- | --- |
 | [`01-basic.ts`](math/randomInt/01-basic.ts) | Roll a die |
 | [`02-defaults.ts`](math/randomInt/02-defaults.ts) | The default range, from 0 to 10, and an omitted bound |
-| [`03-pick-from-a-list.ts`](math/randomInt/03-pick-from-a-list.ts) | Offer a random discount from a list, through a random index |
+| [`03-pick-from-a-list.ts`](math/randomInt/03-pick-from-a-list.ts) | Pick the length of a game round from a list, through a random index |
 | [`04-large-range.ts`](math/randomInt/04-large-range.ts) | Make up a 12-digit order number, from a wide range of safe integers |
 | [`05-handle-an-invalid-range.ts`](math/randomInt/05-handle-an-invalid-range.ts) | Explain a range typed by the user that doesn't work: the `RangeError` |
 
@@ -84,20 +84,19 @@ What the examples leave to the reference:
 
 | Example | What it shows |
 | --- | --- |
-| [`01-basic.ts`](math/sumDecimal/01-basic.ts) | The prices of a cart add up to `25.1`, where `sumBinary` gives `25.099999999999998` |
-| [`02-values-from-a-form.ts`](math/sumDecimal/02-values-from-a-form.ts) | Add up the amounts typed in the fields of a form |
-| [`03-a-column-of-a-csv.ts`](math/sumDecimal/03-a-column-of-a-csv.ts) | Add up the amount column of a CSV file |
-| [`04-what-it-cant-fix.ts`](math/sumDecimal/04-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
-| [`05-handle-invalid-values.ts`](math/sumDecimal/05-handle-invalid-values.ts) | Find the field of a form that isn't a number |
-| [`06-from-a-map-or-set.ts`](math/sumDecimal/06-from-a-map-or-set.ts) | Add up the values of a `Map`, spread into an array |
-| [`07-amounts-in-integer-cents.ts`](math/sumDecimal/07-amounts-in-integer-cents.ts) | Add up a cart with the prices in integer cents, so no rounding error appears |
+| [`01-basic.ts`](math/sumDecimal/01-basic.ts) | The prices of a cart add up to `19.1`, where `+` and `sumBinary` give `19.099999999999998` |
+| [`02-a-column-of-a-csv.ts`](math/sumDecimal/02-a-column-of-a-csv.ts) | Add up the amount column of a CSV file, or the fields of a form: values read from text |
+| [`03-what-it-cant-fix.ts`](math/sumDecimal/03-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
+| [`04-handle-invalid-values.ts`](math/sumDecimal/04-handle-invalid-values.ts) | A field of a form that isn't a number: the error names its index |
+| [`05-from-a-map-or-set.ts`](math/sumDecimal/05-from-a-map-or-set.ts) | Add up the values of a `Map`, spread into an array |
+| [`06-amounts-in-integer-cents.ts`](math/sumDecimal/06-amounts-in-integer-cents.ts) | Add up a cart with the prices in integer cents, so no rounding error appears |
 
 ### [`math/meanDecimal/`](math/meanDecimal/)
 
 | Example | What it shows |
 | --- | --- |
 | [`01-basic.ts`](math/meanDecimal/01-basic.ts) | The average of two grades is `7.65`, where `meanBinary` gives `7.6499999999999995` |
-| [`02-values-from-a-form.ts`](math/meanDecimal/02-values-from-a-form.ts) | Average the prices typed in a form |
+| [`02-compare-with-a-pass-mark.ts`](math/meanDecimal/02-compare-with-a-pass-mark.ts) | Grades that average exactly 7 pass, where adding with `+` and dividing gives `6.999999999999999` |
 | [`03-what-it-cant-fix.ts`](math/meanDecimal/03-what-it-cant-fix.ts) | A value already off from a multiplication stays off: round it first |
 | [`04-no-values-yet.ts`](math/meanDecimal/04-no-values-yet.ts) | An empty array throws, instead of showing "Rated NaN" |
 | [`05-average-of-a-field.ts`](math/meanDecimal/05-average-of-a-field.ts) | Average a field of a list of objects, mapped into an array |
@@ -122,7 +121,7 @@ The decimal functions are for values typed by people, so their examples use pric
 | [`02-large-and-small-numbers.ts`](math/sumBinary/02-large-and-small-numbers.ts) | Keep a small correction between two large terms that cancel out |
 | [`03-total-of-computed-values.ts`](math/sumBinary/03-total-of-computed-values.ts) | The length of a path, from segments computed with `Math.hypot` |
 | [`04-typed-arrays.ts`](math/sumBinary/04-typed-arrays.ts) | Add up samples from a `Float64Array`, copied into an array |
-| [`05-handle-invalid-values.ts`](math/sumBinary/05-handle-invalid-values.ts) | Find the result of a computation that came out `NaN` |
+| [`05-handle-invalid-values.ts`](math/sumBinary/05-handle-invalid-values.ts) | A computation that came out `NaN`: the error names its index |
 
 ### [`math/meanBinary/`](math/meanBinary/)
 
@@ -165,7 +164,7 @@ The deprecated `formatNumber` has no folder: its example is [`round/06-replace-f
 | Example | What it shows |
 | --- | --- |
 | [`01-basic.ts`](delay/fixedDelay/01-basic.ts) | Show an "Undo" button for 5 seconds; `cancel()` ends the wait early |
-| [`02-cap-the-wait.ts`](delay/fixedDelay/02-cap-the-wait.ts) | Wait as long as a server asks, but at most 2 seconds (`breakAt`) |
+| [`02-cap-the-wait.ts`](delay/fixedDelay/02-cap-the-wait.ts) | Wait as long as a server asks, but at most 2 seconds (`breakAt`), or until "Retry now" is clicked |
 | [`03-get-the-elapsed-time.ts`](delay/fixedDelay/03-get-the-elapsed-time.ts) | Tell how long the user took to click "Undo" (`returnElapsed`) |
 | [`04-cancel-or-abort.ts`](delay/fixedDelay/04-cancel-or-abort.ts) | `cancel()` resolves the promise, while aborting the signal rejects it |
 
@@ -210,13 +209,12 @@ The files `delay/sleep.ts`, `delay/fixedDelay.ts`, `delay/fixedRepeater.ts` and 
 
 | Example | What it shows |
 | --- | --- |
-| [`01-basic.ts`](async/debounce/01-basic.ts) | Search as the user types, once they stop typing for 300 ms |
-| [`02-one-call-per-pause.ts`](async/debounce/02-one-call-per-pause.ts) | Check an email field at each pause, with the text of the last key |
-| [`03-act-on-the-first-click.ts`](async/debounce/03-act-on-the-first-click.ts) | Pay once when "Pay" is clicked three times (`leading: true, trailing: false`) |
-| [`04-save-at-least-every.ts`](async/debounce/04-save-at-least-every.ts) | Save a draft at least once a second while the user types without pausing (`maxWait`) |
-| [`05-flush-and-cancel.ts`](async/debounce/05-flush-and-cancel.ts) | Save at once when the user leaves, drop the draft on "Discard", show "Unsaved changes" |
-| [`06-handle-errors.ts`](async/debounce/06-handle-errors.ts) | Catch the error of a delayed search inside the callback |
-| [`07-stop-with-a-signal.ts`](async/debounce/07-stop-with-a-signal.ts) | Turn the search off when the search box leaves the screen (`signal`) |
+| [`01-basic.ts`](async/debounce/01-basic.ts) | Search as the user types, once per pause of 300 ms, with the text of the last key |
+| [`02-act-on-the-first-click.ts`](async/debounce/02-act-on-the-first-click.ts) | Pay once when "Pay" is clicked three times (`leading: true, trailing: false`) |
+| [`03-save-at-least-every.ts`](async/debounce/03-save-at-least-every.ts) | Save a draft at least once a second while the user types without pausing (`maxWait`) |
+| [`04-flush-and-cancel.ts`](async/debounce/04-flush-and-cancel.ts) | Save at once when the user leaves, drop the draft on "Discard", show "Unsaved changes" |
+| [`05-handle-errors.ts`](async/debounce/05-handle-errors.ts) | Catch the error of a delayed search inside the callback |
+| [`06-stop-with-a-signal.ts`](async/debounce/06-stop-with-a-signal.ts) | Turn the search off when the search box leaves the screen (`signal`) |
 
 ### [`async/throttle/`](async/throttle/)
 

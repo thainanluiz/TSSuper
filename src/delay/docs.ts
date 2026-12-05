@@ -14,7 +14,7 @@
  *
  * | | `cancel()` | Aborting `signal` |
  * | --- | --- | --- |
- * | The promise | Resolves, as if the work had ended: `fixedDelay` with the elapsed time if `returnElapsed` is `true`, `fixedRepeater` with the number of calls made | Rejects with `signal.reason` |
+ * | The promise | Resolves, as if the work had ended: `fixedDelay` with the elapsed time if `returnElapsed` is `true`, `fixedRepeater` with the number of calls made | Rejects with `signal.reason`, or with an `Error` named `"AbortError"` if the signal has no reason |
  * | Meant for | The code that started the work and holds `{ promise, cancel }`, to end it as a normal outcome | Code that passes one signal to several operations, such as a `fetch` call and a wait, to stop all of them when the whole task is aborted |
  * | Available in | `fixedDelay`, `fixedRepeater` | `fixedDelay`, `fixedRepeater`, `sleep` |
  *
@@ -30,11 +30,12 @@
  *
  * try {
  *   for (;;) {
- *     console.log("checking"); // printed at 0, 1, 2 and 3 seconds
+ *     // Printed at 0, 1, 2 and 3 seconds
+ *     console.log("checking"); // => checking
  *     await delay.sleep(1000, { signal: controller.signal });
  *   }
  * } catch (error) {
- *   console.log((error as Error).name); // AbortError
+ *   console.log((error as Error).name); // => AbortError
  * }
  * ```
  *

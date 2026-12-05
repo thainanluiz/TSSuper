@@ -7,7 +7,7 @@ hero:
       text: Get started
       link: /guide/getting-started
     - theme: alt
-      text: API reference
+      text: Module reference
       link: /api/
     - theme: alt
       text: Examples

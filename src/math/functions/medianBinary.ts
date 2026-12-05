@@ -8,13 +8,14 @@ import { middleValues } from "../utils/middleValues";
  *
  * @remarks
  * **Binary values.** With an odd length, the median is one of the values,
- * unchanged. With an even length, `medianBinary` returns the exact midpoint of
- * the two values in the middle as JavaScript stores them, in binary, where
- * most decimal fractions have no exact value (`0.1` is stored as
- * `0.1000000000000000055…`). So with values typed in decimal it keeps those
- * tiny errors: `medianBinary([0.1, 0.2])` is `0.15000000000000002`. Use it for
- * values that come from calculations, such as measured times or scientific
- * data, and {@link medianDecimal} for values typed in decimal; see
+ * unchanged, except that `-0` becomes `0`. With an even length,
+ * `medianBinary` returns the exact midpoint of the two values in the middle
+ * as JavaScript stores them, in binary, where most decimal fractions have no
+ * exact value (`0.1` is stored as `0.1000000000000000055…`). So with values
+ * typed in decimal it keeps those tiny errors: `medianBinary([0.1, 0.2])` is
+ * `0.15000000000000002`. Use it for values that come from calculations, such
+ * as measured times or scientific data, and {@link medianDecimal} for values
+ * typed in decimal; see
  * {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-decimal-and-binary | Choosing between decimal and binary}.
  *
  * **Sorted by value, on a copy.** The values are copied and sorted

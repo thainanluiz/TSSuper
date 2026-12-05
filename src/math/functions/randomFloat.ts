@@ -24,8 +24,8 @@ const MAX_ATTEMPTS = 64;
  * nearest number, with `u` from one `Math.random()` call.
  * - Rounding can give exactly `max` when `u` is close to 1. `randomFloat`
  *   then calls `Math.random()` again, up to 64 calls in all, so the result is
- *   always below `max`. If `Math.random` is replaced by a function that keeps
- *   giving `max`, it returns `min` after the 64th call.
+ *   always below `max`. If `Math.random` is replaced by a function that always
+ *   returns `1`, it returns `min` after the 64th call.
  * - When the range is so narrow that only a few numbers fit in it, they are
  *   not equally likely: `min` comes up about half as often as each of the
  *   others. For example, `{ min: 1e15, max: 1e15 + 1 }` has 8 possible
@@ -47,7 +47,7 @@ const MAX_ATTEMPTS = 64;
  * `min` when `min` equals `max`.
  *
  * @throws `TypeError`
- * - `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+ * - `props must be an object if defined`: `props` is defined but is `null`, a primitive, an array or a function.
  * - `min must be a finite number`: `min` is not a number, for example `"1"` or `null`.
  * - `max must be a finite number`: `max` is not a number.
  *

@@ -56,10 +56,10 @@ milliseconds, with the `this` and the arguments of the last call.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-a"></a> `A` *extends* `unknown`[] |
-| <a id="type-parameter-t"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-a"></a> `A` *extends* `unknown`[] | The types of the arguments of `callback`, as a tuple. The returned function takes the same. |
+| <a id="type-parameter-t"></a> `T` | The type of the `this` of `callback`. The returned function takes the same. |
 
 #### Parameters
 
@@ -78,9 +78,9 @@ The function to call instead of `callback`, with the methods
 
 **Calls.** Call the returned function instead of `callback`: it takes the
 same `this` and arguments, which it passes on without checking them, and
-returns `undefined`, since `callback` runs later. Each call starts the wait
-again, and when `ms` pass without a call, the last call runs, on the
-trailing edge. Only the last call runs: the arguments of the others are
+returns `undefined`, even when `callback` runs at once. Each call starts
+the wait again, and when `ms` pass without a call, the last call runs, on
+the trailing edge. Only the last call runs: the arguments of the others are
 dropped.
 
 **Leading and trailing.** With `leading: true`, the first call of a burst
@@ -97,7 +97,8 @@ while the function waits are dropped. `leading` and `trailing` can't both be
 **maxWait.** A burst that never stops never ends, so without `maxWait` it
 never runs on the trailing edge. With `maxWait`, the waiting call runs as
 soon as `ms` have passed since the last call or `maxWait` since the last
-run, so a burst that goes on runs at least every `maxWait` milliseconds.
+run, or since the burst started if nothing has run in it yet, so a burst
+that goes on runs at least every `maxWait` milliseconds.
 
 **Methods.** `cancel()` drops the waiting call; the next call starts
 afresh, as the first one did. `flush()` runs the waiting call now, if there
@@ -162,12 +163,15 @@ each one's type before its value, then `maxWait` against `ms` and last
 
 ```ts
 import { debounce } from "@thainanluiz/tssuper/async";
+import { sleep } from "@thainanluiz/tssuper/delay";
 
-// Three calls in a row: one run, 300 ms after the last call, with its argument
-const log = debounce({ callback: (text: string) => console.log(text), ms: 300 }); // => tss
-log("t");
-log("ts");
-log("tss");
+const texts: string[] = [];
+const search = debounce({ callback: (text: string) => texts.push(text), ms: 300 });
+search("t");
+search("ts");
+search("tss"); // three calls in a row: one run, 300 ms after the last, with its argument
+await sleep(300);
+console.log(texts); // => ["tss"]
 ```
 
 #### See
@@ -190,10 +194,10 @@ get the results in the order of the items.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t-1"></a> `T` |
-| <a id="type-parameter-r"></a> `R` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-t-1"></a> `T` | The type of the items. |
+| <a id="type-parameter-r"></a> `R` | What `callback` returns: a value or a promise, whose awaited value goes into the results. |
 
 #### Parameters
 
@@ -235,8 +239,9 @@ the calls aborts with the same reason, and the promise rejects with that
 reason, or with an Error named "AbortError" and the message "This operation
 was aborted" if the signal has no reason. If the signal is already aborted,
 nothing is called and the promise is rejected from the start, even for an
-empty array. `mapLimit` returns only the promise, with no `cancel`
-function: stop it with the signal.
+empty array. However `mapLimit` ends, its abort listener is removed.
+`mapLimit` returns only the promise, with no `cancel` function: stop it
+with the signal.
 
 **Details.**
 - An empty array resolves with `[]` without calling anything.
@@ -253,7 +258,7 @@ each one's type before its value.
 #### Throws
 
 `TypeError`
-- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example the callback passed in place of the props).
 - `items must be an array`: `items` is not an array, for example a typed array, a `Set`, a generator (which is not read) or an object with a `length`.
 - `callback must be a function`: `callback` is not a function, for example a promise or missing.
 - `concurrency must be a positive integer (at most 9007199254740991)`: `concurrency` is not a number, for example `"2"` or missing.
@@ -294,9 +299,9 @@ milliseconds after each failure.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-r-1"></a> `R` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-r-1"></a> `R` | What `fn` returns: a value or a promise, whose awaited value the promise of `retry` resolves with. |
 
 #### Parameters
 
@@ -351,8 +356,9 @@ cleared and the promise rejects right away with the signal's reason, or with
 an Error named "AbortError" and the message "This operation was aborted" if
 the signal has no reason; the result of the call in progress is then
 ignored. If the signal is already aborted, `fn` is never called and the
-promise is rejected from the start. `retry` returns only the promise, with
-no `cancel` function: stop it with the signal.
+promise is rejected from the start. However `retry` ends, its abort listener
+is removed. `retry` returns only the promise, with no `cancel` function:
+stop it with the signal.
 
 Invalid input throws on the call, never through the promise: a `TypeError`
 for a value of the wrong type and a `RangeError` for a value of the right
@@ -394,9 +400,16 @@ milliseconds after the first, second, third… failure, never more than 5
 seconds.
 
 ```ts
-import { retry } from "@thainanluiz/tssuper/async";
+import { retry, type TaskSignal } from "@thainanluiz/tssuper/async";
 
-const response = await retry((attempt, signal) => fetch("https://example.com/data.json", { signal }), {
+// fetch resolves even on an HTTP error, so throw to have it retried
+async function load(signal: TaskSignal) {
+  const response = await fetch("https://example.com/data.json", { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response;
+}
+
+const response = await retry((_, signal) => load(signal), {
   attempts: 5,
   delay: ({ attempt }) => Math.random() * Math.min(100 * 2 ** (attempt - 1), 5000),
 });
@@ -422,10 +435,10 @@ with the `this` and the arguments of the last call.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-a-1"></a> `A` *extends* `unknown`[] |
-| <a id="type-parameter-t-2"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-a-1"></a> `A` *extends* `unknown`[] | The types of the arguments of `callback`, as a tuple. The returned function takes the same. |
+| <a id="type-parameter-t-2"></a> `T` | The type of the `this` of `callback`. The returned function takes the same. |
 
 #### Parameters
 
@@ -546,9 +559,9 @@ the task hasn't settled after `ms` milliseconds.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-r-2"></a> `R` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-r-2"></a> `R` | What `task` returns: a value or a promise, whose awaited value the promise of `timeout` resolves with. |
 
 #### Parameters
 
@@ -604,7 +617,7 @@ its value.
 #### Throws
 
 `TypeError`
-- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+- `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example the task passed in place of the props).
 - `task must be a function`: `task` is not a function, for example a promise, `null` or missing.
 - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
 - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
@@ -629,13 +642,17 @@ await timeout({ task: (signal) => sleep(5000, { signal }), ms: 1000 }).catch((er
 With [retry](#retry), each attempt gets its own time limit:
 
 ```ts
-import { retry, timeout } from "@thainanluiz/tssuper/async";
+import { retry, timeout, type TaskSignal } from "@thainanluiz/tssuper/async";
+
+// fetch resolves even on an HTTP error, so throw to have it retried
+async function load(signal: TaskSignal) {
+  const response = await fetch("https://example.com/data.json", { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response;
+}
 
 // Up to 3 requests, each with 5 seconds to answer, 1 second apart
-const response = await retry(
-  () => timeout({ task: (signal) => fetch("https://example.com/data.json", { signal }), ms: 5000 }),
-  { attempts: 3, delay: 1000 },
-);
+const response = await retry(() => timeout({ task: load, ms: 5000 }), { attempts: 3, delay: 1000 });
 ```
 
 #### See
@@ -653,9 +670,7 @@ const response = await retry(
 
 > **DebounceProps**\<`A`, `T`\> = `object`
 
-The props of [debounce](#debounce). `A` is the type of the arguments of
-`callback`, as a tuple, and `T` the type of its `this`: the function that
-`debounce` returns takes the same.
+The props of [debounce](#debounce).
 
 #### Since
 
@@ -663,20 +678,20 @@ The props of [debounce](#debounce). `A` is the type of the arguments of
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-a-2"></a> `A` *extends* `unknown`[] |
-| <a id="type-parameter-t-3"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-a-2"></a> `A` *extends* `unknown`[] | The types of the arguments of `callback`, as a tuple. The function that `debounce` returns takes the same. |
+| <a id="type-parameter-t-3"></a> `T` | The type of the `this` of `callback`. The function that `debounce` returns takes the same. |
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-callback"></a> `callback` | (`this`, ...`args`) => `unknown` | The function to run less often. It runs with the `this` and the arguments of the last call, and what it returns is ignored, even a promise. **Since** 0.3.1 |
-| <a id="property-ms"></a> `ms` | `number` | The pause in milliseconds that ends a burst of calls: `callback` runs once `ms` pass without a call. A positive number up to 2147483647, as in `delay`. **Since** 0.3.1 |
+| <a id="property-ms"></a> `ms` | `number` | The pause in milliseconds that ends a burst of calls: `callback` runs once `ms` pass without a call. A positive number up to 2147483647, fractions included, as `ms` in the `delay` module. **Since** 0.3.1 |
 | <a id="property-leading"></a> `leading?` | `boolean` | Run the first call of a burst at once, inside the call. A burst starts when `ms` have passed since the previous call or, with `maxWait`, when a call comes `maxWait` or more after the last run and no wait is open. Defaults to `false` when omitted or `undefined`. **Since** 0.3.1 |
 | <a id="property-trailing"></a> `trailing?` | `boolean` | Run the waiting call when the burst ends, with the `this` and the arguments of the last call. With `false`, the calls that come while the function waits are dropped. Defaults to `true` when omitted or `undefined`. `leading` and `trailing` can't both be `false`. **Since** 0.3.1 |
-| <a id="property-maxwait"></a> `maxWait?` | `number` | The longest a call can wait, in milliseconds: in a burst that never stops, the waiting call runs as soon as `maxWait` have passed since the last run. A positive number up to 2147483647, and not less than `ms`. Without it, or with `undefined`, a burst that never stops never runs on the trailing edge. **Since** 0.3.1 |
+| <a id="property-maxwait"></a> `maxWait?` | `number` | The longest a call can wait, in milliseconds: in a burst that never stops, the waiting call runs as soon as `maxWait` have passed since the last run, or since the burst started if nothing has run in it yet. A positive number up to 2147483647, and not less than `ms`. Without it, or with `undefined`, a burst that never stops never runs on the trailing edge. **Since** 0.3.1 |
 | <a id="property-signal"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the waiting call is dropped and the function never runs `callback` again. `undefined` is the same as omitting it. **Since** 0.3.1 |
 
 ***
@@ -699,10 +714,10 @@ the other.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-a-3"></a> `A` *extends* `unknown`[] |
-| <a id="type-parameter-t-4"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-a-3"></a> `A` *extends* `unknown`[] | The types of the arguments of `callback`, as a tuple. |
+| <a id="type-parameter-t-4"></a> `T` | The type of the `this` of `callback`. |
 
 > **DebouncedFunction**(`this`, ...`args`): `void`
 
@@ -780,9 +795,7 @@ would run `callback`.
 
 > **MapLimitProps**\<`T`, `R`\> = `object`
 
-The props of [mapLimit](#maplimit). `T` is the type of the items, and `R` what
-`callback` returns: a value or a promise, whose awaited value goes into the
-results.
+The props of [mapLimit](#maplimit).
 
 #### Since
 
@@ -790,10 +803,10 @@ results.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t-5"></a> `T` |
-| <a id="type-parameter-r-3"></a> `R` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-t-5"></a> `T` | The type of the items. |
+| <a id="type-parameter-r-3"></a> `R` | What `callback` returns: a value or a promise, whose awaited value goes into the results. |
 
 #### Properties
 
@@ -851,16 +864,19 @@ The options of [retry](#retry).
 
 > **TaskSignal** = *typeof* `globalThis` *extends* `object` ? `S` : [`AbortSignalLike`](#abortsignallike)
 
-The type of the signal that the functions of `async` give to the work they
-start, such as the `fn` of [retry](#retry): the global `AbortSignal` when your
-typings declare one (the DOM or the Node.js typings), so it can be passed to
-`fetch` as it is, and [AbortSignalLike](#abortsignallike) otherwise.
+The type of the signal that [retry](#retry), [timeout](#timeout) and
+[mapLimit](#maplimit) give to the work they start, such as the `fn` of `retry`:
+the global `AbortSignal` when your typings declare one (the DOM or the
+Node.js typings), so it can be passed to `fetch` as it is, and
+[AbortSignalLike](#abortsignallike) otherwise.
 
 #### Remarks
 
 At run time it is always a real `AbortSignal`, from an `AbortController` that
-the function creates for each call. Pass it on to the work you start, so that
-the work stops too, not only the wait for it.
+the function creates each time it is called: one signal for the whole call,
+shared by all the attempts of `retry` and all the items of `mapLimit`. Pass
+it on to the work you start, so that the work stops too, not only the wait
+for it.
 
 #### Example
 
@@ -884,10 +900,8 @@ const response = await retry(load);
 
 > **ThrottleProps**\<`A`, `T`\> = `object`
 
-The props of [throttle](#throttle). `A` is the type of the arguments of
-`callback`, as a tuple, and `T` the type of its `this`: the function that
-`throttle` returns takes the same. There is no `maxWait`: a waiting call
-never waits more than `ms`.
+The props of [throttle](#throttle). There is no `maxWait`: a waiting call never
+waits more than `ms`.
 
 #### Since
 
@@ -895,17 +909,17 @@ never waits more than `ms`.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-a-4"></a> `A` *extends* `unknown`[] |
-| <a id="type-parameter-t-6"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-a-4"></a> `A` *extends* `unknown`[] | The types of the arguments of `callback`, as a tuple. The function that `throttle` returns takes the same. |
+| <a id="type-parameter-t-6"></a> `T` | The type of the `this` of `callback`. The function that `throttle` returns takes the same. |
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-callback-2"></a> `callback` | (`this`, ...`args`) => `unknown` | The function to run less often. It runs with the `this` and the arguments of the call that runs, and what it returns is ignored, even a promise. **Since** 0.3.1 |
-| <a id="property-ms-1"></a> `ms` | `number` | The shortest time between two runs, in milliseconds: every run opens a window of `ms`. A positive number up to 2147483647, as in `delay`. **Since** 0.3.1 |
+| <a id="property-ms-1"></a> `ms` | `number` | The shortest time between two runs, in milliseconds: every run opens a window of `ms`. A positive number up to 2147483647, fractions included, as `ms` in the `delay` module. **Since** 0.3.1 |
 | <a id="property-leading-1"></a> `leading?` | `boolean` | Run a call that comes when no window is open at once, inside the call. With `false`, that call opens a window without running and runs at its end. Defaults to `true` when omitted or `undefined`. **Since** 0.3.1 |
 | <a id="property-trailing-1"></a> `trailing?` | `boolean` | Run the last call that came within a window when the window ends. With `false`, the calls that come within a window are dropped. Defaults to `true` when omitted or `undefined`. `leading` and `trailing` can't both be `false`. **Since** 0.3.1 |
 | <a id="property-signal-3"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the waiting call is dropped and the function never runs `callback` again. `undefined` is the same as omitting it. **Since** 0.3.1 |
@@ -930,10 +944,10 @@ the other.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-a-5"></a> `A` *extends* `unknown`[] |
-| <a id="type-parameter-t-7"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-a-5"></a> `A` *extends* `unknown`[] | The types of the arguments of `callback`, as a tuple. |
+| <a id="type-parameter-t-7"></a> `T` | The type of the `this` of `callback`. |
 
 > **ThrottledFunction**(`this`, ...`args`): `void`
 
@@ -1009,8 +1023,7 @@ would run `callback`.
 
 > **TimeoutProps**\<`R`\> = `object`
 
-The props of [timeout](#timeout). `R` is what `task` returns: a value or a
-promise, whose awaited value the promise of `timeout` resolves with.
+The props of [timeout](#timeout).
 
 #### Since
 
@@ -1018,16 +1031,16 @@ promise, whose awaited value the promise of `timeout` resolves with.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-r-4"></a> `R` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-r-4"></a> `R` | What `task` returns: a value or a promise, whose awaited value the promise of `timeout` resolves with. |
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-task"></a> `task` | (`signal`) => `R` | The work to limit, called right away with a signal that aborts when the time runs out (with the timeout error) or when `signal` aborts (with its reason). It can return a value or a promise. A promise you already have can be passed as `() => promise`, but then only the wait for it stops. **Since** 0.2.2 |
-| <a id="property-ms-2"></a> `ms` | `number` | The time limit in milliseconds, counted from the call to `timeout`: a positive number up to 2147483647, as in `delay`. **Since** 0.2.2 |
+| <a id="property-ms-2"></a> `ms` | `number` | The time limit in milliseconds, counted from the call to `timeout`: a positive number up to 2147483647, fractions included, as `ms` in the `delay` module. **Since** 0.2.2 |
 | <a id="property-signal-4"></a> `signal?` | [`AbortSignalLike`](#abortsignallike) | Optional abort signal, such as `controller.signal`. When it aborts, the signal given to `task` aborts with the same reason and the promise rejects with it. `undefined` is the same as omitting it. **Since** 0.2.2 |
 
 ## Interfaces
@@ -1115,4 +1128,4 @@ aborts, since their `cancel()` and `flush()` don't turn them off.
 | Property | Modifier | Type | Description |
 | ------ | ------ | ------ | ------ |
 | <a id="property-aborted"></a> `aborted` | `readonly` | `boolean` | `true` once the signal has been aborted. **Since** 0.2.2 |
-| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with, which becomes the rejection reason of the promise. Old runtimes and some polyfills leave it `undefined`. **Since** 0.2.2 |
+| <a id="property-reason"></a> `reason?` | `readonly` | `unknown` | The value the signal was aborted with. `retry`, `timeout` and `mapLimit` reject with it or, when it is `undefined`, with an `Error` named `"AbortError"`. Old runtimes and some polyfills leave it `undefined`. **Since** 0.2.2 |

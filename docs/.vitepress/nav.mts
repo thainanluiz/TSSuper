@@ -26,7 +26,7 @@ export const EXAMPLES = "Examples";
 
 export const nav: DefaultTheme.NavItem[] = [
   { text: "Guide", link: "/guide/getting-started", activeMatch: "^/(guide|migration)/" },
-  { text: "API", link: "/api/", activeMatch: "^/api/" },
+  { text: "Module reference", link: "/api/", activeMatch: "^/api/" },
   { text: "Examples", link: "/examples/", activeMatch: "^/examples/" },
   { text: "Changelog", link: "/changelog" },
   {
@@ -44,7 +44,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
     text: "Guide",
     items: [
       { text: "Getting started", link: "/guide/getting-started" },
-      { text: "Functions and conventions", link: "/guide/" },
+      { text: "API reference", link: "/guide/" },
       { text: "Runtime support", link: "/guide/runtime-support" },
       { text: "Versioning policy", link: "/guide/versioning" },
       {
@@ -55,7 +55,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
     ],
   },
   {
-    text: "API reference",
+    text: "Module reference",
     items: [
       { text: "Modules", link: "/api/" },
       { text: "math", link: "/api/math" },

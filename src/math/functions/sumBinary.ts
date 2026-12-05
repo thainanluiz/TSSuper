@@ -37,8 +37,9 @@ import { exactSum } from "../utils/exactSum";
  * **Input.** Only arrays are accepted: typed arrays, sets and other iterables
  * throw a `TypeError` without being read, so spread them into an array first,
  * as in `sumBinary([...set])`. Every element must be a finite number; a hole
- * of a sparse array counts as `undefined`. The array is not changed, and there
- * is no limit on its length: it is read in a loop, without spreading it into a
+ * of a sparse array counts as `undefined`. The values are checked before any
+ * of them is read for the sum. The array is not changed, and there is no
+ * limit on its length: it is read in a loop, without spreading it into a
  * call. Keeping the sum exact takes several times as long as a plain
  * `reduce`, more when the magnitudes of the numbers are far apart.
  *

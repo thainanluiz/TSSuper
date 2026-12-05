@@ -1,10 +1,11 @@
 import type { AbortSignalLike } from "./abortSignalLike";
 
 /**
- * The props of {@link throttle}. `A` is the type of the arguments of
- * `callback`, as a tuple, and `T` the type of its `this`: the function that
- * `throttle` returns takes the same. There is no `maxWait`: a waiting call
- * never waits more than `ms`.
+ * The props of {@link throttle}. There is no `maxWait`: a waiting call never
+ * waits more than `ms`.
+ *
+ * @typeParam A - The types of the arguments of `callback`, as a tuple. The function that `throttle` returns takes the same.
+ * @typeParam T - The type of the `this` of `callback`. The function that `throttle` returns takes the same.
  *
  * @since 0.3.1
  */
@@ -18,7 +19,8 @@ export type ThrottleProps<A extends unknown[], T = unknown> = {
   callback: (this: T, ...args: A) => unknown;
   /**
    * The shortest time between two runs, in milliseconds: every run opens a
-   * window of `ms`. A positive number up to 2147483647, as in `delay`.
+   * window of `ms`. A positive number up to 2147483647, fractions included,
+   * as `ms` in the `delay` module.
    *
    * @since 0.3.1
    */

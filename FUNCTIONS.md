@@ -20,10 +20,10 @@ TSSuper has four modules, `math`, `delay`, `async` and `is`. This page explains 
   - [Removed in 0.3.0](#removed-in-030): [`math.sum`](#mathsum), [`math.mean`](#mathmean), [`math.median`](#mathmedian)
 - [`delay`](#delay)
   - [Stopping early: `cancel()` and `signal`](#stopping-early-cancel-and-signal)
+  - [`delay.sleep`](#delaysleep)
   - [`delay.fixedDelay`](#delayfixeddelay)
   - [`delay.fixedRepeater`](#delayfixedrepeater)
-  - [`delay.sleep`](#delaysleep)
-  - [Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`](#delay-types)
+  - [Types: `delay.SleepOptions`, `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.AbortSignalLike`](#delay-types)
 - [`async`](#async)
   - [Choosing between `delay` and `async`](#choosing-between-delay-and-async)
   - [Retrying and timing out](#retrying-and-timing-out): [`async.retry`](#asyncretry), [`async.timeout`](#asynctimeout)
@@ -73,7 +73,7 @@ const { math, delay, async, is } = require("@thainanluiz/tssuper");
 
 Both ways give the same functions and types: `math.randomInt` from the root is the same function as `randomInt` from `@thainanluiz/tssuper/math`, and `math.RandomIntProps` is the same type as `RandomIntProps`. Importing from both in one project doesn't duplicate any code. This page names each function by its namespace, as in `math.randomInt`.
 
-**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes from 56 bytes (`is.isDefined`) to 2.4 KB minified (up to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.25 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 8.9 KB minified for `math`, 3.0 KB for `delay` and 6.5 KB for `async` (3.3, 1.2 and 2.2 KB gzipped), and 0.8 KB for `is`. Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
+**Which one to use.** In code that a bundler packs for the browser, prefer the subpaths: with any bundler, the bundle keeps only the functions you import. Measured with esbuild, one function takes from 56 bytes (`is.isDefined`) to 2.4 KB minified (up to 1.2 KB gzipped), and Rollup reduces a `sleep` call without options to 0.26 KB. From the root, Rollup also keeps only the functions you use, but esbuild keeps every function of each module you use: 8.9 KB minified for `math`, 3.0 KB for `delay` and 6.5 KB for `async` (3.3, 1.2 and 2.2 KB gzipped), and 0.8 KB for `is`. Where bundle size doesn't matter, such as in Node.js, the two are equivalent: choose the style you prefer.
 
 Notes:
 
@@ -164,14 +164,14 @@ Reference: [`clamp`](docs/api/math.md#clamp). Examples, from the basic use to th
 
 JavaScript stores numbers in binary, and most decimal fractions have no exact binary value: `0.1` is stored as `0.1000000000000000055…`. So adding numbers asks a question first: which values to add, the decimal ones you see, or the binary ones that are stored?
 
-- **`math.sumDecimal`, `math.meanDecimal` and `math.medianDecimal`** compute with the decimal value of each number, as JavaScript prints it, the way `math.round` reads it, and round the exact result once: `math.sumDecimal([0.1, 0.2])` is `0.3`, `math.sumDecimal([19.99, 5.01, 0.1])` is `25.1`, and `math.medianDecimal([0.1, 0.2])` is `0.15`. Use them for values that people type, read or copy in decimal: prices, grades, measurements, amounts from a form or a CSV file.
+- **`math.sumDecimal`, `math.meanDecimal` and `math.medianDecimal`** compute with the decimal value of each number, as JavaScript prints it, the way `math.round` reads it, and round the exact result once: `math.sumDecimal([0.1, 0.2])` is `0.3`, `math.sumDecimal([10.2, 5.6, 3.3])` is `19.1`, and `math.medianDecimal([0.1, 0.2])` is `0.15`. Use them for values that people type, read or copy in decimal: prices, grades, measurements, amounts from a form or a CSV file.
 - **`math.sumBinary`, `math.meanBinary` and `math.medianBinary`** compute with the stored binary values, exactly, and round the result once, as the standard `Math.sumPrecise` does for a sum. Use them for values that come from calculations, such as scientific or statistical data, where the stored value is the value. They lose nothing, even with numbers of very different sizes: `math.sumBinary([1e16, 1, -1e16])` is `1`, where adding the numbers one by one gives `0`. With values typed in decimal, they keep the tiny errors of binary: `math.sumBinary([0.1, 0.2])` is `0.30000000000000004`.
 - **What decimal can't fix.** `math.sumDecimal`, `math.meanDecimal` and `math.medianDecimal` read each number as JavaScript prints it. A number that is already off when it arrives, because it came from a calculation, stays off: `1.1 * 3` is `3.3000000000000003`, so `math.sumDecimal([1.1 * 3, 0.1])` is `3.4000000000000004`. Round such values with `math.round` first, or keep the values as they were typed.
 - **Money.** Keep amounts in integer cents (`1999` for 19.99) and add integers, which every sum adds exactly, or round the result to cents with [`math.round`](#mathround). `math.sumDecimal` gives the expected total of amounts typed in decimal, but integer cents also hold after multiplications, discounts and taxes.
 
 #### `math.sumDecimal`
 
-Returns the sum of an array of numbers, each read by its decimal value, as JavaScript prints it, added exactly and rounded once: `math.sumDecimal([19.99, 5.01, 0.1])` is `25.1`, where `math.sumBinary` gives `25.099999999999998`. A value that arrives already off from a calculation stays off (see above). An empty array sums to `0`. It replaces `math.sum` for values typed in decimal.
+Returns the sum of an array of numbers, each read by its decimal value, as JavaScript prints it, added exactly and rounded once: `math.sumDecimal([10.2, 5.6, 3.3])` is `19.1`, where `math.sumBinary`, and adding the numbers with `+`, give `19.099999999999998`. A value that arrives already off from a calculation stays off (see above). An empty array sums to `0`. It replaces `math.sum` for values typed in decimal.
 
 Reference: [`sumDecimal`](docs/api/math.md#sumdecimal). Examples, from the basic use to the advanced ones: [`examples/math/sumDecimal/`](examples/math/sumDecimal/).
 
@@ -247,9 +247,15 @@ Import it from the root as `delay`, or import its functions and types by name fr
 
 Every function in `delay` accepts an optional `signal`, such as the `signal` of an `AbortController`, and `fixedDelay` and `fixedRepeater` also return a `cancel` function. `cancel()` resolves the promise, as if the work had ended, while aborting the signal rejects it with the signal's reason, as `fetch` does. The [reference](docs/api/delay.md#stopping-early-cancel-and-signal) compares the two, and [Stopping early with a signal](#stopping-early-with-a-signal) has the rules for the signal.
 
+### `delay.sleep`
+
+Waits a number of milliseconds and returns a promise, which rejects with the signal's reason if `signal` aborts first.
+
+Reference: [`sleep`](docs/api/delay.md#sleep). Examples, from the basic use to the advanced ones: [`examples/delay/sleep/`](examples/delay/sleep/).
+
 ### `delay.fixedDelay`
 
-Waits a number of milliseconds, or less with `breakAt`, `cancel()` or `signal`, and returns `{ promise, cancel }`. The promise can resolve with the elapsed time.
+Waits `ms` milliseconds, or `breakAt` milliseconds if that is shorter, or until `cancel()` is called or `signal` aborts, and returns `{ promise, cancel }`. The promise can resolve with the elapsed time.
 
 Reference: [`fixedDelay`](docs/api/delay.md#fixeddelay). Examples, from the basic use to the advanced ones: [`examples/delay/fixedDelay/`](examples/delay/fixedDelay/).
 
@@ -259,17 +265,11 @@ Calls a function a fixed number of times at a fixed interval, waiting for async 
 
 Reference: [`fixedRepeater`](docs/api/delay.md#fixedrepeater). Examples, from the basic use to the advanced ones: [`examples/delay/fixedRepeater/`](examples/delay/fixedRepeater/), with an async callback in [`03-check-until-done.ts`](examples/delay/fixedRepeater/03-check-until-done.ts).
 
-### `delay.sleep`
-
-Waits a number of milliseconds and returns a promise, which rejects with the signal's reason if `signal` aborts first.
-
-Reference: [`sleep`](docs/api/delay.md#sleep). Examples, from the basic use to the advanced ones: [`examples/delay/sleep/`](examples/delay/sleep/).
-
 <a id="delay-types"></a>
 
-### Types: `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.SleepOptions`, `delay.AbortSignalLike`
+### Types: `delay.SleepOptions`, `delay.FixedDelayProps`, `delay.FixedRepeaterProps`, `delay.AbortSignalLike`
 
-[`FixedDelayProps`](docs/api/delay.md#fixeddelayprops), [`FixedRepeaterProps`](docs/api/delay.md#fixedrepeaterprops) and [`SleepOptions`](docs/api/delay.md#sleepoptions) are the props and options of the three functions. [`AbortSignalLike`](docs/api/delay.md#abortsignallike) is the type of `signal`: the part of the standard `AbortSignal` that TSSuper uses, so code that uses it needs neither the DOM nor the Node.js typings. All four are exported as types of the `delay` namespace, and by name from `@thainanluiz/tssuper/delay`.
+[`SleepOptions`](docs/api/delay.md#sleepoptions), [`FixedDelayProps`](docs/api/delay.md#fixeddelayprops) and [`FixedRepeaterProps`](docs/api/delay.md#fixedrepeaterprops) are the options and props of the three functions. [`AbortSignalLike`](docs/api/delay.md#abortsignallike) is the type of `signal`: the part of the standard `AbortSignal` that TSSuper uses, so code that uses it needs neither the DOM nor the Node.js typings. All four are exported as types of the `delay` namespace, and by name from `@thainanluiz/tssuper/delay`.
 
 ## `async`
 
@@ -285,7 +285,7 @@ Import its functions and types by name from `@thainanluiz/tssuper/async`, or use
 
 ### Retrying and timing out
 
-`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit, as in `retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), { attempts: 3 })`. To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`. The example [`retry/06-with-timeout-and-abort.ts`](examples/async/retry/06-with-timeout-and-abort.ts) shows both, and [`retry/05-backoff-with-jitter.ts`](examples/async/retry/05-backoff-with-jitter.ts) shows exponential backoff with the `delay` function of `retry`.
+`async.retry` and `async.timeout` combine: each attempt of `retry` can have its own time limit, as in `retry(() => timeout({ task: (signal) => fetch(url, { signal }), ms: 5000 }), { attempts: 3 })`. `fetch` resolves even on an HTTP error, such as a 500, so throw when `response.ok` is `false` for `retry` to try again, as the [reference](docs/api/async.md#retry) shows. To stop the whole thing with a signal of your own, pass it to `retry`, and pass the signal that `retry` gives each attempt on to `timeout`. The example [`retry/06-with-timeout-and-abort.ts`](examples/async/retry/06-with-timeout-and-abort.ts) shows both, and [`retry/05-backoff-with-jitter.ts`](examples/async/retry/05-backoff-with-jitter.ts) shows exponential backoff with the `delay` function of `retry`.
 
 #### `async.retry`
 
@@ -337,11 +337,11 @@ Time is measured with `Date.now()`. With the `maxWait` of `debounce`, and in `th
 
 #### Errors in a delayed call
 
-A call that runs at once, on the leading edge or through `flush()`, throws the error of `callback` to the code that called it. A delayed call runs from a timer, so its error has nowhere to go: it becomes an uncaught exception, which stops a Node.js process by default and shows in the console of a browser. A promise returned by `callback` is never awaited, not even on the leading edge, so if it rejects, the rejection is unhandled. Handle errors inside `callback`, with `try`/`catch` or `.catch`, as in [`debounce/06-handle-errors.ts`](examples/async/debounce/06-handle-errors.ts). The state of the function is updated before `callback` runs, so after an error the next call works as usual.
+A call that runs at once, on the leading edge or through `flush()`, throws the error of `callback` to the code that called it. A delayed call runs from a timer, so its error has nowhere to go: it becomes an uncaught exception, which stops a Node.js process by default and shows in the console of a browser. A promise returned by `callback` is never awaited, not even on the leading edge, so if it rejects, the rejection is unhandled. Handle errors inside `callback`, with `try`/`catch` or `.catch`, as in [`debounce/05-handle-errors.ts`](examples/async/debounce/05-handle-errors.ts). The state of the function is updated before `callback` runs, so after an error the next call works as usual.
 
 #### `async.debounce`
 
-Returns a function that runs `callback` once the calls stop for `ms` milliseconds: each call starts the wait again, and when `ms` pass without a call, the last call runs. With `leading: true`, the first call of a burst runs at once, and a burst starts when `ms` have passed since the previous call. With `maxWait`, a burst that never stops still runs the waiting call at least every `maxWait` milliseconds: the waiting call runs as soon as `ms` have passed since the last call or `maxWait` since the last run. `maxWait` can't be less than `ms`. `flush()` runs the waiting call and ends the wait; with `trailing: false`, it drops the waiting call instead.
+Returns a function that runs `callback` once the calls stop for `ms` milliseconds: each call starts the wait again, and when `ms` pass without a call, the last call runs. With `leading: true`, the first call of a burst runs at once, and a burst starts when `ms` have passed since the previous call. With `maxWait`, a burst that never stops still runs the waiting call at least every `maxWait` milliseconds: the waiting call runs as soon as `ms` have passed since the last call or `maxWait` since the last run, or since the first call of the burst if none ran yet. `maxWait` can't be less than `ms`. `flush()` runs the waiting call and ends the wait; with `trailing: false`, it drops the waiting call instead.
 
 Reference: [`debounce`](docs/api/async.md#debounce). Examples, from the basic use to the advanced ones: [`examples/async/debounce/`](examples/async/debounce/).
 
@@ -381,7 +381,7 @@ Reference: [`mapLimit`](docs/api/async.md#maplimit). Examples, from the basic us
 
 ## `is`
 
-Type guards, which check a value of unknown type and tell TypeScript what it is, and `assert`, which stops the code when a check fails. Import them by name from `@thainanluiz/tssuper/is`. From the package root, their names keep the prefix: `is.isDefined`, `is.assert`.
+Type guards, which check a value of unknown type and tell TypeScript what it is, and `assert`, which stops the code when a check fails. Import them by name from `@thainanluiz/tssuper/is`, or use them from the root as `is`, where their names keep the prefix: `is.isDefined`, `is.assert` (see [Importing](#importing)). Reference: [`docs/api/is.md`](docs/api/is.md).
 
 ### Type guards and `assert`
 

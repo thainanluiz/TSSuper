@@ -4,8 +4,8 @@
  * gaps (01-basic.ts, 02-..., from the most basic use to the most advanced).
  *
  * No link of a published version may break: every path in examples/ that a
- * published package links to (its type declarations, README and CHANGELOG)
- * stays. Next to the folders, an index file of comments only points to a
+ * published version links to (from its type declarations, its README and the
+ * CHANGELOG) stays. Next to the folders, an index file of comments only points to a
  * folder; the folder of a removed function keeps only a README.md that points
  * to the folders of its replacements. tests/examples/run.mjs runs the
  * examples; this only checks where they are.
@@ -23,10 +23,11 @@ const WITHOUT_FOLDER: Record<string, string> = {
   "math.formatNumber": "deprecated: its index file points to the folder of math.round",
 };
 
-// Every path in examples/ that a published version links to (src, README.md
-// and CHANGELOG.md of v0.1.0 to v0.3.2, which go in the package; the @see of
-// each function names its folder), a folder with a trailing /. A new release
-// that links to a new path adds it here.
+// Every path in examples/ that a published version links to, a folder with a
+// trailing /: from the type declarations and the README, which go in the
+// package (the @see of each function names its folder), and from the
+// CHANGELOG of v0.1.0 to v0.3.2, which links to main. A new release that
+// links to a new path adds it here.
 const PUBLISHED = [
   "async/debounce/",
   "async/mapLimit/",

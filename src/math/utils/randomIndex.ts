@@ -22,10 +22,10 @@ const MAX_ATTEMPTS = 64;
  * is equally likely.
  */
 export function randomIndex(n: number): number {
-  // Up to 2^32 values, a single draw scaled to n is uniform in practice: the
-  // bias is at most n / 2^52 (below 1e-6), and the result is the same as
-  // before for every Math.random value. No shortcut for n = 1: it still
-  // makes one call, so the sequence of Math.random calls stays predictable.
+  // Up to 2^32 values, a single draw scaled to n, floor(Math.random() * n),
+  // is uniform in practice: the bias is at most n / 2^52 (below 1e-6). No
+  // shortcut for n = 1: it still makes one call, so the sequence of
+  // Math.random calls stays predictable.
   if (n <= TWO_POW_32) return Math.floor(Math.random() * n);
 
   // Above that, one draw does not have enough bits: build a uniform 53-bit

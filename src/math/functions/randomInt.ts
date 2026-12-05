@@ -36,7 +36,7 @@ import { randomIndex } from "../utils/randomIndex";
  * @returns A random integer from `min` to `max`.
  *
  * @throws `TypeError`
- * - `props must be an object if defined`: `props` is given but is `null`, a primitive, an array or a function.
+ * - `props must be an object if defined`: `props` is defined but is `null`, a primitive, an array or a function.
  * - `min must be a safe integer (between -9007199254740991 and 9007199254740991)`: `min` is not a number, for example `"1"` or `null`.
  * - `max must be a safe integer (between -9007199254740991 and 9007199254740991)`: `max` is not a number.
  *

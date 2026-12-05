@@ -62,6 +62,9 @@ import { checkLimitProps } from "../utils/checkLimitProps";
  * `props`, `callback`, `ms`, `leading`, `trailing` and `signal`, each one's
  * type before its value, and last `leading` with `trailing`.
  *
+ * @typeParam A - The types of the arguments of `callback`, as a tuple. The returned function takes the same.
+ * @typeParam T - The type of the `this` of `callback`. The returned function takes the same.
+ *
  * @param props - The function to run and its timing, `{ callback, ms, leading, trailing, signal }`.
  *
  * @returns The function to call instead of `callback`, with the methods

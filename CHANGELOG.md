@@ -8,6 +8,15 @@ While the version is below 1.0.0, a breaking change bumps the minor version (see
 
 ## [Unreleased]
 
+### Fixed
+
+- The reference of `async.retry` showed exponential backoff with `100 * 2 ** attempt`, which waits up to 200, 400 and 800 ms, while its text promised 100, 200 and 400 ms. The example now uses `100 * 2 ** (attempt - 1)`. Its example with `fetch`, and the one of `async.timeout`, now throw when `response.ok` is `false`: `fetch` resolves even on an HTTP error, so a 500 was never retried.
+- The reference of `async.mapLimit` advised `concurrency: items.length` for no limit, which throws a `RangeError` when `items` is empty. It now advises `Math.max(items.length, 1)`.
+- The reference said that every function of `delay` and `async` removes its `abort` listener when its work ends. `async.debounce` and `async.throttle` keep it until the signal aborts: `cancel()` and `flush()` don't remove it. The code doesn't change; the reference now says so.
+- `is.assert` uses the default message when a `message` function returns `null`, as for `undefined`, and converts any other value to a string, as `404` to `"404"`. The reference mentioned only `undefined`.
+- The sizes in `FUNCTIONS.md` of `math` and `async` imported from the package root were out of date: with esbuild, they are 8.9 KB and 6.5 KB minified (3.3 KB and 2.2 KB gzipped), not 7.2 KB and 3.9 KB. A `sleep` call bundled with Rollup takes 0.26 KB, not 0.25 KB.
+- Examples: the one of `cancel()` and `signal` of `delay.fixedDelay` now calls `cancel()`; the ones that catch an error, of `async.timeout`, `math.meanDecimal` and `math.meanBinary`, pass on the errors they don't expect, instead of hiding them; and the ones of `async.debounce` and `async.throttle` show the times they print as approximate.
+
 ## [0.3.4] - 2026-12-03
 
 This release adds a documentation site. The code of the package is the same as in 0.3.3. It contains no breaking changes, so a caret range such as `^0.3.0` includes it.

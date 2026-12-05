@@ -123,9 +123,9 @@ better than it does.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-t"></a> `T` | The type of `value`, which the check narrows. |
 
 #### Parameters
 
@@ -183,9 +183,9 @@ without `undefined`.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t-1"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-t-1"></a> `T` | The type of `value`, which the check narrows. |
 
 #### Parameters
 
@@ -242,9 +242,9 @@ Check that a value is neither `null` nor `undefined`, and narrow its type to
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t-2"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-t-2"></a> `T` | The type of `value`, which the check narrows. |
 
 #### Parameters
 
@@ -302,9 +302,9 @@ whose properties are `unknown`.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t-3"></a> `T` |
+| Type Parameter | Description |
+| ------ | ------ |
+| <a id="type-parameter-t-3"></a> `T` | The type of `value`, which the check narrows. |
 
 #### Parameters
 

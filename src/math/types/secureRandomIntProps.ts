@@ -2,6 +2,16 @@
  * The props of {@link secureRandomInt}: the same as those of
  * {@link randomInt}.
  *
+ * @example
+ * Build the props elsewhere:
+ *
+ * ```ts
+ * import { secureRandomInt, type SecureRandomIntProps } from "@thainanluiz/tssuper/math";
+ *
+ * const ticket: SecureRandomIntProps = { min: 1, max: 250 };
+ * console.log(secureRandomInt(ticket)); // => 42 (1 to 250)
+ * ```
+ *
  * @since 0.2.1
  */
 export type SecureRandomIntProps = {

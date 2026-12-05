@@ -34,8 +34,9 @@ const CONCURRENCY_MESSAGE = "concurrency must be a positive integer (at most 900
  * reason, or with an Error named "AbortError" and the message "This operation
  * was aborted" if the signal has no reason. If the signal is already aborted,
  * nothing is called and the promise is rejected from the start, even for an
- * empty array. `mapLimit` returns only the promise, with no `cancel`
- * function: stop it with the signal.
+ * empty array. However `mapLimit` ends, its abort listener is removed.
+ * `mapLimit` returns only the promise, with no `cancel` function: stop it
+ * with the signal.
  *
  * **Details.**
  * - An empty array resolves with `[]` without calling anything.
@@ -49,6 +50,9 @@ const CONCURRENCY_MESSAGE = "concurrency must be a positive integer (at most 900
  * fails is thrown: `props`, `items`, `callback`, `concurrency` and `signal`,
  * each one's type before its value.
  *
+ * @typeParam T - The type of the items.
+ * @typeParam R - What `callback` returns: a value or a promise, whose awaited value goes into the results.
+ *
  * @param props - The items, the work and the limit, `{ items, callback, concurrency, signal }`.
  *
  * @returns A promise that resolves with the awaited results of `callback`, in
@@ -56,7 +60,7 @@ const CONCURRENCY_MESSAGE = "concurrency must be a positive integer (at most 900
  * signal's reason.
  *
  * @throws `TypeError`
- * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example the callback passed in place of the props).
  * - `items must be an array`: `items` is not an array, for example a typed array, a `Set`, a generator (which is not read) or an object with a `length`.
  * - `callback must be a function`: `callback` is not a function, for example a promise or missing.
  * - `concurrency must be a positive integer (at most 9007199254740991)`: `concurrency` is not a number, for example `"2"` or missing.

@@ -24,12 +24,13 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * and 1900 ms. If a callback promise never settles, the repeater waits
  * forever; call `cancel` or abort the signal to stop it.
  *
- * If `signal` aborts, the repetitions stop and the promise rejects right away
- * with the signal's reason, or with an Error named "AbortError" and the
- * message "This operation was aborted" if the signal has no reason, even while
- * a callback promise is pending. If the signal is already aborted, the
- * callback is never called and the promise is rejected from the start.
- * `cancel` resolves the promise with the number of calls made instead.
+ * **Stopping early.** If `signal` aborts, the repetitions stop and the promise
+ * rejects right away with the signal's reason, or with an Error named
+ * "AbortError" and the message "This operation was aborted" if the signal has
+ * no reason, even while a callback promise is pending. If the signal is
+ * already aborted, the callback is never called and the promise is rejected
+ * from the start. `cancel` resolves the promise with the number of calls made
+ * instead.
  *
  * **Details.**
  * - A callback that returns something other than a thenable, such as `42`,
@@ -59,22 +60,22 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  *
  * @param props - The callback and its timing, `{ callback, ms, times, signal }`.
  *
- * @returns An object `{ promise, cancel }`. The promise resolves with the
- * number of calls made once the last call has finished, including its
- * promise. If the callback throws or its promise rejects, the repetitions stop
- * and the promise rejects with that error. If `signal` aborts, the repetitions
- * stop and the promise rejects right away with the signal's reason; the
- * number of calls made is lost, so use `cancel` if you need it. `cancel` stops
- * the repetitions and resolves the promise right away with the number of calls
- * made so far, counting a call still in progress; calling it after the promise
- * has settled does nothing. After `cancel` or an abort, nothing the current
- * call does changes the result: a promise it returned is not awaited and is
+ * @returns An object `{ promise, cancel }`. The promise resolves with `times`
+ * once the last call has finished, including its promise. If the callback
+ * throws or its promise rejects, the repetitions stop and the promise rejects
+ * with that error. If `signal` aborts, the repetitions stop and the promise
+ * rejects right away with the signal's reason; the number of calls made is
+ * lost, so use `cancel` if you need it. `cancel` stops the repetitions and
+ * resolves the promise right away with the number of calls made so far,
+ * counting a call still in progress; calling it after the promise has
+ * settled does nothing. After `cancel` or an abort, nothing the current call
+ * does changes the result: a promise it returned is not awaited and is
  * ignored even if it rejects, and an error it throws afterwards is ignored.
  *
  * @throws `TypeError`
  * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example a callback passed in place of the props).
  * - `callback must be a function`: `callback` is not a function, for example `undefined` or a promise.
- * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number.
+ * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
  * - `times must be a positive integer (at most 9007199254740991)`: `times` is not a number, for example `"3"`, `null` or missing.
  * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null`, an `AbortController` (pass `controller.signal` instead) or an `EventTarget`.
  *
@@ -86,6 +87,7 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * ```ts
  * import { fixedRepeater } from "@thainanluiz/tssuper/delay";
  *
+ * // "tick" is printed 3 times, 1 second apart, then the number of calls
  * const { promise } = fixedRepeater({
  *   callback: () => console.log("tick"), // => tick
  *   ms: 1000,
@@ -95,13 +97,15 @@ const TIMES_MESSAGE = "times must be a positive integer (at most 900719925474099
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/delay/fixedRepeater | examples/delay/fixedRepeater/}, from the basic use to the advanced ones
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#stopping-early-with-a-signal | Stopping early with a signal}
+ * @see {@link https://github.com/thainanluiz/TSSuper/blob/main/FUNCTIONS.md#choosing-between-delay-and-async | Choosing between delay and async}
  *
  * @since 0.0.12
  */
 export function fixedRepeater(props: FixedRepeaterProps): {
   /**
-   * Resolves with the number of calls made once the last call has finished,
-   * or rejects with the callback's error or the signal's reason.
+   * Resolves with `times` once the last call has finished, or rejects with
+   * the callback's error or the signal's reason.
    */
   promise: Promise<number>;
   /** Stops the repetitions and resolves the promise with the number of calls made so far. */

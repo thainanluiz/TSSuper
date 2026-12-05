@@ -44,6 +44,8 @@ import type { TimeoutProps } from "../types/timeoutProps";
  * fails is thrown: `props`, `task`, `ms` and `signal`, each one's type before
  * its value.
  *
+ * @typeParam R - What `task` returns: a value or a promise, whose awaited value the promise of `timeout` resolves with.
+ *
  * @param props - The task and its time limit, `{ task, ms, signal }`.
  *
  * @returns A promise that resolves with the awaited result of `task`, or
@@ -51,7 +53,7 @@ import type { TimeoutProps } from "../types/timeoutProps";
  * reason.
  *
  * @throws `TypeError`
- * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function.
+ * - `props must be an object`: `props` is missing, `null`, a primitive, an array or a function (for example the task passed in place of the props).
  * - `task must be a function`: `task` is not a function, for example a promise, `null` or missing.
  * - `ms must be a positive number (at most 2147483647)`: `ms` is not a number, for example `"1000"`, `null` or missing.
  * - `signal must be an AbortSignal if defined`: `signal` is defined but is not an abort signal, for example `null` or an `AbortController` (pass `controller.signal` instead).
@@ -74,13 +76,17 @@ import type { TimeoutProps } from "../types/timeoutProps";
  * With {@link retry}, each attempt gets its own time limit:
  *
  * ```ts
- * import { retry, timeout } from "@thainanluiz/tssuper/async";
+ * import { retry, timeout, type TaskSignal } from "@thainanluiz/tssuper/async";
+ *
+ * // fetch resolves even on an HTTP error, so throw to have it retried
+ * async function load(signal: TaskSignal) {
+ *   const response = await fetch("https://example.com/data.json", { signal });
+ *   if (!response.ok) throw new Error(`HTTP ${response.status}`);
+ *   return response;
+ * }
  *
  * // Up to 3 requests, each with 5 seconds to answer, 1 second apart
- * const response = await retry(
- *   () => timeout({ task: (signal) => fetch("https://example.com/data.json", { signal }), ms: 5000 }),
- *   { attempts: 3, delay: 1000 },
- * );
+ * const response = await retry(() => timeout({ task: load, ms: 5000 }), { attempts: 3, delay: 1000 });
  * ```
  *
  * @see {@link https://github.com/thainanluiz/TSSuper/tree/main/examples/async/timeout | examples/async/timeout/}, from the basic use to the advanced ones

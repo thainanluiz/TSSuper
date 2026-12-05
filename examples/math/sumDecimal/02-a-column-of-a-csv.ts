@@ -13,4 +13,8 @@ const amounts = csv
   .slice(1)
   .map((line) => Number(line.split(",")[1]));
 
+// sumDecimal adds the amounts as they were written in the file
 console.log(`Total: ${sumDecimal(amounts)}`); // => Total: 7.45
+
+// The fields of a form hold text too: read them with Number() the same way, as
+// in sumDecimal(fields.map(Number))

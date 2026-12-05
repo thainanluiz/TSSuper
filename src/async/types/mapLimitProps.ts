@@ -2,9 +2,10 @@ import type { AbortSignalLike } from "./abortSignalLike";
 import type { TaskSignal } from "./taskSignal";
 
 /**
- * The props of {@link mapLimit}. `T` is the type of the items, and `R` what
- * `callback` returns: a value or a promise, whose awaited value goes into the
- * results.
+ * The props of {@link mapLimit}.
+ *
+ * @typeParam T - The type of the items.
+ * @typeParam R - What `callback` returns: a value or a promise, whose awaited value goes into the results.
  *
  * @since 0.2.2
  */

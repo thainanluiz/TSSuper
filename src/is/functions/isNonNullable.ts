@@ -15,6 +15,8 @@
  * It accepts any value and never throws. It narrows only to values it returns
  * `true` for, so the type in the `else` branch is right too.
  *
+ * @typeParam T - The type of `value`, which the check narrows.
+ *
  * @param value - The value to check, of any type.
  *
  * @returns `true` if `value` is neither `null` nor `undefined`, `false` if it

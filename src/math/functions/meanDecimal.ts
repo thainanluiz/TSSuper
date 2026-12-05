@@ -36,7 +36,8 @@ import { roundQuotient } from "../utils/roundQuotient";
  * numbers. Typed arrays, sets and other iterables throw a `TypeError` without
  * being read, so spread them into an array first, as in
  * `meanDecimal([...set])`. A hole of a sparse array counts as `undefined`. The
- * array is not changed. It takes about as long as {@link sumDecimal}.
+ * values are checked before any of them is read for the mean. The array is
+ * not changed. It takes about as long as {@link sumDecimal}.
  *
  * The result is never `-0`: `meanDecimal([-0])` and `meanDecimal([-0, 0])`
  * return `0`.

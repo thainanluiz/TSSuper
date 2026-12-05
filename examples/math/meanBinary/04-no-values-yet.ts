@@ -8,5 +8,7 @@ const readings: number[] = [];
 try {
   console.log(meanBinary(readings));
 } catch (error) {
+  // A reading that isn't a finite number throws a RangeError too: that one goes on
+  if (readings.length > 0) throw error;
   console.log("No readings yet"); // => No readings yet
 }

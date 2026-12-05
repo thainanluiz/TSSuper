@@ -1,5 +1,5 @@
-// Move code from the deprecated formatNumber to round. formatNumber keeps
-// working, with the same results and error messages, and won't be removed
+// Move code from the deprecated formatNumber to round. formatNumber itself
+// keeps working, with its results and its error messages, and won't be removed
 // before 1.0.0
 import { formatNumber, round } from "@thainanluiz/tssuper/math";
 

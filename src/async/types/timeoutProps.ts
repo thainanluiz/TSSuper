@@ -2,8 +2,9 @@ import type { AbortSignalLike } from "./abortSignalLike";
 import type { TaskSignal } from "./taskSignal";
 
 /**
- * The props of {@link timeout}. `R` is what `task` returns: a value or a
- * promise, whose awaited value the promise of `timeout` resolves with.
+ * The props of {@link timeout}.
+ *
+ * @typeParam R - What `task` returns: a value or a promise, whose awaited value the promise of `timeout` resolves with.
  *
  * @since 0.2.2
  */
@@ -19,7 +20,8 @@ export type TimeoutProps<R> = {
   task: (signal: TaskSignal) => R;
   /**
    * The time limit in milliseconds, counted from the call to `timeout`: a
-   * positive number up to 2147483647, as in `delay`.
+   * positive number up to 2147483647, fractions included, as `ms` in the
+   * `delay` module.
    *
    * @since 0.2.2
    */
